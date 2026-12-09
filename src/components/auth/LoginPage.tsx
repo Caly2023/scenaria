@@ -62,7 +62,7 @@ export function LoginPage() {
         {/* Footer info */}
         <div className="flex flex-col items-center gap-4 pt-8">
           <div className="w-8 h-[1px] bg-white/10" />
-          <p className="text-[10px] uppercase tracking-[0.4em] text-white/30 font-bold">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-white/40 font-semibold">
             Professional AI Screenwriting Studio
           </p>
         </div>

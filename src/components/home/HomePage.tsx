@@ -21,9 +21,7 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
   const currentIdea = useSelector((state: RootState) => state.discovery.currentIdea);
   const [storyIdea, setStoryIdea] = useState('');
   const [selectedFormat] = useState<ProjectFormat | 'Auto'>('Auto');
-  const [isFocused, setIsFocused] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [creationStatus, setCreationStatus] = useState<'idle' | 'analyzing' | 'initializing'>('idle');
   const [creationError, setCreationError] = useState<string | null>(null);
   
   // Flag for showDiscovery derived from Redux
@@ -40,7 +38,6 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
 
   const handleDiscoveryValidate = async (extractedData: ExtractedData) => {
     setIsCreating(true);
-    setCreationStatus('initializing');
     try {
       await onProjectCreate(submittedIdea, selectedFormat === 'Auto' ? undefined : selectedFormat, extractedData);
       
@@ -55,7 +52,6 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
       // setShowDiscovery(false); 
     } finally {
       setIsCreating(false);
-      setCreationStatus('idle');
     }
   };
 
@@ -65,21 +61,25 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
       const reader = new FileReader();
       reader.onload = (event) => {
         const content = event.target?.result as string;
-        setStoryIdea(prev => prev + '\n' + content);
+        setStoryIdea(prev => (prev ? `${prev}\n${content}` : content));
       };
       reader.readAsText(file);
     }
+    // Lets the same file be picked again.
+    e.target.value = '';
   };
 
   const firstName = userDisplayName?.split(' ')[0] || '';
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center relative px-4 md:px-0 max-md:pb-[120px]">
+    <div className="relative flex w-full flex-1 flex-col items-center">
       {/* Soft gold light behind the greeting (a gradient, no blur filter). */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_38%,rgba(212,175,55,0.07),transparent_70%)]"
-      />
+      {!showDiscovery && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_40%,rgba(212,175,55,0.07),transparent_70%)]"
+        />
+      )}
       <AnimatePresence mode="wait">
         {!showDiscovery ? (
           <motion.div 
@@ -88,13 +88,13 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.35 }}
-            className="w-full max-w-3xl z-10 flex flex-col items-center space-y-4 md:space-y-6 h-full md:h-auto py-2"
+            className="relative z-10 flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-8 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-16"
           >
             <motion.div 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
-              className="w-full text-center px-4 flex flex-col items-center justify-center max-md:flex-1"
+              className="flex w-full flex-col items-center px-2 text-center"
             >
               <h1 className="text-[30px] md:text-[36px] font-medium tracking-tight leading-[1.15]">
                 {firstName ? (
@@ -107,38 +107,20 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
                 )}
                 <span className="block text-white">{t('common.whereToStart')}</span>
               </h1>
-              <p className="text-[15px] md:text-[16px] text-white/45 mt-4 max-w-[300px] md:max-w-md leading-relaxed">
+              <p className="mt-4 max-w-[320px] text-[17px] leading-snug text-white/50 md:max-w-md">
                 {t('common.homeSubtitle')}
               </p>
             </motion.div>
 
-            {/* Input Area */}
-            <div className="w-full">
-              <ProjectInput 
-                storyIdea={storyIdea}
-                setStoryIdea={setStoryIdea}
-                isFocused={isFocused}
-                setIsFocused={setIsFocused}
-                isCreating={isCreating}
-                creationStatus={creationStatus}
-                creationError={creationError}
-                setCreationError={setCreationError}
-                onSubmit={() => handleSubmit()}
-                handleFileImport={handleFileImport}
-              />
-            </div>
-
-            {/* Simplified Footer Branding */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.5 }}
-              className="w-full hidden md:flex flex-col items-center opacity-30 pt-4"
-            >
-              <p className="text-[11px] font-medium tracking-[0.2em] text-white/60">
-                powered by scenaria intelligence
-              </p>
-            </motion.div>
+            <ProjectInput 
+              storyIdea={storyIdea}
+              setStoryIdea={setStoryIdea}
+              isCreating={isCreating}
+              creationError={creationError}
+              setCreationError={setCreationError}
+              onSubmit={() => handleSubmit()}
+              handleFileImport={handleFileImport}
+            />
           </motion.div>
         ) : (
           <DiscoveryFlow 

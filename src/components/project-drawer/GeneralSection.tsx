@@ -25,10 +25,10 @@ export function GeneralSection({
     <section className={cn('space-y-4 pt-1', isMobile && 'space-y-5')}>
       <div className="space-y-2">
         <div className="flex items-center justify-between ml-1">
-          <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold', isMobile && 'text-[11px]')}>
+          <label className={'text-[15px] text-white/50'}>
             {t('common.title')}
           </label>
-          <span className={cn('text-[10px] text-white/30 font-mono', isMobile && 'text-xs')}>
+          <span className={'text-[13px] tabular-nums text-white/35'}>
             {localMeta.title?.length || 0}/100
           </span>
         </div>
@@ -51,7 +51,7 @@ export function GeneralSection({
       </div>
 
       <div className="space-y-2">
-        <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold ml-1', isMobile && 'text-[11px]')}>
+        <label className={'ml-1 text-[15px] text-white/50'}>
           {t('stages.Logline.label', { defaultValue: 'Logline' })}
         </label>
         <textarea
@@ -67,7 +67,7 @@ export function GeneralSection({
       </div>
 
       <div className="space-y-2">
-        <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold ml-1', isMobile && 'text-[11px]')}>
+        <label className={'ml-1 text-[15px] text-white/50'}>
           Synopsis
         </label>
         <textarea
@@ -83,7 +83,7 @@ export function GeneralSection({
       </div>
 
       <div className="space-y-2">
-        <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold ml-1', isMobile && 'text-[11px]')}>
+        <label className={'ml-1 text-[15px] text-white/50'}>
           Notes de Production
         </label>
         <textarea

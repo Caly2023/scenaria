@@ -1,8 +1,7 @@
-import { useState, useRef, useEffect, KeyboardEvent } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
   X, 
   Sparkles, 
-  Send, 
   MoreHorizontal,
   Bot
 } from 'lucide-react';
@@ -14,7 +13,7 @@ import { ScriptDoctorTypingIndicator } from './ScriptDoctorTypingIndicator';
 import { ScriptDoctorMessageItem } from './ScriptDoctorMessageItem';
 import { ScriptDoctorMessage } from '@/types/scriptDoctor';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { cn } from '@/lib/utils';
+import { Composer } from '../ui/Composer';
 
 export function ScriptDoctorContent() {
   const project = useProject();
@@ -43,32 +42,12 @@ export function ScriptDoctorContent() {
   const [isSpeaking, setIsSpeaking] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const handleSubmit = () => {
     if (inputValue.trim()) {
       onSendMessage(inputValue);
       setInputValue('');
-      // Reset height
-      if (inputRef.current) {
-        inputRef.current.style.height = 'auto';
-      }
     }
   };
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
-    }
-  };
-
-  // Auto-resize textarea
-  useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-      inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
-    }
-  }, [inputValue]);
 
   // Autofocus on mount
   useEffect(() => {
@@ -148,7 +127,7 @@ export function ScriptDoctorContent() {
             <h3 className="text-sm font-bold tracking-tight text-white">{t('common.scriptDoctor')}</h3>
             <div className="flex items-center gap-1.5 mt-1">
               <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
-              <span className="text-[9px] uppercase font-black tracking-widest text-white/40">
+              <span className="text-[13px] font-semibold text-white/50">
                 {t('common.analyzing', { stage: t(`stages.${activeStage}.label`, { defaultValue: activeStage }) })}
               </span>
             </div>
@@ -220,37 +199,21 @@ export function ScriptDoctorContent() {
 
       </div>
 
-      {/* Input */}
-      <form 
-        onSubmit={handleSubmit} 
-        className="p-4 bg-background flex-shrink-0 border-t border-white/5"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
+      {/* Input: same field as the home screen, above the keyboard on phones */}
+      <div
+        className="flex-shrink-0 border-t border-white/5 bg-background px-3 pt-3"
+        style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom), 0.75rem) + var(--keyboard-inset, 0px))' }}
       >
-        <div className="relative flex items-end gap-2 bg-surface/50 backdrop-blur-md border border-white/10 rounded-[24px] p-1.5 pl-4 transition-all focus-within:border-white/20 focus-within:bg-surface/80 shadow-2xl">
-          <textarea
-            ref={inputRef}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={isOnline ? t('common.askTheDoctor') : "Hors ligne..."}
-            rows={1}
-            autoFocus
-            disabled={!isOnline}
-            className={cn(
-              "flex-1 bg-transparent border-none outline-none py-2.5 resize-none text-white placeholder:text-white/30 text-base leading-relaxed max-h-[200px] overflow-y-auto",
-              !isOnline ? "opacity-50" : ""
-            )}
-            style={{ fontSize: '16px' }}
-          />
-          <button 
-            type="submit"
-            disabled={!inputValue.trim() || isTyping || !isOnline}
-            className="flex-shrink-0 w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:bg-[#e5e5e5] transition-all active:scale-95 disabled:opacity-30 disabled:scale-100 border-none shadow-lg mb-0.5"
-          >
-            <Send className={cn("w-4 h-4", !isOnline ? "opacity-20" : "")} />
-          </button>
-        </div>
-      </form>
+        <Composer
+          ref={inputRef}
+          value={inputValue}
+          onChange={setInputValue}
+          onSubmit={handleSubmit}
+          placeholder={isOnline ? t('common.askTheDoctor') : t('common.offlinePlaceholder')}
+          disabled={!isOnline}
+          isSending={isTyping}
+        />
+      </div>
     </div>
   );
 }

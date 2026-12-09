@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 interface SheetProps {
   isOpen: boolean;
@@ -28,17 +29,15 @@ export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, 
   const isMobile = useIsMobile();
   const dragControls = useDragControls();
 
+  useScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isBusy) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, isBusy, onClose]);
 
   const close = () => {

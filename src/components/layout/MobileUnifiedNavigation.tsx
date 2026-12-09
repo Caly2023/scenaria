@@ -72,7 +72,7 @@ export function MobileUnifiedNavigation({
             className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[90vw] max-w-[340px] bg-[#161616]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
           >
             <div className="p-2 space-y-0.5">
-              <p className="px-4 pt-2 pb-1 text-[13px] font-medium text-white/40">
+              <p className="px-4 pt-2 pb-1 text-[15px] font-medium text-white/45">
                 {t('common.steps')}
               </p>
               {stages.map((stage, index) => {
@@ -138,14 +138,14 @@ export function MobileUnifiedNavigation({
               setIsMenuOpen(!isMenuOpen);
             }}
             className={cn(
-              "flex-1 flex flex-col items-center justify-center gap-0.5 px-5 h-[52px] rounded-full transition-colors border-none relative overflow-hidden min-w-[120px]",
+              "flex-1 flex flex-col items-center justify-center gap-0.5 px-4 h-[52px] rounded-full transition-colors border-none relative overflow-hidden min-w-[128px] whitespace-nowrap",
               isMenuOpen ? "bg-white/10 text-white" : "text-white/75 active:bg-white/10"
             )}
           >
             <ActiveIcon className={cn(
               "w-5 h-5"
             )} strokeWidth={1.75} />
-            <span className="text-[11px] font-medium truncate max-w-[110px]">
+            <span className="text-[13px] font-medium truncate max-w-[120px]">
               {t(`stages.${activeStageDef?.id}.label`, { defaultValue: activeStageDef?.id || 'Étapes' })}
             </span>
           </button>
@@ -160,7 +160,7 @@ export function MobileUnifiedNavigation({
               onOpenDoctor();
             }}
             className={cn(
-              "flex-1 flex flex-col items-center justify-center gap-0.5 px-5 h-[52px] rounded-full transition-colors border-none relative overflow-hidden min-w-[120px]",
+              "flex-1 flex flex-col items-center justify-center gap-0.5 px-4 h-[52px] rounded-full transition-colors border-none relative overflow-hidden min-w-[128px] whitespace-nowrap",
               isDoctorOpen ? "text-white" : "text-white/75 active:bg-white/10",
               (isTyping || isHeavyThinking) && "text-white"
             )}
@@ -174,7 +174,7 @@ export function MobileUnifiedNavigation({
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-purple-500 rounded-full animate-pulse shadow-[0_0_12px_rgba(168,85,247,1)]" />
               )}
             </div>
-            <span className="text-[11px] font-medium">Script Docteur</span>
+            <span className="text-[13px] font-medium">Script Docteur</span>
             
             {isHeavyThinking && (
               <motion.div 

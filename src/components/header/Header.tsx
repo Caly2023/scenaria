@@ -84,7 +84,7 @@ export function Header({
     <>
       <header 
         className={cn(
-          "bg-background/80 backdrop-blur-md border-b z-50 transition-colors duration-300 flex-shrink-0 w-full overflow-hidden",
+          "bg-background/80 backdrop-blur-md border-b z-50 transition-colors duration-300 flex-shrink-0 w-full overflow-hidden max-md:sticky max-md:top-0",
           currentProject ? "border-white/5" : "border-transparent"
         )}
         style={{ paddingTop: 'var(--header-top-padding)' }}
@@ -119,7 +119,7 @@ export function Header({
                 onClick={() => { triggerHaptic('light'); onTitleClick(); }}
                 className="flex items-center gap-1 min-w-0 border-none bg-transparent p-0 text-left active:opacity-70 transition-opacity"
               >
-                <span className="text-[16px] md:text-sm font-semibold tracking-tight text-white truncate md:max-w-[240px]">{projectName}</span>
+                <span className="text-[17px] md:text-sm font-semibold tracking-tight text-white truncate md:max-w-[240px]">{projectName}</span>
                 <ChevronDown className={cn("w-4 h-4 text-white/40 flex-shrink-0 transition-transform duration-300", isTitleOpen && "rotate-180 text-white")} />
               </button>
             )}

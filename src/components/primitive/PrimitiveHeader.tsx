@@ -97,7 +97,7 @@ export const PrimitiveHeader = ({
         {isEmpty && type !== 'ai_insight' && (
           <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 ml-2 shrink-0">
             <AlertCircle className="w-3 h-3 text-amber-500" />
-            <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">{t('common.empty')}</span>
+            <span className="text-[13px] font-medium text-amber-500">{t('common.empty')}</span>
           </div>
         )}
       </div>

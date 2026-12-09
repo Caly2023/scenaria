@@ -1,16 +1,8 @@
-import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 export function MobileFullScreenDrawer({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => void; children: React.ReactNode }) {
-  // Lock body scroll when drawer is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+  useScrollLock(isOpen);
 
   return (
     <AnimatePresence>

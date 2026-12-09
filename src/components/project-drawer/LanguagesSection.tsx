@@ -22,7 +22,7 @@ export function LanguagesSection({
   return (
     <section className={cn('space-y-4 pt-1', isMobile && 'space-y-5')}>
       <div className="space-y-2">
-        <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold ml-1', isMobile && 'text-[11px]')}>
+        <label className={'ml-1 text-[15px] text-white/50'}>
           {t('common.targetDuration')}
         </label>
         <input
@@ -38,7 +38,7 @@ export function LanguagesSection({
       </div>
 
       <div className="space-y-3">
-        <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold ml-1', isMobile && 'text-[11px]')}>
+        <label className={'ml-1 text-[15px] text-white/50'}>
           {t('common.languages')}
         </label>
         <div className="flex flex-wrap gap-2">

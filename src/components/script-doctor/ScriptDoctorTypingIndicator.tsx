@@ -37,7 +37,7 @@ export function ScriptDoctorTypingIndicator({
             <Sparkles className="w-5 h-5 text-blue-400 animate-pulse" />
           </div>
           <div className="flex flex-col flex-1 min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400/80 mb-1">
+            <span className="text-[13px] font-semibold text-blue-400/90 mb-1">
               {activeTool ? "Executing Tool" : "Thinking Process"}
             </span>
             {reasoning ? (
@@ -63,7 +63,7 @@ export function ScriptDoctorTypingIndicator({
               <div className="w-5 h-5 rounded-md bg-white/5 flex items-center justify-center shrink-0">
                 <RefreshCw className="w-3 h-3 animate-spin text-white/30" />
               </div>
-              <span className="text-[10px] font-medium italic leading-tight">
+              <span className="text-[13px] font-medium italic leading-tight">
                 {telemetryStatus
                   ? `${telemetryStatus.emoji} ${telemetryStatus.detail}`
                   : (
@@ -88,7 +88,7 @@ export function ScriptDoctorTypingIndicator({
             {telemetryStatus?.primitiveId && (
               <div className="flex items-center gap-2 px-1">
                 <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse" />
-                <span className="text-[9px] font-mono text-white/20 tracking-wider">
+                <span className="text-[12px] font-mono text-white/35">
                   TARGET_ID: {String(telemetryStatus.primitiveId).substring(0, 8)}...
                 </span>
               </div>

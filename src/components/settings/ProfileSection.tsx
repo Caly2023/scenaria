@@ -37,7 +37,7 @@ export function ProfileSection({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="profile-name" className="px-4 text-[13px] text-white/45">Nom d&apos;affichage</label>
+        <label htmlFor="profile-name" className="px-4 text-[15px] text-white/50">Nom d&apos;affichage</label>
         <div className="rounded-2xl bg-white/[0.05]">
           <input
             id="profile-name"
@@ -52,7 +52,7 @@ export function ProfileSection({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="profile-photo" className="px-4 text-[13px] text-white/45">Lien de la photo</label>
+        <label htmlFor="profile-photo" className="px-4 text-[15px] text-white/50">Lien de la photo</label>
         <div className="rounded-2xl bg-white/[0.05]">
           <input
             id="profile-photo"

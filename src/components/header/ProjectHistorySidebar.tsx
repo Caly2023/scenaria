@@ -7,6 +7,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Project } from '@/types';
 import { Wordmark } from '../ui/Wordmark';
 import { Avatar } from '../ui/Avatar';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 interface ProjectHistorySidebarProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export function ProjectHistorySidebar({
   user,
 }: ProjectHistorySidebarProps) {
   const { t } = useTranslation();
+  useScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,7 +96,7 @@ export function ProjectHistorySidebar({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
               {projects.length > 0 ? (
                 <>
-                  <p className="px-3 pb-1.5 pt-4 text-[13px] font-medium text-white/40">{t('common.recentStories')}</p>
+                  <p className="px-3 pb-1.5 pt-4 text-[15px] font-medium text-white/45">{t('common.recentStories')}</p>
                   <ul className="space-y-0.5">
                     {projects.map((item) => {
                       const isActive = item.id === currentProjectId;
@@ -112,7 +114,7 @@ export function ProjectHistorySidebar({
                               {item.metadata?.title || t('common.untitledProject')}
                             </p>
                             {item.metadata?.logline && (
-                              <p className="mt-0.5 truncate text-[13px] leading-snug text-white/45">{item.metadata.logline}</p>
+                              <p className="mt-0.5 truncate text-[15px] leading-snug text-white/45">{item.metadata.logline}</p>
                             )}
                           </button>
                         </li>

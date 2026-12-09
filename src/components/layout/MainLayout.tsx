@@ -24,6 +24,7 @@ import { ProjectHistorySidebar } from '../header/ProjectHistorySidebar';
 import { ScriptDoctorFAB } from './ScriptDoctorFAB';
 import { MobileUnifiedNavigation } from './MobileUnifiedNavigation';
 import { stageRegistry } from '../../config/stageRegistry';
+import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 
 type AccessibilitySettings = {
   highContrast: boolean;
@@ -98,20 +99,33 @@ const MainLayoutComponent = ({
     return isValidated || isReady;
   };
 
+  useKeyboardInset(isMobile);
+
+  // On phones the page itself scrolls: the bottom bar steps aside while
+  // reading down and comes back as soon as the user scrolls up.
   useEffect(() => {
     if (!isMobile) return;
+    lastScrollY.current = window.scrollY;
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setShowDoctorBubble(currentScrollY <= lastScrollY.current || currentScrollY <= 20);
-      lastScrollY.current = currentScrollY;
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastScrollY.current;
+      if (Math.abs(delta) < 8) return;
+      setShowDoctorBubble(delta < 0 || y < 80);
+      lastScrollY.current = y;
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isMobile]);
-  
+
+  // A new stage or project opens at its top, like a new screen.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [activeStage, currentProjectId]);
 
   return (
-    <div className={cn("w-full flex flex-col md:flex-row bg-background relative font-sans h-dvh overflow-hidden")}>
+    <div className={cn("w-full flex flex-col md:flex-row bg-background relative font-sans", isMobile ? "min-h-dvh" : "h-dvh overflow-hidden")}>
       {/* Gemini-style Sidebar (Left) */}
       {!isMobile && (
         <aside className="w-16 h-full flex flex-col items-center py-4 bg-background border-r border-white/5 transition-all duration-300 z-[60] flex-shrink-0">
@@ -152,7 +166,7 @@ const MainLayoutComponent = ({
       )}
 
       {/* Main Content Area */}
-      <div className={cn("flex-1 flex flex-col relative transition-all duration-500 z-10 min-w-0 h-full")}>
+      <div className={cn("flex-1 flex flex-col relative transition-all duration-500 z-10 min-w-0", !isMobile && "h-full")}>
         <Header
           isCompact={isDoctorOpen}
           accessibilitySettings={accessibilitySettings}
@@ -166,13 +180,26 @@ const MainLayoutComponent = ({
           user={user}
         />
 
-        <main className={cn("flex-1 flex flex-col relative w-full overflow-hidden")}>
-          <div className={cn("w-full relative h-full overflow-y-auto md:overflow-y-auto no-scrollbar scroll-smooth overscroll-none")}>
-            <div className={cn("w-full h-full max-w-5xl mx-auto flex flex-col justify-start relative", isMobile ? "px-3 pt-0" : "px-6 py-6")}>
-              <Suspense fallback={<StageSkeleton />}>{renderStage()}</Suspense>
+        {isMobile ? (
+          // Phone: content flows in the page, which is what scrolls.
+          <main
+            className={cn(
+              "flex-1 flex flex-col relative w-full max-w-5xl mx-auto px-4",
+              currentProject && "pb-[calc(96px+env(safe-area-inset-bottom))]"
+            )}
+          >
+            <Suspense fallback={<StageSkeleton />}>{renderStage()}</Suspense>
+          </main>
+        ) : (
+          // Desktop: an app shell between the sidebars, with its own scroll.
+          <main className="flex-1 flex flex-col relative w-full overflow-hidden">
+            <div ref={scrollRef} className="w-full relative h-full overflow-y-auto">
+              <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-start relative px-6 py-6">
+                <Suspense fallback={<StageSkeleton />}>{renderStage()}</Suspense>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        )}
       </div>
 
       {!isMobile && (

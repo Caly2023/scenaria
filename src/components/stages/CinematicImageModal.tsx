@@ -181,7 +181,7 @@ export const CinematicImageModal: React.FC<CinematicImageModalProps> = ({
                         Image {card.index + 1}
                       </span>
                       <span className={cn(
-                        "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full",
+                        "text-[12px] font-semibold px-2.5 py-1 rounded-full",
                         card.state === 'validated' ? "bg-green-500/20 text-green-400" :
                         card.state === 'pending' ? "bg-amber-500/20 text-amber-400" :
                         card.state === 'locked' ? "bg-white/5 text-white/30" :

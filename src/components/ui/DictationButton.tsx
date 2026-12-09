@@ -1,15 +1,17 @@
 import { Mic, MicOff } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { cn } from '@/lib/utils';
+import { triggerHaptic } from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
 
 interface DictationButtonProps {
   onResult: (text: string) => void;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  disabled?: boolean;
 }
 
-export function DictationButton({ onResult, className, size = 'md' }: DictationButtonProps) {
+export function DictationButton({ onResult, className, size = 'md', disabled = false }: DictationButtonProps) {
   const { t } = useTranslation();
   const { isListening, toggleListening, isSupported } = useSpeechToText({
     onResult
@@ -24,27 +26,32 @@ export function DictationButton({ onResult, className, size = 'md' }: DictationB
   };
 
   const iconClasses = {
-    sm: 'w-3 h-3',
-    md: 'w-4 h-4',
+    sm: 'w-4 h-4',
+    md: 'w-5 h-5',
     lg: 'w-6 h-6'
   };
+
+  const label = t('common.dictation', { defaultValue: 'Dictation' });
 
   return (
     <button
       type="button"
-      onClick={toggleListening}
+      onClick={() => {
+        triggerHaptic('light');
+        toggleListening();
+      }}
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={isListening}
+      title={label}
       className={cn(
-        "rounded-full flex items-center justify-center transition-all group relative",
+        "rounded-full flex items-center justify-center transition-colors border-none flex-shrink-0 disabled:opacity-40",
         sizeClasses[size],
-        isListening ? "bg-red-500 text-white animate-pulse" : "bg-transparent text-white/80 hover:text-white hover:bg-white/5",
+        isListening ? "bg-red-500 text-white animate-pulse" : "bg-transparent text-white/75 active:bg-white/10 md:hover:text-white md:hover:bg-white/5",
         className
       )}
-      title={t('common.dictation', { defaultValue: 'Dictation' })}
     >
       {isListening ? <MicOff className={iconClasses[size]} /> : <Mic className={iconClasses[size]} />}
-      <span className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-[#212121] text-white text-[10px] font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-white/10 z-50">
-        {t('common.dictation', { defaultValue: 'Dictation' })}
-      </span>
     </button>
   );
 }

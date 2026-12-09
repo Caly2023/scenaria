@@ -38,7 +38,7 @@ export function ListRow({ title, subtitle, icon: Icon, leading, trailing, danger
       <span className="flex min-h-[56px] min-w-0 flex-1 items-center gap-2 border-white/[0.07] py-3 pr-4 [.list-row+.list-row_&]:border-t">
         <span className="min-w-0 flex-1">
           <span className={cn('block truncate text-[16px] leading-snug', danger ? 'text-red-400' : 'text-white')}>{title}</span>
-          {subtitle && <span className="mt-0.5 block truncate text-[14px] leading-snug text-white/45">{subtitle}</span>}
+          {subtitle && <span className="mt-0.5 block truncate text-[15px] leading-snug text-white/45">{subtitle}</span>}
         </span>
         {trailing}
         {chevron && <ChevronRight className="h-[18px] w-[18px] flex-shrink-0 text-white/25" />}

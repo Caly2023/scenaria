@@ -214,7 +214,7 @@ export const Primitive = memo(function Primitive({
                       className="h-32 aspect-square rounded-2xl border-2 border-dashed border-white/5 flex flex-col items-center justify-center gap-2 hover:bg-white/5 transition-all shrink-0 text-white/20 hover:text-white/40"
                     >
                       <Plus className="w-6 h-6" />
-                      <span className="text-[8px] font-semibold uppercase tracking-widest">{t('common.add')}</span>
+                      <span className="text-[12px] font-medium">{t('common.add')}</span>
                     </button>
                   )}
                 </div>

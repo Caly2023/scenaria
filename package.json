@@ -8,10 +8,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --dir tests/firestore-rules\"",
+    "test": "vitest run --project unit",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --project rules\"",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "dev:emulators": "NEXT_PUBLIC_FIREBASE_EMULATORS=true next dev --turbopack"
+    "dev:emulators": "NEXT_PUBLIC_FIREBASE_EMULATORS=true next dev --turbopack",
+    "test:coverage": "vitest run --project unit --coverage"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.45.0",

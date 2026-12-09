@@ -65,3 +65,6 @@ export const subcollectionApi = projectApi.injectEndpoints({
 });
 
 export const { useGetSubcollectionQuery } = subcollectionApi;
+
+/** @deprecated Kept for useStageLifecycle (AI-owned); new code calls `firebaseRepo.clearSubcollection`. */
+export const { useClearSubcollectionMutation } = subcollectionApi;

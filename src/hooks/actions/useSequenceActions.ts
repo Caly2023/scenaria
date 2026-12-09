@@ -1,94 +1,76 @@
-import { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Project, ContentPrimitive, Sequence } from '../../types';
+import i18n from '../../i18n';
 import { geminiService } from '../../services/geminiService';
 import { contextAssembler } from '../../services/context';
-import { classifyError } from '../../lib/errorClassifier';
 import { stageRegistry } from '../../config/stageRegistry';
-import { 
-  useUpdateSubcollectionDocMutation, 
-  useAddSubcollectionDocMutation 
-} from '../../services/firebaseService';
+import { updateSubcollectionDoc } from '../../services/firebase/repo';
+import { mapPrimitiveToDb } from '../../utils/primitiveUtils';
+import { errorMessage, runAsyncAction } from '../../utils/actionUtils';
+import type { ContentPrimitive, WorkflowStage } from '../../types';
+import { useEvent } from '../useEvent';
+import { findPrimitive, toText, type ActionDeps } from './types';
 
-interface UseSequenceActionsProps {
-  currentProject: Project | null;
-  setIsTyping: (val: boolean) => void;
-  addToast: (msg: string, type: 'error' | 'info' | 'success') => void;
+const DEFAULT_MAGIC = 'Refine this content for better cinematic quality.';
+
+interface SequenceActionDeps extends ActionDeps {
   handleSubcollectionUpdate: (collName: string, id: string, data: Record<string, unknown>) => void;
-  stageContents: Record<string, ContentPrimitive[]>;
 }
 
 export function useSequenceActions({
-  currentProject,
-  setIsTyping,
-  addToast,
-  handleSubcollectionUpdate,
+  projectId,
   stageContents,
-}: UseSequenceActionsProps) {
-  const { t } = useTranslation();
-  const [updateSubcol] = useUpdateSubcollectionDocMutation();
-  const [addSubcol] = useAddSubcollectionDocMutation();
+  addToast,
+  busy,
+  setRefiningBlockId,
+  trackWrite,
+  handleSubcollectionUpdate,
+}: SequenceActionDeps) {
+  const writePrimitive = (stage: WorkflowStage, id: string, updates: Record<string, unknown>) => {
+    if (!projectId) return Promise.resolve(null);
+    return trackWrite(
+      updateSubcollectionDoc({
+        projectId,
+        collectionName: stageRegistry.getCollectionName(stage),
+        docId: id,
+        data: mapPrimitiveToDb(stage, updates),
+      }),
+    );
+  };
 
-  const handleSequenceUpdate = useCallback((id: string, updates: Partial<Sequence>) => {
-    if (!currentProject) return;
-    const collectionName = stageRegistry.getCollectionName('Sequencer');
-    
-    // Use debounced sync for content, direct update for other fields
-    if (Object.keys(updates).length === 1 && updates.content !== undefined) {
-      handleSubcollectionUpdate(collectionName, id, { content: updates.content });
-    } else {
-      updateSubcol({ 
-        projectId: currentProject.id, 
-        collectionName, 
-        docId: id, 
-        data: updates, 
-        orderByField: 'order' 
-      }).catch(console.error);
+  /** Content edits are debounced; other fields are written at once (errors are shown). */
+  const handleSequenceUpdate = useEvent((id: string, updates: Partial<ContentPrimitive>) => {
+    if (!projectId) return;
+    const keys = Object.keys(updates);
+    if (keys.length === 1 && updates.content !== undefined) {
+      handleSubcollectionUpdate(stageRegistry.getCollectionName('Sequencer'), id, { content: updates.content });
+      return;
     }
-  }, [currentProject, handleSubcollectionUpdate, updateSubcol]);
+    writePrimitive('Sequencer', id, updates as Record<string, unknown>).catch((error) =>
+      addToast(errorMessage(error), 'error'),
+    );
+  });
 
-  const handleSequenceAdd = useCallback(async () => {
-    if (!currentProject) return;
-    const sequences = stageContents['Sequencer'] || [];
-    const collectionName = stageRegistry.getCollectionName('Sequencer');
-    try {
-      await addSubcol({ 
-        projectId: currentProject.id, 
-        collectionName, 
-        data: { title: t('common.newSequenceLabel'), content: '', order: sequences.length } 
-      }).unwrap();
-    } catch (error) {
-      const classified = classifyError(error);
-      addToast(classified.userMessage, 'error');
+  /** « Améliorer » on any stage: rewrites the primitive with its stage's `prompts.magic` instruction. */
+  const handleAiMagic = useEvent(async (id: string) => {
+    if (!projectId) return;
+    const found = findPrimitive(stageContents, id);
+    if (!found) {
+      addToast(i18n.t('notifications.primitiveNotFound'), 'error');
+      return;
     }
-  }, [currentProject, stageContents, addSubcol, t, addToast]);
+    const { stage } = found;
 
-  const handleAiMagic = useCallback(async (id: string) => {
-    if (!currentProject) return;
-    const sequences = stageContents['Sequencer'] || [];
-    const seq = sequences.find(s => s.id === id);
-    if (!seq) return;
+    await runAsyncAction(
+      async () => {
+        const instruction = stageRegistry.get(stage).prompts?.magic || DEFAULT_MAGIC;
+        const payload = await contextAssembler.buildPromptPayload(projectId, stage, id);
+        const prompt = contextAssembler.formatPrompt(payload, instruction);
+        const improved = toText(await geminiService.rewriteSequenceWithContext(prompt));
+        if (!improved) return;
+        await writePrimitive(stage, id, { content: improved });
+      },
+      { addToast, setBusy: busy.flag(`magic:${id}`), setRefiningId: setRefiningBlockId, refiningId: id },
+    );
+  });
 
-    setIsTyping(true);
-    try {
-      const instruction = stageRegistry.get('Sequencer').prompts?.magic || "Refine this content for better cinematic quality.";
-      
-      const payload = await contextAssembler.buildPromptPayload(currentProject.id, 'Sequencer', id);
-      const prompt = contextAssembler.formatPrompt(payload, instruction);
-      
-      const improvedContent = await geminiService.rewriteSequenceWithContext(prompt);
-      handleSequenceUpdate(id, { content: improvedContent as string });
-    } catch (error) {
-      const classified = classifyError(error);
-      addToast(classified.userMessage, 'error');
-    } finally {
-      setIsTyping(false);
-    }
-  }, [currentProject, stageContents, setIsTyping, handleSequenceUpdate, addToast]);
-
-  return useMemo(() => ({
-    handleSequenceUpdate,
-    handleSequenceAdd,
-    handleAiMagic
-  }), [handleSequenceUpdate, handleSequenceAdd, handleAiMagic]);
+  return { handleSequenceUpdate, handleAiMagic };
 }

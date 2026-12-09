@@ -230,6 +230,23 @@ export const fr = {
       }
     },
     notifications: {
+      saveFailed: "Modification non enregistrée.",
+      retry: 'Réessayer',
+      permissionDenied: "Vous n'avez pas accès à ce projet, ou votre session a expiré.",
+      notFound: 'Élément introuvable : il a peut-être été supprimé.',
+      network: 'Connexion impossible. Vérifiez votre réseau.',
+      quota: "Trop d'opérations en peu de temps. Réessayez dans un instant.",
+      genericError: "Une erreur s'est produite. Réessayez.",
+      projectCreateFailed: 'Impossible de créer le projet.',
+      projectDeleteFailed: 'Impossible de supprimer le projet.',
+      projectDeleteNotOwner: 'Seul le propriétaire peut supprimer ce projet.',
+      projectsLoadFailed: 'Impossible de charger vos projets.',
+      noVisualPrompt: 'Aucune description visuelle pour cet élément.',
+      imageGenerationFailed: "La génération d'image a échoué.",
+      primitiveNotFound: 'Élément introuvable.',
+      offlineNotice: 'Hors ligne : vos modifications seront envoyées au retour du réseau.',
+      offlineUserName: 'Hors ligne',
+      untitledProject: 'Projet sans titre'
     },
     formats: {
       'Short Film': 'court métrage',

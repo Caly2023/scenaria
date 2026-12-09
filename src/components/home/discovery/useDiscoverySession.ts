@@ -50,7 +50,7 @@ export function useDiscoverySession(idea: string) {
   // user, unless the last word was theirs (the answer never came).
   const start = useEffectEvent(() => {
     const last = messages[messages.length - 1];
-    if (!extracted && last?.role === 'user') ask(messages);
+    if (!extracted && last?.role === 'user') void ask(messages);
   });
   useEffect(() => {
     const timer = setTimeout(start, 0);
@@ -68,7 +68,7 @@ export function useDiscoverySession(idea: string) {
     if (!text.trim() || isTyping) return;
     const next = [...messages, newMessage('user', text.trim())];
     setMessages(next);
-    ask(next);
+    void ask(next);
   };
 
   return {
@@ -77,7 +77,7 @@ export function useDiscoverySession(idea: string) {
     isTyping,
     errorKey,
     send,
-    retry: () => ask(messages),
+    retry: () => void ask(messages),
     dismissError: () => setErrorKey(null),
     updateExtracted: setExtracted,
     discard: () => {

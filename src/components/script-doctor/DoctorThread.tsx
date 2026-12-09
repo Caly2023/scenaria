@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useProject } from '@/contexts/ProjectContext';
-import type { ScriptDoctorMessage } from '@/types/scriptDoctor';
+import { useDoctor, useProjectData } from '@/contexts/ProjectContext';
 import { useTts } from '../ui/useTts';
 import { DoctorMessage } from './DoctorMessage';
 import { DoctorStatus } from './DoctorStatus';
@@ -11,11 +10,9 @@ const APPLY = /apply|fix|refactor|appliquer|corriger/i;
 /** The conversation with the Doctor; scrolls to each new message. */
 export function DoctorThread() {
   const { t } = useTranslation();
-  const {
-    doctorMessages, isDoctorTyping, isHeavyThinking, activeTool, activeStage, currentProject, pendingToolCall,
-    handleDoctorMessage, handleConfirmTool, handleCancelTool,
-  } = useProject();
-  const messages = doctorMessages as ScriptDoctorMessage[];
+  const { activeStage, currentProject } = useProjectData();
+  const { doctorMessages: messages, isDoctorTyping, isHeavyThinking, activeTool, pendingToolCall, handleDoctorMessage, handleConfirmTool, handleCancelTool } =
+    useDoctor();
   const { speakingId, toggle } = useTts();
   const languages = currentProject?.metadata?.languages ?? [];
   const lastCount = useRef(messages.length);
@@ -60,7 +57,7 @@ export function DoctorThread() {
           }
           onRetry={() => {
             const text = lastUserText();
-            if (text) handleDoctorMessage(text);
+            if (text) void handleDoctorMessage(text);
           }}
           onSpeak={() => toggle(message.id, message.content, languages)}
         />

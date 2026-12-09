@@ -1,18 +1,17 @@
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { WorkflowStage } from '../../types';
-import { StageDefinition } from '../../config/stageRegistry';
+import { type WorkflowStage } from '../../types';
+import { type StageDefinition } from '../../config/stageRegistry';
 
 interface PrimitiveAddButtonProps {
   stage: WorkflowStage;
   definition: StageDefinition;
   onAdd: (stage: WorkflowStage, data: Record<string, unknown>) => Promise<void>;
-  contentCount: number;
 }
 
 type NewItem = { primitiveType?: 'character' | 'location'; titleKey: string; labelKey: string };
 
-export function PrimitiveAddButton({ stage, definition, onAdd, contentCount }: PrimitiveAddButtonProps) {
+export function PrimitiveAddButton({ stage, definition, onAdd }: PrimitiveAddButtonProps) {
   const { t } = useTranslation();
 
   // The Story Bible holds characters and locations: one button for each, so the
@@ -27,10 +26,9 @@ export function PrimitiveAddButton({ stage, definition, onAdd, contentCount }: P
 
   const add = (item: NewItem) => {
     const title = t(item.titleKey);
-    onAdd(stage, {
+    void onAdd(stage, {
       title,
       content: '',
-      order: contentCount + 1,
       // Characters and locations are stored with name/description fields.
       ...(item.primitiveType && { primitiveType: item.primitiveType, name: title, description: '' }),
     });

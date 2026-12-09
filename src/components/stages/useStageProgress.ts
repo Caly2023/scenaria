@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useProject } from '@/contexts/ProjectContext';
+import { useProjectActions, useProjectData } from '@/contexts/ProjectContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { stageRegistry } from '@/config/stageRegistry';
 import { triggerHaptic } from '@/lib/haptics';
@@ -8,7 +8,8 @@ import { isStageReady } from './stageProgress';
 
 /** "Vérifier" and "Suivant" for a stage: one logic for the phone header and the desktop bar. */
 export function useStageProgress(stageId: WorkflowStage) {
-  const { currentProject, handleStageValidate, handleStageAnalyze, isTyping, hydrationState } = useProject();
+  const { currentProject, isTyping, hydrationState } = useProjectData();
+  const { handleStageValidate, handleStageAnalyze } = useProjectActions();
   const isOnline = useOnlineStatus();
   const [isChecking, setIsChecking] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);

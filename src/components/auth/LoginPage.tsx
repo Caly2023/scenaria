@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { InlineAlert } from '../ui/InlineAlert';
 import { Wordmark } from '../ui/Wordmark';
 
-const errorCode = (error: unknown) => (typeof error === 'object' && error && 'code' in error ? String((error as { code: unknown }).code) : '');
+const errorCode = (error: unknown) => (typeof error === 'object' && error && 'code' in error ? String(error.code) : '');
 
 export function LoginPage() {
   const { t } = useTranslation();

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { ContentPrimitive } from '@/types';
-import { aiErrorKey } from '@/services/ai/errors';
 import { buildImageSlots } from './imageSlots';
 
 export interface ImageSequenceHandlers {
@@ -9,12 +8,11 @@ export interface ImageSequenceHandlers {
   onDelete: (index: number) => Promise<void>;
 }
 
-/** Generation, validation and deletion of a primitive's reference images, one at a time. */
+/** Generation, validation and deletion of a primitive's reference images, one at a time (errors are toasts). */
 export function useImageSequence(primitive: ContentPrimitive, { onGenerate, onValidate, onDelete }: ImageSequenceHandlers) {
   const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
   const [validatingIndex, setValidatingIndex] = useState<number | null>(null);
   const [pending, setPending] = useState<{ url: string; index: number } | null>(null);
-  const [error, setError] = useState<{ index: number; key: string } | null>(null);
 
   const images = (primitive.metadata?.images as string[] | undefined) ?? [];
   const slots = buildImageSlots({
@@ -29,14 +27,12 @@ export function useImageSequence(primitive: ContentPrimitive, { onGenerate, onVa
     if (generatingIndex !== null) return;
     setGeneratingIndex(index);
     setPending(null);
-    setError(null);
     try {
       // Each image is drawn from the validated ones before it.
       const url = await onGenerate(slots[index].prompt, images.slice(0, index).filter(Boolean));
       setPending({ url, index });
-    } catch (cause) {
-      console.error('Image generation failed:', cause);
-      setError({ index, key: aiErrorKey(cause) });
+    } catch {
+      // The data layer already told the user (toast with the AI error).
     } finally {
       setGeneratingIndex(null);
     }
@@ -45,13 +41,10 @@ export function useImageSequence(primitive: ContentPrimitive, { onGenerate, onVa
   const validate = async () => {
     if (!pending) return;
     setValidatingIndex(pending.index);
-    setError(null);
     try {
+      // A failed save is reported by the data layer; the image stays pending to try again.
       await onValidate(pending.url, pending.index);
       setPending(null);
-    } catch (cause) {
-      console.error('Image validation failed:', cause);
-      setError({ index: pending.index, key: 'images.saveFailed' });
     } finally {
       setValidatingIndex(null);
     }
@@ -59,23 +52,12 @@ export function useImageSequence(primitive: ContentPrimitive, { onGenerate, onVa
 
   const reject = () => setPending(null);
 
-  const remove = async (index: number) => {
-    setError(null);
-    try {
-      await onDelete(index);
-    } catch (cause) {
-      console.error('Image deletion failed:', cause);
-      setError({ index, key: 'images.saveFailed' });
-      throw cause;
-    }
-  };
+  const remove = (index: number) => onDelete(index);
 
   return {
     slots,
     isBusy: generatingIndex !== null || validatingIndex !== null,
     validatingIndex,
-    error,
-    dismissError: () => setError(null),
     generate,
     validate,
     reject,

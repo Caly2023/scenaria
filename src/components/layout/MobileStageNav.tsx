@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { stageRegistry } from '@/config/stageRegistry';
-import { useProject } from '@/contexts/ProjectContext';
+import { useDoctor, useProjectActions, useProjectData } from '@/contexts/ProjectContext';
 import { Sheet } from '../ui/Sheet';
 import { ListGroup, ListRow } from '../ui/ListGroup';
 import { isStageUnlocked } from '../stages/stageProgress';
@@ -15,7 +15,9 @@ const stageIds = stages.map((stage) => stage.id);
 /** Phones: a floating pill with the current stage (opens the stage list) and the Script Doctor. */
 export function MobileStageNav({ isVisible }: { isVisible: boolean }) {
   const { t } = useTranslation();
-  const { activeStage, handleStageChange, currentProject, handleOpenDoctor, isTyping, isHeavyThinking } = useProject();
+  const { activeStage, currentProject, isTyping } = useProjectData();
+  const { handleStageChange } = useProjectActions();
+  const { handleOpenDoctor, isHeavyThinking } = useDoctor();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const active = stages.find((stage) => stage.id === activeStage) ?? stages[0];
   const ActiveIcon = active.icon;

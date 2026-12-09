@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { useProject } from '@/contexts/ProjectContext';
+import { useDoctor } from '@/contexts/ProjectContext';
 import { Sheet } from '../ui/Sheet';
 import { Composer } from '../ui/Composer';
 import { IconButton } from '../ui/IconButton';
@@ -13,7 +13,7 @@ import { DoctorThread } from './DoctorThread';
 export function ScriptDoctor() {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
-  const { isDoctorOpen, handleCloseDoctor } = useProject();
+  const { isDoctorOpen, handleCloseDoctor } = useDoctor();
 
   if (isMobile) {
     return (
@@ -44,7 +44,7 @@ export function ScriptDoctor() {
 function DoctorComposer({ autoFocus = false }: { autoFocus?: boolean }) {
   const { t } = useTranslation();
   const isOnline = useOnlineStatus();
-  const { handleDoctorMessage, isDoctorTyping } = useProject();
+  const { handleDoctorMessage, isDoctorTyping } = useDoctor();
   const [value, setValue] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -63,7 +63,7 @@ function DoctorComposer({ autoFocus = false }: { autoFocus?: boolean }) {
       onChange={setValue}
       onSubmit={() => {
         if (!value.trim()) return;
-        handleDoctorMessage(value);
+        void handleDoctorMessage(value);
         setValue('');
       }}
       placeholder={isOnline ? t('common.askTheDoctor') : t('common.offlinePlaceholder')}

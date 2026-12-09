@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
-import { useProject } from '@/contexts/ProjectContext';
+import { useProjectData } from '@/contexts/ProjectContext';
 import { Wordmark } from '../ui/Wordmark';
 import { Avatar } from '../ui/Avatar';
 import { MenuButton } from '../ui/MenuButton';
@@ -20,7 +20,7 @@ interface HeaderProps {
 /** Top bar: menu, brand or project name, then the stage actions (phones) or the profile (desktop). */
 export function Header({ isMobile, onTitleClick, isTitleOpen, onSettingsClick, onMenuClick, user }: HeaderProps) {
   const { t } = useTranslation();
-  const { currentProject, activeStage } = useProject();
+  const { currentProject, activeStage } = useProjectData();
   const projectName = currentProject?.metadata?.title || t('common.untitledProject');
 
   const avatar = (

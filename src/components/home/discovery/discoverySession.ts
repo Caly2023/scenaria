@@ -38,6 +38,6 @@ export function readSynthesisField(data: ExtractedData, field: SynthesisField): 
 /** A copy of the synthesis with one field changed (format, genre and tone live in metadata). */
 export function writeSynthesisField(data: ExtractedData, field: SynthesisField, value: string): ExtractedData {
   if (!isMetadataField(field)) return { ...data, [field]: value };
-  const metadata = (data.metadata ?? {}) as NonNullable<ExtractedData['metadata']>;
+  const metadata = data.metadata ?? {};
   return { ...data, metadata: { ...metadata, [field]: value } };
 }

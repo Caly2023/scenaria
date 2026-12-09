@@ -7,7 +7,7 @@ const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 /** The Doctor wants to change the project: one sentence, "Appliquer" or "Annuler". */
 export function ToolConfirmation({ call, onConfirm, onCancel }: { call: ToolCall; onConfirm: () => void; onCancel: () => void }) {
   const { t } = useTranslation();
-  const args = (call.args ?? {}) as Record<string, unknown>;
+  const args = call.args ?? {};
   const stage = typeof args.stage === 'string' ? t(`stages.${args.stage}.label`, { defaultValue: args.stage }) : '';
   const n = count(args.updates) || count(args.primitives) || count(args.ids);
   const known = ['update_primitives', 'add_primitives', 'delete_primitives', 'restructure_stage', 'execute_multi_stage_fix', 'sync_metadata'];

@@ -88,7 +88,7 @@ function FieldEditor({ field, onClose, onSave }: { field: EditableField; onClose
             autoFocus
             enterKeyHint="done"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !isInvalid && draft.trim() !== field.value.trim()) save(draft);
+              if (e.key === 'Enter' && !isInvalid && draft.trim() !== field.value.trim()) void save(draft);
             }}
           />
         )}

@@ -126,7 +126,6 @@ export const en = {
       delete: 'Delete image',
       deleteTitle: 'Delete this image?',
       deleteBody: 'Later images stay, but will no longer build on it.',
-      saveFailed: 'The image could not be saved. Check your connection.',
     },
     stage: {
       analysis: 'Analysis',

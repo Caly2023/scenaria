@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { SquarePen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { Toast } from '@/types';
-import { useProject } from '@/contexts/ProjectContext';
+import { useDoctor, useProjectActions, useProjectData, useProjectUi } from '@/contexts/ProjectContext';
 import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { Header } from '../header/Header';
 import { ProjectHistorySidebar } from '../header/ProjectHistorySidebar';
@@ -38,7 +39,8 @@ interface MainLayoutProps {
   isProjectDrawerOpen: boolean;
   isSettingsDrawerOpen: boolean;
   isHelpOpen: boolean;
-  toasts: Toast[];
+  /** Read from the toast context now; kept so callers still compile. */
+  toasts?: Toast[];
   accessibilitySettings: AccessibilitySettings;
   handleOpenDrawer: () => void;
   handleCloseDrawer: () => void;
@@ -64,17 +66,16 @@ interface MainLayoutProps {
 }
 
 export function MainLayout({
-  user, isMobile, isProjectDrawerOpen, isSettingsDrawerOpen, isHelpOpen, toasts, accessibilitySettings,
+  user, isMobile, isProjectDrawerOpen, isSettingsDrawerOpen, isHelpOpen, accessibilitySettings,
   handleOpenDrawer, handleCloseDrawer, handleOpenSettings, handleCloseSettings, setAccessibilitySettings, setIsHelpOpen,
   handleLanguageChange, handleProfileSave, handleLogout, language,
   renderStage, ScriptDoctor, isHistoryOpen, setIsHistoryOpen,
 }: MainLayoutProps) {
   const { t } = useTranslation();
-  const {
-    currentProject, activeStage, isDoctorOpen, isTyping, isHeavyThinking, projectToDelete,
-    hydrationState, refiningBlockId, handleOpenDoctor, handleProjectDelete, handleCancelDelete, handleDeleteCurrentProject,
-    projects, handleProjectSelect, handleProjectExit,
-  } = useProject();
+  const { currentProject, activeStage, isTyping, hydrationState, projects } = useProjectData();
+  const { handleProjectDelete, handleProjectSelect, handleProjectExit } = useProjectActions();
+  const { isDoctorOpen, isHeavyThinking, handleOpenDoctor } = useDoctor();
+  const { projectToDelete, refiningBlockId, handleCancelDelete, handleDeleteCurrentProject } = useProjectUi();
 
   const [isNavVisible, setIsNavVisible] = useState(true);
   const lastScrollY = useRef(0);
@@ -186,7 +187,7 @@ export function MainLayout({
           variant="danger"
         />
 
-        <ToastManager toasts={toasts} />
+        <ToastManager />
         <GlobalOverlay isTyping={isTyping} isHydrating={hydrationState.isHydrating} hydratingStage={hydrationState.hydratingStage} refiningBlockId={refiningBlockId} />
         <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
 

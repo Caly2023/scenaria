@@ -4,7 +4,7 @@ import { motion, AnimatePresence, type PanInfo } from 'motion/react';
 import { Settings, SquarePen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
-import { Project } from '@/types';
+import { type Project } from '@/types';
 import { Wordmark } from '../ui/Wordmark';
 import { Avatar } from '../ui/Avatar';
 import { stopArrowKeys, useOverlay } from '../ui/useOverlay';

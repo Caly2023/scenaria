@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { stageRegistry } from '@/config/stageRegistry';
-import { useProject } from '@/contexts/ProjectContext';
+import { useProjectActions, useProjectData } from '@/contexts/ProjectContext';
 import { isStageUnlocked } from '../stages/stageProgress';
 
 const stages = stageRegistry.getAll();
@@ -13,7 +13,8 @@ const stageIds = stages.map((stage) => stage.id);
 /** Desktop: the six stages as a vertical rail of icons (names as tooltips). */
 export function StageRail() {
   const { t } = useTranslation();
-  const { activeStage, handleStageChange, currentProject } = useProject();
+  const { activeStage, currentProject } = useProjectData();
+  const { handleStageChange } = useProjectActions();
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {

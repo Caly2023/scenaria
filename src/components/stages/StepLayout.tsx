@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { StageAnalysis } from '@/types/stageContract';
+import { type StageAnalysis } from '@/types/stageContract';
 import type { WorkflowStage } from '@/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Primitive } from '../primitive/Primitive';

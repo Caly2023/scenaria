@@ -6,13 +6,13 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'Scenaria — Studio d’écriture de scénario',
-  description: "Studio d'écriture de scénario propulsé par l'IA. De l'idée au découpage technique, en 6 étapes.",
+  title: 'SCENARIA — Studio d’écriture de scénario',
+  description: "Studio d'écriture de scénario propulsé par l'IA. De l'idée au découpage technique : une discussion, puis 6 étapes.",
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Scenaria',
+    title: 'SCENARIA',
   },
   icons: {
     icon: '/logo.png',

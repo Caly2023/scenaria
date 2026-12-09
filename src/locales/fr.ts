@@ -126,7 +126,6 @@ export const fr = {
       delete: 'Supprimer l’image',
       deleteTitle: 'Supprimer cette image ?',
       deleteBody: 'Les images suivantes restent, mais ne s’appuieront plus sur elle.',
-      saveFailed: 'L’image n’a pas pu être enregistrée. Vérifiez votre connexion.',
     },
     stage: {
       analysis: 'Analyse',

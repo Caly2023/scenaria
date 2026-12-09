@@ -39,7 +39,7 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
-        const content = String(reader.result ?? '');
+        const content = typeof reader.result === 'string' ? reader.result : '';
         setStoryIdea((prev) => (prev ? `${prev}\n${content}` : content));
       };
       reader.onerror = () => setError(t('common.importFailed'));

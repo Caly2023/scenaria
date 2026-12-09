@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectMetadata } from '@/types';
-import { useProject } from '@/contexts/ProjectContext';
+import { useProjectActions, useProjectData } from '@/contexts/ProjectContext';
 import { Sheet } from '../ui/Sheet';
 import { ListGroup, ListRow } from '../ui/ListGroup';
 import { FieldEditorSheet, type EditableField } from '../ui/FieldEditorSheet';
@@ -23,7 +23,8 @@ const MULTILINE = new Set<FieldName>(['logline', 'synopsis', 'productionNotes'])
 /** The project's details: one row per field, each edited on its own and saved at once. */
 export function ProjectDrawer({ isOpen, onClose, onDelete }: ProjectDrawerProps) {
   const { t } = useTranslation();
-  const { currentProject, handleMetadataUpdate } = useProject();
+  const { currentProject } = useProjectData();
+  const { handleMetadataUpdate } = useProjectActions();
   const [editing, setEditing] = useState<FieldName | null>(null);
   const metadata: Partial<ProjectMetadata> = currentProject?.metadata ?? {};
 

@@ -32,7 +32,7 @@ export function ImageSlot({ slot, isBlocked, isValidating, isCopied, onGenerate,
   if (slot.state === 'validated') actions.push({ id: 'delete', icon: Trash2, label: t('images.delete'), onSelect: onDelete, danger: true, disabled: isBlocked });
 
   return (
-    <article className={cn('flex flex-col gap-3', isLocked && 'opacity-40')} aria-disabled={isLocked || undefined}>
+    <article className={cn('flex flex-col gap-3', isLocked && 'opacity-40')}>
       <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-white/[0.04]">
         {slot.imageUrl ? (
           <img src={slot.imageUrl} alt={slot.description || name} referrerPolicy="no-referrer" className="h-full w-full object-cover" />

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { ContentPrimitive } from '@/types';
 import { Sheet } from '../../ui/Sheet';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { InlineAlert } from '../../ui/InlineAlert';
 import { useCopy } from '../../ui/useCopy';
 import { ImageSlot } from './ImageSlot';
 import { useImageSequence, type ImageSequenceHandlers } from './useImageSequence';
@@ -33,13 +32,6 @@ function ImageSequence({ primitive, ...handlers }: { primitive: ContentPrimitive
   return (
     <div className="space-y-6 pt-1">
       <p className="px-1 text-subhead leading-relaxed text-white/55">{t('images.intro')}</p>
-      {sequence.error && (
-        <InlineAlert
-          message={t(sequence.error.key)}
-          onRetry={sequence.error.key.startsWith('errors.ai.') ? () => sequence.generate(sequence.error!.index) : undefined}
-          onDismiss={sequence.dismissError}
-        />
-      )}
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-6">
         {sequence.slots.map((slot) => (
           <ImageSlot

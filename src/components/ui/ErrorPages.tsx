@@ -37,7 +37,7 @@ export function NotFoundPage({ onBackHome }: { onBackHome?: () => void }) {
       title={t('errors.notFound.title')}
       message={t('errors.notFound.message')}
       actionLabel={t('errors.notFound.action')}
-      onAction={onBackHome ?? (() => window.location.assign('/'))}
+      onAction={onBackHome ?? (() => window.location.reload())}
     />
   );
 }

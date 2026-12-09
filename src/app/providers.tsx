@@ -3,15 +3,17 @@
 import { useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { MotionConfig } from 'motion/react';
-import { PersistGate } from 'redux-persist/integration/react';
-import { store, persistor } from '@/store';
+import { store } from '@/store';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import i18n from '@/i18n';
 
-/** Registers the service worker, even when the page finished loading before this ran. */
+/**
+ * Registers the service worker in production builds only (in development it
+ * would cache stale bundles), even when the page finished loading first.
+ */
 function useServiceWorker() {
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
 
     const register = () => {
       navigator.serviceWorker
@@ -50,13 +52,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
-        {/* Animations follow the system "reduce motion" setting; the in-app
-            setting forces it on inside the app shell (MainLayout). */}
-        <MotionConfig reducedMotion="user">
-          <ErrorBoundary>{children}</ErrorBoundary>
-        </MotionConfig>
-      </PersistGate>
+      {/* Animations follow the system "reduce motion" setting; the in-app
+          setting forces it on inside the app shell (MainLayout). */}
+      <MotionConfig reducedMotion="user">
+        <ErrorBoundary>{children}</ErrorBoundary>
+      </MotionConfig>
     </Provider>
   );
 }

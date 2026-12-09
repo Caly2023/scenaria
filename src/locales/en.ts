@@ -1,6 +1,16 @@
 export const en = {
   translation: {
     common: {
+      collapse: 'Collapse',
+      expand: 'Expand',
+      copied: 'Copied',
+      delete: 'Delete',
+      moreActions: 'More actions',
+      offline: 'Offline',
+      readAloud: 'Read aloud',
+      stopReading: 'Stop reading',
+      retry: 'Try again',
+      stages: 'Project stages',
       project: 'Project',
       title: 'Title',
       format: 'Format',
@@ -176,39 +186,100 @@ export const en = {
       stageGenerationStarted: 'Generating {{stage}}...',
       stageGenerationComplete: '{{stage}} ready'
     },
+    editor: {
+      placeholder: 'Start writing…',
+    },
+    generation: {
+      working: 'The AI is writing…',
+    },
+    project: {
+      deleteTitle: 'Delete the project?',
+      deleteBody: 'The project and all its content will be permanently deleted.',
+    },
+    primitive: {
+      refine: 'Rewrite with AI',
+      deepDevelop: 'Develop in depth',
+      focus: 'Focus mode',
+      emptyHint: 'This section is still empty.',
+      generate: 'Generate content',
+      deleteTitle: 'Delete “{{title}}”?',
+      deleteBody: 'This cannot be undone.',
+    },
+    images: {
+      title: 'Reference images',
+      intro: 'Each image is drawn from the previous ones to keep the same face and style. Approve them in order.',
+      slot: 'Image {{n}}',
+      generate: 'Generate',
+      regenerate: 'Regenerate',
+      validate: 'Approve',
+      reject: 'Discard',
+      generating: 'Generating…',
+      toValidate: 'To approve',
+      lockedHint: 'Approve image {{n}} first.',
+      copyPrompt: 'Copy prompt',
+      delete: 'Delete image',
+      deleteTitle: 'Delete this image?',
+      deleteBody: 'Later images stay, but will no longer build on it.',
+      saveFailed: 'The image could not be saved. Check your connection.',
+    },
+    stage: {
+      analysis: 'Analysis',
+      issues: 'Issues',
+      recommendations: 'Recommendations',
+      improveWithDoctor: 'Improve with the Doctor',
+      check: 'Check',
+      checking: 'Checking…',
+      ready: 'Ready for the next stage',
+      notReady: 'Check the stage before moving on',
+      next: 'Next',
+      locked: 'locked',
+      confirmReadyTitle: 'Go to the next stage?',
+      confirmTitle: 'Continue without approval?',
+      notValidated: 'This stage has not passed the check yet.',
+      lockDescription: '“{{stage}}” will be locked and the next stage will be written.',
+      lockLastDescription: '“{{stage}}” will be locked and the project finished.',
+      continue: 'Continue',
+      continueAnyway: 'Continue anyway',
+    },
     stages: {
 
       'Project Brief': {
+        generating: 'Writing the brief…',
         label: 'Project Brief',
         title: 'Project Brief',
         subtitle: 'The canonical source of truth for your story: metadata, logline, and synopsis.',
         validateLabel: 'Validate & Move to Story Bible'
       },
       'Story Bible': {
+        generating: 'Creating characters and locations…',
         label: 'Story Bible',
         title: 'Story Bible',
         subtitle: 'Define your characters and locations in a consistent universe.',
         validateLabel: 'Validate & Move to Treatment'
       },
       Treatment: {
+        generating: 'Writing the treatment…',
         label: 'Treatment',
         title: 'The Story in Prose',
         subtitle: 'A detailed and cinematic narrative version of your screenplay.',
         validateLabel: 'Validate & Move to Sequencer'
       },
       Sequencer: {
+        generating: 'Breaking into sequences…',
         label: 'Sequencer',
         title: 'The Sequencer',
         subtitle: 'Scene-by-scene breakdown of your narration.',
         validateLabel: 'Validate & Move to Dialogue Continuity'
       },
       'Dialogue Continuity': {
+        generating: 'Writing the dialogue…',
         label: 'Dialogue Continuity',
         title: 'Dialogue Continuity',
         subtitle: 'Full first draft of the script with dialogues and actions.',
         validateLabel: 'Validate & Move to Technical Breakdown'
       },
       'Technical Breakdown': {
+        generating: 'Preparing the technical breakdown…',
         label: 'Technical Breakdown',
         title: 'Technical Breakdown',
         subtitle: 'Logistical organization, shot list, and technical requirements.',

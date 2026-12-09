@@ -1,30 +1,25 @@
-import React, { Suspense, useState, useEffect, useRef } from 'react';
-
-import { AnimatePresence, MotionConfig } from 'motion/react';
-import { cn } from '../../lib/utils';
-import { 
-  Toast,
-} from '../../types';
-import { Sidebar } from './sidebar/Sidebar';
+import React, { useEffect, useRef, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import { SquarePen } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import type { Toast } from '@/types';
+import { useProject } from '@/contexts/ProjectContext';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { Header } from '../header/Header';
+import { ProjectHistorySidebar } from '../header/ProjectHistorySidebar';
 import { ProjectDrawer } from '../project-drawer/ProjectDrawer';
 import { SettingsDrawer } from '../settings/SettingsDrawer';
-import { HelpModal } from './HelpModal';
-import { OnboardingWizard } from './OnboardingWizard';
-import { OrbitingLoader } from '../ui/OrbitingLoader';
 import { FormErrorBoundary } from '../ui/FormErrorBoundary';
-import { StageSkeleton } from '../stages/StageSkeleton';
-import { ConfirmationModal } from '../ui/ConfirmationModal';
-import { useProject } from '../../contexts/ProjectContext';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ToastManager } from '../ui/ToastManager';
 import { GlobalOverlay } from '../ui/GlobalOverlay';
-import { ProjectHistorySidebar } from '../header/ProjectHistorySidebar';
-
-// Sub-components
+import { IconButton } from '../ui/IconButton';
+import { MenuButton } from '../ui/MenuButton';
+import { HelpModal } from './HelpModal';
+import { StageRail } from './StageRail';
+import { MobileStageNav } from './MobileStageNav';
 import { ScriptDoctorFAB } from './ScriptDoctorFAB';
-import { MobileUnifiedNavigation } from './MobileUnifiedNavigation';
-import { stageRegistry } from '../../config/stageRegistry';
-import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 
 type AccessibilitySettings = {
   highContrast: boolean;
@@ -43,7 +38,6 @@ interface MainLayoutProps {
   isProjectDrawerOpen: boolean;
   isSettingsDrawerOpen: boolean;
   isHelpOpen: boolean;
-  isFirstTime: boolean;
   toasts: Toast[];
   accessibilitySettings: AccessibilitySettings;
   handleOpenDrawer: () => void;
@@ -52,8 +46,6 @@ interface MainLayoutProps {
   handleCloseSettings: () => void;
   setAccessibilitySettings: (s: AccessibilitySettings) => void;
   setIsHelpOpen: (v: boolean) => void;
-  setIsFirstTime: (v: boolean) => void;
-  setToasts: React.Dispatch<React.SetStateAction<Toast[]>>;
   handleLanguageChange: (language: string) => void;
   handleThemeChange: (theme: 'dark' | 'light' | 'system') => void;
   handleProfileSave: (profile: { displayName: string; photoURL: string }) => Promise<void>;
@@ -64,40 +56,29 @@ interface MainLayoutProps {
   ScriptDoctor: React.ComponentType<Record<string, unknown>>;
   isHistoryOpen: boolean;
   setIsHistoryOpen: (v: boolean) => void;
+  /** No longer used (the onboarding was removed); kept so callers still compile. */
+  isFirstTime?: boolean;
+  setIsFirstTime?: (v: boolean) => void;
+  setToasts?: React.Dispatch<React.SetStateAction<Toast[]>>;
 }
 
-const MainLayoutComponent = ({
-  user, isMobile, isProjectDrawerOpen, isSettingsDrawerOpen, isHelpOpen, isFirstTime, toasts, accessibilitySettings,
-  handleOpenDrawer, handleCloseDrawer, handleOpenSettings, handleCloseSettings, setAccessibilitySettings, setIsHelpOpen, setIsFirstTime, setToasts,
+export function MainLayout({
+  user, isMobile, isProjectDrawerOpen, isSettingsDrawerOpen, isHelpOpen, toasts, accessibilitySettings,
+  handleOpenDrawer, handleCloseDrawer, handleOpenSettings, handleCloseSettings, setAccessibilitySettings, setIsHelpOpen,
   handleLanguageChange, handleThemeChange, handleProfileSave, handleLogout, theme, language,
-  renderStage, ScriptDoctor, isHistoryOpen, setIsHistoryOpen
-}: MainLayoutProps) => {
-  const project = useProject();
+  renderStage, ScriptDoctor, isHistoryOpen, setIsHistoryOpen,
+}: MainLayoutProps) {
+  const { t } = useTranslation();
   const {
-    currentProject, activeStage, isDoctorOpen, isTyping, isHeavyThinking, isDeleting, projectToDelete,
+    currentProject, activeStage, isDoctorOpen, isTyping, isHeavyThinking, projectToDelete,
     hydrationState, refiningBlockId, handleOpenDoctor, handleProjectDelete, handleCancelDelete, handleDeleteCurrentProject,
-    projects: projectHistory, handleProjectSelect: onProjectSelect, handleProjectExit: onNewStory,
-  } = project;
-  
-  const [showDoctorBubble, setShowDoctorBubble] = useState(true);
-  const lastScrollY = useRef(0);
-  const currentProjectId = currentProject?.id || "";
-  const stages = stageRegistry.getAll();
+    projects, handleProjectSelect, handleProjectExit,
+  } = useProject();
 
-  const isStageUnlocked = (index: number) => {
-    if (index === 0) return true;
-    const previousStageId = stages[index - 1].id;
-    const validatedStages = currentProject?.validatedStages || [];
-    
-    // Check legacy field
-    const isValidated = validatedStages.includes(previousStageId);
-    
-    // Check modern field (StageStates)
-    const stageState = currentProject?.stageStates?.[previousStageId] || 'empty';
-    const isReady = stageState === 'good' || stageState === 'excellent';
-    
-    return isValidated || isReady;
-  };
+  const [isNavVisible, setIsNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const currentProjectId = currentProject?.id ?? '';
 
   useKeyboardInset(isMobile);
 
@@ -110,7 +91,7 @@ const MainLayoutComponent = ({
       const y = Math.max(0, window.scrollY);
       const delta = y - lastScrollY.current;
       if (Math.abs(delta) < 8) return;
-      setShowDoctorBubble(delta < 0 || y < 80);
+      setIsNavVisible(delta < 0 || y < 80);
       lastScrollY.current = y;
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -118,7 +99,6 @@ const MainLayoutComponent = ({
   }, [isMobile]);
 
   // A new stage or project opens at its top, like a new screen.
-  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0 });
     scrollRef.current?.scrollTo({ top: 0 });
@@ -126,163 +106,102 @@ const MainLayoutComponent = ({
 
   return (
     <MotionConfig reducedMotion={accessibilitySettings.reducedMotion ? 'always' : 'user'}>
-    <div className={cn("w-full flex flex-col md:flex-row bg-background relative font-sans", isMobile ? "min-h-dvh" : "h-dvh overflow-hidden")}>
-      {/* Gemini-style Sidebar (Left) */}
-      {!isMobile && (
-        <aside className="w-16 h-full flex flex-col items-center py-4 bg-background border-r border-white/5 transition-all duration-300 z-[60] flex-shrink-0">
-          <button 
-            onClick={() => setIsHistoryOpen(true)}
-            className="w-10 h-10 rounded-full hover:bg-white/5 transition-all flex items-center justify-center mb-4 border-none"
-          >
-            <div className="flex flex-col items-start gap-1">
-              <span className="h-[2px] w-5 rounded-full bg-white/40" />
-              <span className="h-[2px] w-3 rounded-full bg-white/40" />
-            </div>
-          </button>
-          
-          <button 
-            onClick={onNewStory}
-            className="w-10 h-10 rounded-full bg-white/5 text-white hover:bg-white/10 transition-all flex items-center justify-center mb-auto border-none"
-            title="Nouveau projet"
-          >
-            <span className="text-xl">+</span>
-          </button>
+      <div className={cn('relative flex w-full flex-col bg-background font-sans md:flex-row', isMobile ? 'min-h-dvh' : 'h-dvh overflow-hidden')}>
+        {!isMobile && (
+          <aside className="flex h-full w-16 flex-shrink-0 flex-col items-center gap-2 border-r border-white/5 bg-background py-3">
+            <MenuButton onClick={() => setIsHistoryOpen(true)} />
+            <IconButton label={t('common.newStory')} onClick={handleProjectExit}>
+              <SquarePen className="h-5 w-5" strokeWidth={1.75} />
+            </IconButton>
+            {currentProject && <StageRail />}
+          </aside>
+        )}
 
-          {currentProject && (
-            <div className="w-10 flex-1 flex flex-col items-center py-4 space-y-4 overflow-y-auto no-scrollbar">
-              <Sidebar variant="sidebar" />
-            </div>
+        <div className={cn('relative flex min-w-0 flex-1 flex-col', !isMobile && 'h-full')}>
+          <Header
+            isMobile={isMobile}
+            onTitleClick={handleOpenDrawer}
+            isTitleOpen={isProjectDrawerOpen}
+            onSettingsClick={handleOpenSettings}
+            onMenuClick={() => setIsHistoryOpen(true)}
+            user={user}
+          />
+
+          {isMobile ? (
+            // Phone: content flows in the page, which is what scrolls.
+            <main className={cn('relative mx-auto flex w-full max-w-5xl flex-1 flex-col px-4', currentProject && 'pb-[calc(96px+env(safe-area-inset-bottom))]')}>
+              {renderStage()}
+            </main>
+          ) : (
+            // Desktop: an app shell between the side panels, with its own scroll.
+            <main className="relative flex w-full flex-1 flex-col overflow-hidden">
+              <div ref={scrollRef} className="relative h-full w-full overflow-y-auto">
+                <div className="relative mx-auto flex h-full w-full max-w-5xl flex-col justify-start px-6 py-6">{renderStage()}</div>
+              </div>
+              <ScriptDoctorFAB isVisible={!!currentProject && !isDoctorOpen} isBusy={isTyping || isHeavyThinking} onOpen={handleOpenDoctor} />
+            </main>
           )}
+        </div>
 
-          <button 
-            onClick={handleOpenSettings}
-            className="w-10 h-10 rounded-full hover:bg-white/5 text-white/40 hover:text-white transition-all flex items-center justify-center border-none relative group"
-            title="Paramètres"
-          >
-            <div className="w-5 h-5 rounded-full border border-white/20 group-hover:border-white transition-colors flex items-center justify-center">
-              <div className="w-1 h-1 rounded-full bg-white/40 group-hover:bg-white" />
-            </div>
-          </button>
-        </aside>
-      )}
-
-      {/* Main Content Area */}
-      <div className={cn("flex-1 flex flex-col relative min-w-0", !isMobile && "h-full")}>
-        <Header
-          isCompact={isDoctorOpen}
-          accessibilitySettings={accessibilitySettings}
-          onAccessibilityChange={setAccessibilitySettings}
-          onTitleClick={handleOpenDrawer}
-          isTitleOpen={isProjectDrawerOpen}
-          onSettingsClick={handleOpenSettings}
-          onInfoClick={() => setIsHelpOpen(true)}
-          isHistoryOpen={isHistoryOpen}
-          setIsHistoryOpen={setIsHistoryOpen}
-          user={user}
-        />
-
-        {isMobile ? (
-          // Phone: content flows in the page, which is what scrolls.
-          <main
+        {!isMobile && (
+          <div
             className={cn(
-              "flex-1 flex flex-col relative w-full max-w-5xl mx-auto px-4",
-              currentProject && "pb-[calc(96px+env(safe-area-inset-bottom))]"
+              'relative h-full flex-shrink-0 overflow-hidden border-l border-white/5 bg-background transition-[width] duration-300',
+              isDoctorOpen ? 'w-[30%] min-w-[350px] max-w-[450px]' : 'w-0 min-w-0 border-none',
             )}
           >
-            <Suspense fallback={<StageSkeleton />}>{renderStage()}</Suspense>
-          </main>
-        ) : (
-          // Desktop: an app shell between the sidebars, with its own scroll.
-          <main className="flex-1 flex flex-col relative w-full overflow-hidden">
-            <div ref={scrollRef} className="w-full relative h-full overflow-y-auto">
-              <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-start relative px-6 py-6">
-                <Suspense fallback={<StageSkeleton />}>{renderStage()}</Suspense>
-              </div>
-            </div>
-          </main>
-        )}
-      </div>
-
-      {!isMobile && (
-        <div className={cn("h-full border-l border-white/5 bg-background z-40 flex-shrink-0 transition-all duration-500 overflow-hidden relative", isDoctorOpen ? "w-[30%] min-w-[350px] max-w-[450px]" : "w-0 min-w-0 border-none")}>
-          <div className="absolute right-0 top-0 w-[30vw] min-w-[350px] max-w-[450px] h-full">
-            <Suspense fallback={<div className="h-full flex flex-col items-center justify-center p-12 space-y-4"><OrbitingLoader size="small" showText={false} /><span className="text-white/20 text-xs font-bold uppercase tracking-widest">Initialisation...</span></div>}>
+            <div className="absolute right-0 top-0 h-full w-[30vw] min-w-[350px] max-w-[450px]" inert={!isDoctorOpen || undefined}>
               <ScriptDoctor />
-            </Suspense>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {isMobile && currentProject && <Suspense fallback={null}><ScriptDoctor /></Suspense>}
-      {/* Mobile Steps Nav (Hidden per user request) */}
-      {/* {isMobile && currentProject && <Sidebar variant="bottom-nav" />} */}
+        {isMobile && currentProject && <ScriptDoctor />}
+        {isMobile && currentProject && <MobileStageNav isVisible={isNavVisible && !isDoctorOpen} />}
 
-      <FormErrorBoundary>
-        <ProjectDrawer isOpen={isProjectDrawerOpen} onClose={handleCloseDrawer} onDelete={handleDeleteCurrentProject} />
-      </FormErrorBoundary>
+        <FormErrorBoundary>
+          <ProjectDrawer isOpen={isProjectDrawerOpen} onClose={handleCloseDrawer} onDelete={handleDeleteCurrentProject} />
+        </FormErrorBoundary>
 
-      <SettingsDrawer
-        isOpen={isSettingsDrawerOpen} onClose={handleCloseSettings} user={user} theme={theme} language={language} accessibilitySettings={accessibilitySettings}
-        onThemeChange={handleThemeChange} onLanguageChange={handleLanguageChange} onAccessibilityChange={setAccessibilitySettings} onSaveProfile={handleProfileSave} onLogout={handleLogout}
-      />
-
-      <ConfirmationModal
-        isOpen={!!projectToDelete}
-        onClose={handleCancelDelete}
-        onConfirm={() => projectToDelete && handleProjectDelete(projectToDelete)}
-        title="Supprimer le projet ?"
-        description="Cette action est irréversible. Toutes les données associées seront perdues."
-        variant="danger"
-        isReady={!isDeleting}
-        confirmLabel={isDeleting ? 'Suppression...' : 'Supprimer'}
-      />
-
-      <ToastManager toasts={toasts} setToasts={setToasts} />
-      <GlobalOverlay isTyping={isTyping} isHydrating={hydrationState.isHydrating} hydratingLabel={hydrationState.hydratingLabel} isHeavyThinking={isHeavyThinking} activeStage={activeStage} refiningBlockId={refiningBlockId} />
-      <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
-
-      {isMobile ? (
-        currentProject && (
-          <MobileUnifiedNavigation 
-            stages={stages}
-            activeStage={activeStage}
-            onStageChange={project.handleStageChange}
-            isStageUnlocked={isStageUnlocked}
-            isDoctorOpen={isDoctorOpen}
-            onOpenDoctor={handleOpenDoctor}
-            isTyping={isTyping}
-            isHeavyThinking={isHeavyThinking}
-            isVisible={showDoctorBubble && !isDoctorOpen}
-          />
-        )
-      ) : (
-        <ScriptDoctorFAB 
-          isOpen={isDoctorOpen}
-          isVisible={showDoctorBubble && !!currentProject}
-          isMobile={isMobile}
-          isTyping={isTyping}
-          isHeavyThinking={isHeavyThinking}
-          onOpen={handleOpenDoctor}
+        <SettingsDrawer
+          isOpen={isSettingsDrawerOpen}
+          onClose={handleCloseSettings}
+          user={user}
+          theme={theme}
+          language={language}
+          accessibilitySettings={accessibilitySettings}
+          onThemeChange={handleThemeChange}
+          onLanguageChange={handleLanguageChange}
+          onAccessibilityChange={setAccessibilitySettings}
+          onSaveProfile={handleProfileSave}
+          onLogout={handleLogout}
         />
-      )}
 
-      <AnimatePresence>
-        {isFirstTime && <OnboardingWizard onComplete={() => { setIsFirstTime(false); localStorage.setItem("scenaria_onboarded", "true"); }} />}
-      </AnimatePresence>
+        <ConfirmDialog
+          isOpen={!!projectToDelete}
+          onClose={handleCancelDelete}
+          onConfirm={() => (projectToDelete ? handleProjectDelete(projectToDelete) : undefined)}
+          title={t('project.deleteTitle')}
+          description={t('project.deleteBody')}
+          confirmLabel={t('common.delete')}
+          variant="danger"
+        />
 
-      <ProjectHistorySidebar 
-        isOpen={isHistoryOpen} 
-        onClose={() => setIsHistoryOpen(false)}
-        projects={projectHistory}
-        currentProjectId={currentProjectId}
-        onProjectSelect={onProjectSelect}
-        onNewStory={onNewStory}
-        onSettingsClick={handleOpenSettings}
-        user={user}
-      />
-    </div>
+        <ToastManager toasts={toasts} />
+        <GlobalOverlay isTyping={isTyping} isHydrating={hydrationState.isHydrating} hydratingStage={hydrationState.hydratingStage} refiningBlockId={refiningBlockId} />
+        <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+
+        <ProjectHistorySidebar
+          isOpen={isHistoryOpen}
+          onClose={() => setIsHistoryOpen(false)}
+          projects={projects}
+          currentProjectId={currentProjectId}
+          onProjectSelect={handleProjectSelect}
+          onNewStory={handleProjectExit}
+          onSettingsClick={handleOpenSettings}
+          user={user}
+        />
+      </div>
     </MotionConfig>
   );
-};
-
-export const MainLayout = React.memo(MainLayoutComponent);
+}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence, type PanInfo } from 'motion/react';
 import { Settings, SquarePen } from 'lucide-react';
@@ -7,7 +7,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Project } from '@/types';
 import { Wordmark } from '../ui/Wordmark';
 import { Avatar } from '../ui/Avatar';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { stopArrowKeys, useOverlay } from '../ui/useOverlay';
 
 interface ProjectHistorySidebarProps {
   isOpen: boolean;
@@ -31,14 +31,8 @@ export function ProjectHistorySidebar({
   user,
 }: ProjectHistorySidebarProps) {
   const { t } = useTranslation();
-  useScrollLock(isOpen);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const panelRef = useRef<HTMLElement>(null);
+  useOverlay({ isOpen, onClose, panelRef });
 
   // Swipe the drawer back to the left to close it.
   const handleDragEnd = (_: unknown, info: PanInfo) => {
@@ -65,6 +59,9 @@ export function ProjectHistorySidebar({
           />
           <motion.aside
             key="history-drawer"
+            ref={panelRef}
+            tabIndex={-1}
+            onKeyDown={stopArrowKeys}
             role="dialog"
             aria-modal="true"
             aria-label={t('common.recentStories')}
@@ -76,7 +73,7 @@ export function ProjectHistorySidebar({
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={{ left: 0.6, right: 0 }}
             onDragEnd={handleDragEnd}
-            className="fixed left-0 top-0 bottom-0 z-[5010] flex w-[86vw] max-w-[340px] flex-col border-r border-white/10 bg-[#111111] shadow-2xl"
+            className="fixed left-0 top-0 bottom-0 z-[5010] flex outline-none w-[86vw] max-w-[340px] flex-col border-r border-white/10 bg-[#111111] shadow-2xl"
             style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
           >
             <div className="flex h-14 flex-shrink-0 items-center px-5">
@@ -133,13 +130,14 @@ export function ProjectHistorySidebar({
             >
               <button
                 onClick={() => pick(onSettingsClick)}
+                aria-label={t('common.settings')}
                 className="flex w-full items-center gap-3 rounded-2xl border-none bg-transparent px-2 py-2 text-left transition-colors active:bg-white/[0.06] md:hover:bg-white/[0.04]"
               >
                 <Avatar name={user.displayName} photoURL={user.photoURL} size={36} />
                 <span className="min-w-0 flex-1 truncate text-subhead font-medium text-white">
                   {user.displayName || t('common.settings')}
                 </span>
-                <Settings className="h-5 w-5 text-white/50" strokeWidth={1.75} aria-label={t('common.settings')} />
+                <Settings className="h-5 w-5 text-white/50" strokeWidth={1.75} aria-hidden />
               </button>
             </div>
           </motion.aside>

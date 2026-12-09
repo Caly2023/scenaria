@@ -19,7 +19,7 @@ export function LanguageSection({ currentLanguage, onLanguageChange, onBack }: L
           key={option.value}
           title={option.label}
           chevron={false}
-          trailing={currentLanguage.startsWith(option.value) && <Check className="h-5 w-5 text-[#D4AF37]" strokeWidth={2.5} />}
+          trailing={currentLanguage.startsWith(option.value) && <Check className="h-5 w-5 text-gold" strokeWidth={2.5} />}
           onClick={() => {
             onLanguageChange(option.value);
             onBack();

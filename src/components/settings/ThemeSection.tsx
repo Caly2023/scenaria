@@ -23,7 +23,7 @@ export function ThemeSection({ theme, onThemeChange, onBack }: ThemeSectionProps
           icon={option.icon}
           title={option.label}
           chevron={false}
-          trailing={theme === option.value && <Check className="h-5 w-5 text-[#D4AF37]" strokeWidth={2.5} />}
+          trailing={theme === option.value && <Check className="h-5 w-5 text-gold" strokeWidth={2.5} />}
           onClick={() => {
             onThemeChange(option.value);
             onBack();

@@ -1,6 +1,16 @@
 export const fr = {
   translation: {
     common: {
+      collapse: 'Réduire',
+      expand: 'Développer',
+      copied: 'Copié',
+      delete: 'Supprimer',
+      moreActions: 'Plus d’actions',
+      offline: 'Hors ligne',
+      readAloud: 'Lire à voix haute',
+      stopReading: 'Arrêter la lecture',
+      retry: 'Réessayer',
+      stages: 'Étapes du projet',
       project: 'Projet',
       title: 'Titre',
       format: 'Format',
@@ -176,39 +186,100 @@ export const fr = {
       stageGenerationStarted: 'Génération de {{stage}}...',
       stageGenerationComplete: '{{stage}} prêt'
     },
+    editor: {
+      placeholder: 'Commencez à écrire…',
+    },
+    generation: {
+      working: 'L’IA écrit…',
+    },
+    project: {
+      deleteTitle: 'Supprimer le projet ?',
+      deleteBody: 'Le projet et tout son contenu seront supprimés définitivement.',
+    },
+    primitive: {
+      refine: 'Réécrire avec l’IA',
+      deepDevelop: 'Approfondir',
+      focus: 'Mode concentration',
+      emptyHint: 'Cette section est encore vide.',
+      generate: 'Générer le contenu',
+      deleteTitle: 'Supprimer « {{title}} » ?',
+      deleteBody: 'Cette action est définitive.',
+    },
+    images: {
+      title: 'Images de référence',
+      intro: 'Chaque image est créée à partir des précédentes, pour garder le même visage et le même style. Validez-les dans l’ordre.',
+      slot: 'Image {{n}}',
+      generate: 'Générer',
+      regenerate: 'Régénérer',
+      validate: 'Valider',
+      reject: 'Rejeter',
+      generating: 'Génération…',
+      toValidate: 'À valider',
+      lockedHint: 'Validez d’abord l’image {{n}}.',
+      copyPrompt: 'Copier le prompt',
+      delete: 'Supprimer l’image',
+      deleteTitle: 'Supprimer cette image ?',
+      deleteBody: 'Les images suivantes restent, mais ne s’appuieront plus sur elle.',
+      saveFailed: 'L’image n’a pas pu être enregistrée. Vérifiez votre connexion.',
+    },
+    stage: {
+      analysis: 'Analyse',
+      issues: 'Points à revoir',
+      recommendations: 'Recommandations',
+      improveWithDoctor: 'Améliorer avec le Docteur',
+      check: 'Vérifier',
+      checking: 'Vérification…',
+      ready: 'Prête pour la suite',
+      notReady: 'Vérifiez l’étape avant de continuer',
+      next: 'Suivant',
+      locked: 'verrouillée',
+      confirmReadyTitle: 'Passer à l’étape suivante ?',
+      confirmTitle: 'Continuer sans validation ?',
+      notValidated: 'Cette étape n’a pas encore passé la vérification.',
+      lockDescription: '« {{stage}} » sera verrouillée et l’étape suivante sera écrite.',
+      lockLastDescription: '« {{stage}} » sera verrouillée et le projet terminé.',
+      continue: 'Continuer',
+      continueAnyway: 'Continuer quand même',
+    },
     stages: {
 
       'Project Brief': {
+        generating: 'Écriture du brief…',
         label: 'Project Brief',
         title: 'Le Brief du Projet',
         subtitle: 'La source de vérité canonique de votre histoire : métadonnées, logline et synopsis.',
         validateLabel: 'Valider et passer à la Story Bible'
       },
       'Story Bible': {
+        generating: 'Création des personnages et des lieux…',
         label: 'Story Bible',
         title: 'La Bible de l\'Histoire',
         subtitle: 'Définissez vos personnages et vos lieux dans un univers cohérent.',
         validateLabel: 'Valider et passer au Traitement'
       },
       Treatment: {
+        generating: 'Écriture du traitement…',
         label: 'Traitement',
         title: 'L\'histoire en prose',
         subtitle: 'Une version narrative détaillée et cinématographique de votre récit.',
         validateLabel: 'Valider et passer au Séquencier'
       },
       Sequencer: {
+        generating: 'Découpage en séquences…',
         label: 'Séquencier',
         title: 'Le Séquencier',
         subtitle: 'Découpage scène par scène de votre narration.',
         validateLabel: 'Valider et passer à la Continuité Dialoguée'
       },
       'Dialogue Continuity': {
+        generating: 'Écriture des dialogues…',
         label: 'Continuité Dialoguée',
         title: 'Continuité Dialoguée',
         subtitle: 'Premier jet complet du scénario avec dialogues et actions.',
         validateLabel: 'Valider et passer au Découpage Technique'
       },
       'Technical Breakdown': {
+        generating: 'Préparation du découpage technique…',
         label: 'Découpage Technique',
         title: 'Découpage Technique',
         subtitle: 'Organisation logistique, liste des plans et besoins techniques.',

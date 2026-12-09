@@ -17,17 +17,41 @@ interface ListRowProps {
   trailing?: ReactNode;
   danger?: boolean;
   chevron?: boolean;
+  disabled?: boolean;
+  /** A row holding a Switch is itself the switch for assistive technologies. */
+  role?: 'switch';
+  checked?: boolean;
+  /** Marks the current item (e.g. the active stage). */
+  current?: boolean;
   onClick: () => void;
 }
 
-export function ListRow({ title, subtitle, icon: Icon, leading, trailing, danger, chevron = true, onClick }: ListRowProps) {
+export function ListRow({
+  title,
+  subtitle,
+  icon: Icon,
+  leading,
+  trailing,
+  danger,
+  chevron = true,
+  disabled,
+  role,
+  checked,
+  current,
+  onClick,
+}: ListRowProps) {
   return (
     <button
+      type="button"
+      role={role}
+      aria-checked={role ? !!checked : undefined}
+      aria-current={current || undefined}
+      disabled={disabled}
       onClick={() => {
         triggerHaptic('light');
         onClick();
       }}
-      className="list-row flex w-full items-stretch gap-3.5 border-none bg-transparent pl-4 text-left transition-colors active:bg-white/[0.07] md:hover:bg-white/[0.03]"
+      className="list-row flex w-full items-stretch gap-3.5 border-none bg-transparent pl-4 text-left transition-colors active:bg-white/[0.07] disabled:opacity-40 md:hover:bg-white/[0.03] md:disabled:hover:bg-transparent"
     >
       {(leading || Icon) && (
         <span className="flex flex-shrink-0 items-center py-3">

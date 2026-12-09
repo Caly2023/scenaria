@@ -24,7 +24,7 @@ export function Avatar({ name, photoURL, size = 32, className }: AvatarProps) {
   return (
     <span
       style={{ ...style, fontSize: Math.round(size * 0.42) }}
-      className={cn('flex flex-shrink-0 items-center justify-center rounded-full bg-[#D4AF37]/15 font-semibold text-[#D4AF37]', className)}
+      className={cn('flex flex-shrink-0 items-center justify-center rounded-full bg-gold/15 font-semibold text-gold', className)}
     >
       {(name?.trim()[0] || '?').toUpperCase()}
     </span>

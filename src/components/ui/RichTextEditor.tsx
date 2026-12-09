@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
 import Placeholder from '@tiptap/extension-placeholder';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 interface RichTextEditorProps {
@@ -12,36 +13,21 @@ interface RichTextEditorProps {
   className?: string;
 }
 
-type MarkdownStorage = {
-  markdown?: {
-    getMarkdown: () => string;
-  };
-};
+type MarkdownStorage = { markdown?: { getMarkdown: () => string } };
 
-export function RichTextEditor({ content, onChange, placeholder = 'Commencez à écrire...', className }: RichTextEditorProps) {
-  const [mounted, setMounted] = useState(false);
+const getMarkdown = (editor: { storage: unknown; getText: () => string }) =>
+  (editor.storage as MarkdownStorage).markdown?.getMarkdown() ?? editor.getText();
 
-  const getEditorMarkdown = (editorInstance: { storage: unknown; getText: () => string }) => {
-    const markdownStorage = editorInstance.storage as MarkdownStorage;
-    return markdownStorage.markdown?.getMarkdown() ?? editorInstance.getText();
-  };
-
+/** Markdown text editing, styled like the read-only text (.scenaria-markdown). */
+export function RichTextEditor({ content, onChange, placeholder, className }: RichTextEditorProps) {
+  const { t } = useTranslation();
   const editor = useEditor({
+    // Rendered on the client only: avoids a hydration mismatch.
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3]
-        }
-      }),
-      Markdown.configure({
-        html: false,
-        transformPastedText: true,
-      }),
-      Placeholder.configure({
-        placeholder,
-        emptyEditorClass: 'is-editor-empty',
-      })
+      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      Markdown.configure({ html: false, transformPastedText: true }),
+      Placeholder.configure({ placeholder: placeholder ?? t('editor.placeholder'), emptyEditorClass: 'is-editor-empty' }),
     ],
     content,
     editorProps: {
@@ -51,48 +37,23 @@ export function RichTextEditor({ content, onChange, placeholder = 'Commencez à 
         if (event.key !== 'Escape') event.stopPropagation();
         return false;
       },
-      attributes: {
-        class: cn(
-          'prose prose-invert max-w-none focus:outline-none min-h-[120px] scenaria-markdown',
-          className
-        )
-      }
+      attributes: { class: cn('scenaria-markdown min-h-[120px] focus:outline-none', className) },
     },
-    onUpdate: ({ editor }) => {
-      // Extract markdown from internal storage provided by tiptap-markdown
-      const markdown = getEditorMarkdown(editor);
-      onChange(markdown);
-    }
+    onUpdate: ({ editor: instance }) => onChange(getMarkdown(instance)),
   });
 
-  // Ensure hydration matches client rendering
+  // A new text from outside (AI rewrite, another device) replaces the document
+  // without being saved back as an edit.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
-  // Update editor content if it changes externally (e.g., AI generating more content)
-  useEffect(() => {
-    if (editor && content !== getEditorMarkdown(editor)) {
-      // Keep cursor position when updating content externally
-      const { from, to } = editor.state.selection;
-      editor.commands.setContent(content);
-      // Minor guard: if the new content is much shorter, restore selection safely
-      try {
-        editor.commands.setTextSelection({ from, to });
-      } catch (_e) {
-        // Ignorer si la sélection n'est plus valide
-      }
+    if (!editor || content === getMarkdown(editor)) return;
+    const { from, to } = editor.state.selection;
+    editor.commands.setContent(content, { emitUpdate: false });
+    try {
+      editor.commands.setTextSelection({ from, to });
+    } catch {
+      // The old selection no longer exists in the new text.
     }
   }, [content, editor]);
 
-  if (!mounted) {
-    return null; // or a text placeholder if SSR is strict
-  }
-
-  return (
-    <div className="w-full relative group/editor">
-      <EditorContent editor={editor} />
-    </div>
-  );
+  return <EditorContent editor={editor} className="w-full" />;
 }

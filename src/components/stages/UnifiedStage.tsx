@@ -1,111 +1,62 @@
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
-import { StepLayout } from './StepLayout';
 import { useProject } from '@/contexts/ProjectContext';
-import { StageDefinition } from '@/config/stageRegistry';
+import type { StageDefinition } from '@/config/stageRegistry';
+import { Spinner } from '../ui/Spinner';
+import { StepLayout } from './StepLayout';
 import { PrimitiveList } from './PrimitiveList';
 import { PrimitiveAddButton } from './PrimitiveAddButton';
-import { Lightbox } from '../ui/Lightbox';
 
-interface UnifiedStageProps {
-  definition: StageDefinition;
-}
-
-export function UnifiedStage({ definition }: UnifiedStageProps) {
-  const { t } = useTranslation();
+/** Any stage of the workflow, laid out from its registry definition. */
+export function UnifiedStage({ definition }: { definition: StageDefinition }) {
   const project = useProject();
-  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
-  
-  const {
-    currentProject,
-    isTyping,
-    isStageLoading,
-    hydrationState,
-    lastUpdatedPrimitiveId,
-    handleStageValidate,
-    handleStageAnalyze,
-    onApplyFix,
-    handlePrimitiveAdd,
-    handlePrimitiveUpdate,
-    handlePrimitiveDelete,
-    handleAiMagic,
-    handleCharacterDeepDevelop,
-    handleLocationDeepDevelop,
-    handleFocusMode,
-    handleGenerateViews,
-    onGenerateCinematicImage,
-    onValidateCinematicImage,
-    onDeleteCinematicImage
-  } = project;
+  const { currentProject, isTyping, isStageLoading, hydrationState } = project;
 
   if (!currentProject) return null;
-  
-  if (isStageLoading && !project.stageContents[definition.id]?.length) {
-    return <div className="flex-1 flex items-center justify-center py-20"><motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }} className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full" /></div>;
+
+  const primitives = project.stageContents[definition.id] ?? [];
+  if (isStageLoading && primitives.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center py-20 text-white/50">
+        <Spinner size={28} />
+      </div>
+    );
   }
 
-  const analysis = currentProject.stageAnalyses?.[definition.id];
-  const primitives = project.stageContents[definition.id] || [];
-  const contentPrimitives = primitives.filter(p => p.order !== 0);
-
+  // Order 0 is the stage's own summary, shown by the analysis.
+  const contentPrimitives = primitives.filter((primitive) => primitive.order !== 0);
   const isGallery = definition.displayMode === 'gallery';
   const isCanvas = definition.displayMode === 'canvas';
-  const canAdd = isGallery || isCanvas;
+  const isHydrating = hydrationState.isHydrating && hydrationState.hydratingStage === definition.id;
+
+  const deepDevelop = (id: string) => {
+    const type = primitives.find((primitive) => primitive.id === id)?.primitiveType;
+    if (type === 'character') project.handleCharacterDeepDevelop(id);
+    else if (type === 'location') project.handleLocationDeepDevelop(id);
+  };
 
   return (
     <StepLayout
-      stepIndex={definition.order + 1}
-      stageName={definition.id}
-      title={definition.name}
-      subtitle={definition.description}
-      insight={analysis}
-      isGenerating={isTyping || (hydrationState.isHydrating && hydrationState.hydratingStage === definition.id)}
-      isHydrating={hydrationState.isHydrating && hydrationState.hydratingStage === definition.id}
-      hydrationLabel={hydrationState.hydratingStage === definition.id ? hydrationState.hydratingLabel : undefined}
-      onValidate={() => handleStageValidate(definition.id)}
-      onAnalyze={() => handleStageAnalyze(definition.id)}
-      onApplyFix={onApplyFix}
-      validateLabel={t(`stages.${definition.id}.validateLabel`, { defaultValue: t('common.validateNext') })}
+      stageId={definition.id}
+      insight={currentProject.stageAnalyses?.[definition.id]}
+      isGenerating={isTyping || isHydrating}
+      onApplyFix={project.onApplyFix}
     >
-      <div className="space-y-8 pb-20">
-        <PrimitiveList
-          primitives={contentPrimitives}
-          stage={definition.id}
-          definition={definition}
-          isGenerating={isTyping}
-          onUpdate={handlePrimitiveUpdate}
-          onDelete={handlePrimitiveDelete}
-          onAiMagic={handleAiMagic}
-          onImageClick={setFullscreenImage}
-          onDeepDevelop={isGallery ? (id) => {
-            const prim = primitives.find(p => p.id === id);
-            if (prim?.primitiveType === 'character') handleCharacterDeepDevelop(id);
-            else if (prim?.primitiveType === 'location') handleLocationDeepDevelop(id);
-          } : undefined}
-          onFocus={isCanvas ? handleFocusMode : undefined}
-          onGenerateImage={isGallery ? handleGenerateViews : undefined}
-          onGenerateCinematicImage={onGenerateCinematicImage}
-          onValidateCinematicImage={onValidateCinematicImage}
-          onDeleteCinematicImage={onDeleteCinematicImage}
-          lastUpdatedPrimitiveId={lastUpdatedPrimitiveId}
-        />
-
-        {canAdd && (
-          <PrimitiveAddButton 
-            stage={definition.id}
-            definition={definition}
-            onAdd={handlePrimitiveAdd}
-            contentCount={contentPrimitives.length}
-          />
-        )}
-      </div>
-
-      <Lightbox 
-        image={fullscreenImage} 
-        onClose={() => setFullscreenImage(null)} 
-        alt="Fullscreen character view"
+      <PrimitiveList
+        primitives={contentPrimitives}
+        stage={definition.id}
+        definition={definition}
+        isGenerating={isTyping || isHydrating}
+        onUpdate={project.handlePrimitiveUpdate}
+        onDelete={project.handlePrimitiveDelete}
+        onAiMagic={project.handleAiMagic}
+        onDeepDevelop={isGallery ? deepDevelop : undefined}
+        onFocus={isCanvas ? project.handleFocusMode : undefined}
+        onGenerateCinematicImage={project.onGenerateCinematicImage}
+        onValidateCinematicImage={project.onValidateCinematicImage}
+        onDeleteCinematicImage={project.onDeleteCinematicImage}
       />
+      {(isGallery || isCanvas) && (
+        <PrimitiveAddButton stage={definition.id} definition={definition} onAdd={project.handlePrimitiveAdd} contentCount={contentPrimitives.length} />
+      )}
     </StepLayout>
   );
 }

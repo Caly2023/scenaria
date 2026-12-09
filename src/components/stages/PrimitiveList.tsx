@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Primitive, PrimitiveType } from '../primitive/Primitive';
-import { ContentPrimitive, WorkflowStage } from '../../types';
-import { StageDefinition } from '../../config/stageRegistry';
-import { CinematicImageModal } from './CinematicImageModal';
+import type { ContentPrimitive, WorkflowStage } from '@/types';
+import type { StageDefinition } from '@/config/stageRegistry';
+import { Primitive } from '../primitive/Primitive';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { ImageSequenceSheet } from './images/ImageSequenceSheet';
 
 interface PrimitiveListProps {
   primitives: ContentPrimitive[];
@@ -15,15 +16,18 @@ interface PrimitiveListProps {
   onAiMagic?: (id: string) => Promise<void>;
   onDeepDevelop?: (id: string) => void;
   onFocus?: (id: string) => void;
-  onImageClick?: (url: string) => void;
-  onGenerateImage?: (id: string) => Promise<void>;
-  onGenerateCinematicImage?: (primitiveId: string, prompt: string, referenceImages: string[]) => Promise<string>;
-  onValidateCinematicImage?: (primitiveId: string, imageUrl: string, index: number) => Promise<void>;
-  onDeleteCinematicImage?: (primitiveId: string, index: number) => Promise<void>;
-  lastUpdatedPrimitiveId?: string | null;
+  onGenerateCinematicImage: (primitiveId: string, prompt: string, referenceImages: string[]) => Promise<string>;
+  onValidateCinematicImage: (primitiveId: string, imageUrl: string, index: number) => Promise<void>;
+  onDeleteCinematicImage: (primitiveId: string, index: number) => Promise<void>;
 }
 
-export const PrimitiveList: React.FC<PrimitiveListProps> = ({
+const imagesOf = (primitive: ContentPrimitive): string[] => {
+  const views = primitive.metadata?.views as Record<string, string> | undefined;
+  return (views ? Object.values(views) : (primitive.metadata?.images as string[] | undefined) ?? []).filter(Boolean);
+};
+
+/** The blocks of a stage, with one images sheet and one delete confirmation for all of them. */
+export function PrimitiveList({
   primitives,
   stage,
   definition,
@@ -33,57 +37,58 @@ export const PrimitiveList: React.FC<PrimitiveListProps> = ({
   onAiMagic,
   onDeepDevelop,
   onFocus,
-  onImageClick,
-  onGenerateImage,
   onGenerateCinematicImage,
   onValidateCinematicImage,
   onDeleteCinematicImage,
-  lastUpdatedPrimitiveId
-}) => {
+}: PrimitiveListProps) {
   const { t } = useTranslation();
   const isGallery = definition.displayMode === 'gallery';
   const isCanvas = definition.displayMode === 'canvas';
-  
-  const [activeModalPrimitiveId, setActiveModalPrimitiveId] = useState<string | null>(null);
+  const [imagesFor, setImagesFor] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<ContentPrimitive | null>(null);
+  // Looked up on each render: the sheet follows the saved images.
+  const imagesPrimitive = primitives.find((primitive) => primitive.id === imagesFor) ?? null;
 
   return (
-    <div className="space-y-8">
-        {primitives.map((prim, index) => (
-          <React.Fragment key={prim.id}>
-            <Primitive
-              title={prim.title}
-              eyebrow={isCanvas ? `${t('common.sequence')} ${index + 1}` : undefined}
-              content={prim.content}
-              type={isGallery ? 'gallery' : (prim.primitiveType || definition.primitiveTypes[0]) as PrimitiveType}
-              onContentChange={(c) => onUpdate(stage, prim.id, { content: c })}
-              onTitleChange={(title) => onUpdate(stage, prim.id, isGallery ? { title, name: title } : { title })}
-              onDelete={isGallery ? () => onDelete(stage, prim.id) : undefined}
-              onAiRefine={onAiMagic ? () => onAiMagic(prim.id) : undefined}
-              onDeepDevelop={onDeepDevelop ? () => onDeepDevelop(prim.id) : undefined}
-              onFocus={onFocus ? () => onFocus(prim.id) : undefined}
-              onImageClick={onImageClick}
-              onGenerateImage={onGenerateImage ? () => onGenerateImage(prim.id) : undefined}
-              onOpenCinematicModal={() => setActiveModalPrimitiveId(prim.id)}
-              images={prim.metadata?.views ? Object.values(prim.metadata.views as Record<string, string>) : ((prim.metadata?.images as string[]) || [])}
-              isGenerating={isGenerating}
-              mode={isGallery ? "split" : (primitives.length > 1 ? "stacked" : "single")}
-              visualPrompt={prim.visualPrompt}
-              referencePrompts={prim.referencePrompts}
-              isUpdated={lastUpdatedPrimitiveId === prim.id}
-            />
-            {activeModalPrimitiveId === prim.id && onGenerateCinematicImage && onValidateCinematicImage && onDeleteCinematicImage && (
-              <CinematicImageModal
-                primitive={prim}
-                isOpen={true}
-                onClose={() => setActiveModalPrimitiveId(null)}
-                onGenerate={(prompt, refs) => onGenerateCinematicImage(prim.id, prompt, refs)}
-                onValidate={(url, idx) => onValidateCinematicImage(prim.id, url, idx)}
-                onDelete={(idx) => onDeleteCinematicImage(prim.id, idx)}
-              />
-            )}
-          </React.Fragment>
-        ))}
+    <div className="space-y-10 md:space-y-8">
+      {primitives.map((primitive, index) => (
+        <Primitive
+          key={primitive.id}
+          id={primitive.id}
+          title={primitive.title}
+          eyebrow={isCanvas ? `${t('common.sequence')} ${index + 1}` : undefined}
+          content={primitive.content}
+          variant={isGallery ? 'gallery' : 'content'}
+          onContentChange={(content) => onUpdate(stage, primitive.id, { content })}
+          onTitleChange={(title) => onUpdate(stage, primitive.id, isGallery ? { title, name: title } : { title })}
+          onDelete={isGallery || isCanvas ? () => setToDelete(primitive) : undefined}
+          onAiRefine={onAiMagic ? () => onAiMagic(primitive.id) : undefined}
+          onDeepDevelop={onDeepDevelop ? () => onDeepDevelop(primitive.id) : undefined}
+          onFocus={onFocus ? () => onFocus(primitive.id) : undefined}
+          onOpenImages={isGallery ? () => setImagesFor(primitive.id) : undefined}
+          images={isGallery ? imagesOf(primitive) : undefined}
+          referencePrompts={primitive.referencePrompts}
+          isGenerating={isGenerating}
+        />
+      ))}
+
+      <ImageSequenceSheet
+        primitive={imagesPrimitive}
+        onClose={() => setImagesFor(null)}
+        onGenerate={(prompt, references) => onGenerateCinematicImage(imagesFor!, prompt, references)}
+        onValidate={(url, index) => onValidateCinematicImage(imagesFor!, url, index)}
+        onDelete={(index) => onDeleteCinematicImage(imagesFor!, index)}
+      />
+
+      <ConfirmDialog
+        isOpen={!!toDelete}
+        onClose={() => setToDelete(null)}
+        onConfirm={() => onDelete(stage, toDelete!.id)}
+        title={t('primitive.deleteTitle', { title: toDelete?.title || t('common.untitled') })}
+        description={t('primitive.deleteBody')}
+        confirmLabel={t('common.delete')}
+        variant="danger"
+      />
     </div>
   );
-};
-
+}

@@ -229,7 +229,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="relative z-10 flex w-full flex-1 flex-col selection:bg-[#D4AF37]/30"
+      className="relative z-10 flex w-full flex-1 flex-col selection:bg-gold/30"
     >
       {/* Top actions */}
       <div className="mx-auto flex w-full max-w-3xl items-center justify-between py-1 md:py-2">
@@ -280,7 +280,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                   "w-10 h-10 rounded-full items-center justify-center flex-shrink-0 hidden md:flex",
                   msg.role === 'user'
                     ? 'bg-white/5 border border-white/10'
-                    : 'bg-[#D4AF37]/15 text-[#D4AF37]'
+                    : 'bg-gold/15 text-gold'
                 )}
               >
                 {msg.role === 'user' ? (
@@ -311,13 +311,13 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
 
         {isTyping && (
           <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-full bg-[#D4AF37]/15 text-[#D4AF37] hidden md:flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-gold/15 text-gold hidden md:flex items-center justify-center flex-shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div className="flex items-center gap-2 h-10">
-              <span className="w-2 h-2 bg-[#D4AF37]/50 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-2 h-2 bg-[#D4AF37]/50 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-2 h-2 bg-[#D4AF37]/50 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <span className="w-2 h-2 bg-gold/50 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-2 h-2 bg-gold/50 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-2 h-2 bg-gold/50 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
           </div>
         )}
@@ -362,7 +362,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                   <textarea
                     value={editableExtractedData.logline}
                     onChange={(e) => setEditableExtractedData({ ...editableExtractedData, logline: e.target.value })}
-                    className="w-full bg-transparent border-l-2 border-[#D4AF37]/40 !pl-4 !py-1 text-body text-white/90 leading-relaxed font-serif italic outline-none resize-none !min-h-[80px]"
+                    className="w-full bg-transparent border-l-2 border-gold/40 !pl-4 !py-1 text-body text-white/90 leading-relaxed font-serif italic outline-none resize-none !min-h-[80px]"
                   />
                 </label>
               )}
@@ -433,7 +433,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 triggerManualSynthesis();
               }}
               disabled={!isOnline}
-              className="mb-2 flex h-9 items-center gap-1.5 rounded-full border-none bg-[#D4AF37]/15 px-4 text-subhead font-medium text-[#D4AF37] transition-colors active:bg-[#D4AF37]/25 disabled:opacity-40 md:hover:bg-[#D4AF37]/25"
+              className="mb-2 flex h-9 items-center gap-1.5 rounded-full border-none bg-gold/15 px-4 text-subhead font-medium text-gold transition-colors active:bg-gold/25 disabled:opacity-40 md:hover:bg-gold/25"
             >
               <Check className="h-4 w-4" strokeWidth={2.5} />
               {t('common.synthesize')}
@@ -461,9 +461,9 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
             className="fixed inset-0 flex items-center justify-center pointer-events-none"
           >
             <div className="flex flex-col items-center gap-6">
-              <div className="w-28 h-28 rounded-full bg-[#D4AF37]/5 flex items-center justify-center border border-[#D4AF37]/10 relative">
-                <Bot className="w-12 h-12 text-[#D4AF37] animate-pulse" />
-                <div className="absolute inset-0 rounded-full border border-[#D4AF37]/20 animate-ping opacity-20" />
+              <div className="w-28 h-28 rounded-full bg-gold/5 flex items-center justify-center border border-gold/10 relative">
+                <Bot className="w-12 h-12 text-gold animate-pulse" />
+                <div className="absolute inset-0 rounded-full border border-gold/20 animate-ping opacity-20" />
               </div>
               <p className="text-white/40 text-subhead">{t('common.assistantIdle')}</p>
             </div>
@@ -486,7 +486,7 @@ function UserMessageContent({ content }: { content: string; isInitial?: boolean 
         <button
           type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="mt-1.5 flex items-center gap-1 border-none bg-transparent p-0 text-subhead font-medium text-[#D4AF37]"
+          className="mt-1.5 flex items-center gap-1 border-none bg-transparent p-0 text-subhead font-medium text-gold"
         >
           {isCollapsed ? t('common.showMore') : t('common.showLess')}
           <ChevronDown className={cn("h-4 w-4 transition-transform", !isCollapsed && "rotate-180")} />

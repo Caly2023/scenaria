@@ -100,7 +100,7 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
                 {firstName ? (
                   <>
                     <span className="text-white/55">{t('common.greeting')} </span>
-                    <span className="text-[#D4AF37]">{firstName}</span>
+                    <span className="text-gold">{firstName}</span>
                   </>
                 ) : (
                   <span className="text-white/55">{t('common.greeting')}</span>

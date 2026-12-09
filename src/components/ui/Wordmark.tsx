@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('font-semibold uppercase tracking-[0.28em] text-white/90 select-none', className)}>
-      Scenar<span className="text-[#D4AF37]">ia</span>
+      Scenar<span className="text-gold">ia</span>
     </span>
   );
 }

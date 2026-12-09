@@ -1,56 +1,34 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { Check, Wand2 } from 'lucide-react';
-import { Toast } from '../../types';
-import { cn } from '../../lib/utils';
+import { AnimatePresence, motion } from 'motion/react';
+import { AlertCircle } from 'lucide-react';
+import type { Toast } from '@/types';
 
-interface ToastManagerProps {
-  toasts: Toast[];
-  setToasts: React.Dispatch<React.SetStateAction<Toast[]>>;
-}
-
-export const ToastManager = ({ toasts, setToasts }: ToastManagerProps) => {
+/**
+ * Short notices (offline, an action that failed). Successes are not announced:
+ * the screen itself shows that it worked.
+ */
+export function ToastManager({ toasts }: { toasts: Toast[] }) {
+  const visible = toasts.filter((toast) => toast.type !== 'success');
   return (
-    <div className="fixed bottom-32 right-8 z-[100] flex flex-col gap-2">
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 z-[5100] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-8 md:right-8 md:items-end"
+      style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}
+    >
       <AnimatePresence>
-        {toasts.map((toast) => (
+        {visible.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, x: 20, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 20, scale: 0.9 }}
-            className={cn(
-              "px-6 py-4 rounded-2xl shadow-2xl border flex items-center gap-3 min-w-[300px]",
-              toast.type === "success"
-                ? "bg-green-500/10 border-green-500/20 text-green-400"
-                : toast.type === "error"
-                  ? "bg-red-500/10 border-red-500/20 text-red-400"
-                  : "bg-white/5 border-white/10 text-white",
-            )}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="flex max-w-[420px] items-center gap-3 rounded-2xl border border-white/10 bg-[#1c1c1c] px-4 py-3 text-subhead text-white shadow-2xl"
           >
-            {toast.type === "success" ? (
-              <Check className="w-5 h-5" />
-            ) : (
-              <Wand2 className="w-5 h-5" />
-            )}
-            <div className="flex flex-col gap-1 items-start">
-              <p className="text-sm font-medium tracking-tight">
-                {toast.message}
-              </p>
-              {toast.action && (
-                <button
-                  onClick={() => {
-                    toast.action?.onClick();
-                    setToasts((p) => p.filter((t) => t.id !== toast.id));
-                  }}
-                  className="text-xs font-bold underline opacity-80 hover:opacity-100 transition-opacity"
-                >
-                  {toast.action.label}
-                </button>
-              )}
-            </div>
+            {toast.type === 'error' && <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-400" />}
+            <p>{toast.message}</p>
           </motion.div>
         ))}
       </AnimatePresence>
     </div>
   );
-};
+}

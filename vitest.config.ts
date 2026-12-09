@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
-    exclude: ['**/node_modules/**', '**/.next/**'],
+    // Firestore rules tests need the emulator: run them with `npm run test:rules`.
+    exclude: ['**/node_modules/**', '**/.next/**', ...(process.env.FIRESTORE_EMULATOR_HOST ? [] : ['tests/firestore-rules/**'])],
   },
 });

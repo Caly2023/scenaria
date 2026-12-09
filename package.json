@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "scenaria",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,8 +7,9 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "vitest run"
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --dir tests/firestore-rules\""
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.32.0",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@types/node": "^22.14.0",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.21",

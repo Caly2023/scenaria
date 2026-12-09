@@ -77,5 +77,3 @@ export const projectApi = baseApi.injectEndpoints({
 
 export const { useGetProjectsQuery, useGetProjectByIdQuery } = projectApi;
 
-/** @deprecated Kept for useStageLifecycle (AI-owned); new code calls `firebaseRepo.updateProjectFields`. */
-export const { useUpdateProjectFieldsMutation } = projectApi;

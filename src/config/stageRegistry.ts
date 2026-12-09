@@ -49,7 +49,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['metadata', 'logline', 'synopsis', 'production_notes'],
     description: 'The canonical source of truth for your project.',
     icon: FileText,
-    hydrationLabel: 'Synthesizing Project Brief...',
+    hydrationLabel: 'Rédaction du brief…',
     requires: [],
     orderField: 'order',
     prompts: {
@@ -66,7 +66,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['character', 'location'],
     description: 'Characters, locations, and the world of your story.',
     icon: BookOpen,
-    hydrationLabel: 'Architecting the Story Bible...',
+    hydrationLabel: 'Construction de la bible…',
     requires: ['Project Brief'],
     orderField: 'order',
     displayMode: 'gallery',
@@ -84,7 +84,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['treatment'],
     description: 'A detailed narrative version of your screenplay.',
     icon: PenTool,
-    hydrationLabel: 'Generating Cinematic Treatment...',
+    hydrationLabel: 'Écriture du traitement…',
     requires: ['Story Bible'],
     orderField: 'order',
     prompts: {
@@ -101,7 +101,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['sequence'],
     description: 'Scene-by-scene breakdown of your story.',
     icon: ListOrdered,
-    hydrationLabel: 'Sequencing the narrative...',
+    hydrationLabel: 'Découpage en séquences…',
     requires: ['Treatment'],
     orderField: 'order',
     displayMode: 'canvas',
@@ -118,7 +118,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['script_scene'],
     description: 'Full script with dialogues and formatting.',
     icon: Layers,
-    hydrationLabel: 'Writing Dialogue Continuity...',
+    hydrationLabel: 'Écriture des dialogues…',
     requires: ['Sequencer'],
     orderField: 'order',
     prompts: {
@@ -135,7 +135,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['shot'],
     description: 'Découpage technique : décomposition en plans individuels (cadrage, axe, mouvement, focale, son, lumière).',
     icon: Cpu,
-    hydrationLabel: 'Génération du découpage technique...',
+    hydrationLabel: 'Génération du découpage technique…',
     requires: ['Dialogue Continuity'],
     orderField: 'order',
     prompts: {

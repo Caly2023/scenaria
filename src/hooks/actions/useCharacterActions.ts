@@ -63,8 +63,9 @@ export function useCharacterActions({ projectId, stageContents, addToast, busy, 
         }
 
         const { cloudinaryService } = await import('../../services/cloudinaryService');
+        const kind = prim.primitiveType === 'location' ? 'location' : 'character';
         const generate = async (prompt: string, referenceImageUrl?: string) => {
-          const views = await geminiService.generateCharacterViews({ prompt, referenceImageUrl });
+          const views = await geminiService.generateCharacterViews({ prompt, referenceImageUrl, kind });
           if (!views?.length) throw new Error(i18n.t('notifications.imageGenerationFailed'));
           return (await cloudinaryService.uploadImage(views[0])).secure_url;
         };
@@ -160,31 +161,22 @@ export function useCharacterActions({ projectId, stageContents, addToast, busy, 
           .filter((c) => c.id !== id && c.primitiveType === 'character')
           .map((c) => ({ name: c.title, description: c.content }));
         const charData = { id: char.id, name: char.title, description: char.content, tier: char.metadata?.tier, visualPrompt: char.visualPrompt };
-        const deepData = (await geminiService.deepDevelopCharacter(
-          charData,
-          briefText,
-          others,
-        )) as {
-          nowStory: { tags: string[]; physical: string; wantsNeeds: string };
-          backStory: string;
-          forwardStory: string;
-          relationshipMap: string;
-        };
+        const deepData = await geminiService.deepDevelopCharacter(charData, briefText, others);
 
         const content = `
-## Now-Story
-**Personality Tags:** ${(deepData.nowStory?.tags ?? []).join(', ')}
-**Physical:** ${deepData.nowStory?.physical ?? ''}
-**Wants vs Needs:** ${deepData.nowStory?.wantsNeeds ?? ''}
+## Aujourd'hui
+**Traits :** ${deepData.nowStory.tags.join(', ')}
+**Physique :** ${deepData.nowStory.physical}
+**Désir et besoin :** ${deepData.nowStory.wantsNeeds}
 
-## Back-Story (The Wound)
-${deepData.backStory ?? ''}
+## Passé (la blessure)
+${deepData.backStory}
 
-## Forward-Story (Arc)
-${deepData.forwardStory ?? ''}
+## Arc
+${deepData.forwardStory}
 
-## Relationship Map
-${deepData.relationshipMap ?? ''}
+## Relations
+${deepData.relationshipMap}
         `.trim();
 
         await writeBible(id, { content, deepDevelopment: deepData });

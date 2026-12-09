@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { WorkflowStage, Project, HydrationState } from '../types';
+import type { WorkflowStage, Project, HydrationState, ToastFn } from '../types';
+import type { ContentPrimitive } from '../types/stageContract';
 import { buildProjectContext, generateStage } from '../services/orchestration';
 import { stageRegistry } from '../config/stageRegistry';
 import { getErrorMessage } from '../lib/errorClassifier';
@@ -7,11 +8,9 @@ import { getErrorMessage } from '../lib/errorClassifier';
 interface UseAutoHydrationProps {
   activeStage: WorkflowStage;
   currentProject: Project | null;
-  stageContents: Record<string, import('../types/stageContract').ContentPrimitive[]>;
-  addToast: (message: string, type: 'success' | 'error' | 'info') => void;
+  stageContents: Record<string, ContentPrimitive[]>;
+  addToast: ToastFn;
   isStageLoading: boolean;
-  /** Unused (kept so ProjectContext compiles until it stops passing it). */
-  onStageAnalyze?: (stage: WorkflowStage) => Promise<void>;
 }
 
 // Stages already handled this browser session (filled, generated, or failed:
@@ -23,7 +22,7 @@ function sessionKey(projectId: string) {
 function getChecked(projectId: string): Set<string> {
   try {
     const raw = sessionStorage.getItem(sessionKey(projectId));
-    return raw ? new Set(JSON.parse(raw)) : new Set();
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
   } catch {
     return new Set();
   }

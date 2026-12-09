@@ -23,6 +23,3 @@ export function findPrimitive(
   }
   return null;
 }
-
-export const toText = (value: unknown): string =>
-  typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2);

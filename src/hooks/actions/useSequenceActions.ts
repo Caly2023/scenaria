@@ -7,9 +7,9 @@ import { mapPrimitiveToDb } from '../../utils/primitiveUtils';
 import { errorMessage, runAsyncAction } from '../../utils/actionUtils';
 import type { ContentPrimitive, WorkflowStage } from '../../types';
 import { useEvent } from '../useEvent';
-import { findPrimitive, toText, type ActionDeps } from './types';
+import { findPrimitive, type ActionDeps } from './types';
 
-const DEFAULT_MAGIC = 'Refine this content for better cinematic quality.';
+const DEFAULT_MAGIC = 'Améliore ce contenu pour une meilleure qualité cinématographique.';
 
 interface SequenceActionDeps extends ActionDeps {
   handleSubcollectionUpdate: (collName: string, id: string, data: Record<string, unknown>) => void;
@@ -64,7 +64,7 @@ export function useSequenceActions({
         const instruction = stageRegistry.get(stage).prompts?.magic || DEFAULT_MAGIC;
         const payload = await contextAssembler.buildPromptPayload(projectId, stage, id);
         const prompt = contextAssembler.formatPrompt(payload, instruction);
-        const improved = toText(await geminiService.rewriteSequenceWithContext(prompt));
+        const improved = (await geminiService.rewriteSequenceWithContext(prompt)).trim();
         if (!improved) return;
         await writePrimitive(stage, id, { content: improved });
       },

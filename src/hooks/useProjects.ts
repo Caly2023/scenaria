@@ -103,11 +103,13 @@ export function useProjects(user: User | null, addToast: ToastFn) {
     const setBusy = busy.flag(`analyze:${stage}`);
     setBusy(true);
     try {
-      const { interpretIntent, dispatchToAgent, persistAgentOutput } = await import('../services/orchestration');
+      const { runAgentAction, persistAgentOutput } = await import('../services/orchestration');
       const context = getProjectContext();
       if (!context) return;
-      const output = await dispatchToAgent(interpretIntent('analyze', stage), context, content);
-      await persistAgentOutput(currentProject.id, stage, output, { replaceAll: false });
+      // Analysis only: never rewrites the primitives the user may be editing meanwhile.
+      const output = await runAgentAction({ action: 'evaluate', stage }, context, content);
+      const result = await persistAgentOutput(currentProject.id, stage, output, { analysisOnly: true });
+      if (!result.success) addToast(result.error || errorMessage(null), 'error');
     } catch (error) {
       addToast(errorMessage(error), 'error');
     } finally {
@@ -115,15 +117,13 @@ export function useProjects(user: User | null, addToast: ToastFn) {
     }
   });
 
-  // Auto-generation of empty stages and the stage lifecycle belong to the AI layer; they get the real
-  // hydration state (its resetHydration is what « Régénérer » needs, data.md D-04).
+  // Auto-generation of empty stages and the stage lifecycle belong to the AI layer (generateStage).
   const hydration = useAutoHydration({
     activeStage,
     currentProject,
     stageContents,
     addToast,
     isStageLoading: queries.isStageLoading,
-    onStageAnalyze: handleStageAnalyze,
   });
   // useAutoHydration returns a new object on every render: keep one per actual state.
   const { isHydrating, hydratingStage, hydratingLabel, resetHydration } = hydration;
@@ -135,14 +135,11 @@ export function useProjects(user: User | null, addToast: ToastFn) {
   const lifecycle = useStageLifecycle({
     currentProject,
     setIsTyping: busy.flag('stage'),
-    setSyncStatus: noop,
-    setIsHeavyThinking: noop,
     setIsRegenerating,
     isRegenerating,
     addToast,
     handleStageChange: queries.handleStageChange,
     getProjectContext,
-    hydrationState,
   });
 
   const operations = useProjectOperations({
@@ -274,4 +271,3 @@ export function useProjects(user: User | null, addToast: ToastFn) {
   return { data, actions, ui, getProjectContext };
 }
 
-const noop = () => {};

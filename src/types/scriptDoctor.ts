@@ -1,4 +1,7 @@
-import { Project, WorkflowStage } from "./index";
+import type { Project, WorkflowStage } from "./index";
+import type { ChatMessage, ChatPart } from "../services/ai/server/contracts";
+
+export type { ChatMessage, ChatPart };
 
 type ScriptDoctorRole = "user" | "assistant" | "tool" | "model";
 
@@ -12,8 +15,11 @@ export interface ScriptDoctorMessage {
   suggested_actions?: string[];
   active_tool?: string;
   timestamp: number;
-  /** Preserves Genkit/Gemini raw parts for multi-turn consistency (including thoughts and signatures) */
-  content_parts?: GeminiPart[];
+  /**
+   * Model and tool turns produced while answering, exactly as Genkit returned
+   * them (thought signatures included). Sent back unchanged with the history.
+   */
+  turns?: ChatMessage[];
 }
 
 export interface ToolCall {
@@ -43,16 +49,3 @@ export interface UseScriptDoctorProps {
   /** Optional: allows the agent to trigger AI generation for a stage */
   triggerStageGeneration?: (stage: WorkflowStage) => Promise<void>;
 }
-
-export type GeminiPart = 
-  | { text: string }
-  | { functionCall: { name: string; args: Record<string, unknown> } }
-  | { functionResponse: { name: string; response: Record<string, unknown> } }
-  | { toolRequest: { name: string; input: Record<string, unknown>; ref?: string } }
-  | { toolResponse: { name: string; output: Record<string, unknown>; ref?: string } }
-  | { thought: string; [key: string]: unknown }
-  | { reasoning: string; [key: string]: unknown }
-  | { call: { name: string; args: Record<string, unknown> } }
-  | { result: { name: string; response: Record<string, unknown> } };
-
-export type GeminiHistoryEntry = { role: string; content: GeminiPart[] };

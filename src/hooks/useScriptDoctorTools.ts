@@ -84,8 +84,8 @@ export function useScriptDoctorTools({
 
       const { scriptDoctorToolHandlers } = await import("../services/script-doctor");
 
-      if (scriptDoctorToolHandlers[name]) {
-        return await scriptDoctorToolHandlers[name](args, contextPayload);
+      if (Object.prototype.hasOwnProperty.call(scriptDoctorToolHandlers, name)) {
+        return await scriptDoctorToolHandlers[name as keyof typeof scriptDoctorToolHandlers](args, contextPayload);
       }
       
       return { success: false, error: `Unknown tool: ${name}` };

@@ -1,14 +1,13 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
-import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
 import { mapPrimitiveToDb, stripUndefined } from "../../utils/primitiveUtils";
 import { WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 
 export const getStageStructure: ToolHandler = async (args, context) => {
   const { currentProject } = context;
-  const stage_id = getArgString(args, "stage_id") ?? "";
+  const stage_id = (args.stage_id as string | undefined) ?? "";
   telemetryService.setStatus("get_stage_structure", "🧠", `Mapping IDs for ${stage_id}...`);
   const structure = await contextAssembler.getStageStructure(currentProject.id, stage_id);
   return {
@@ -28,7 +27,7 @@ export const getStageStructure: ToolHandler = async (args, context) => {
 
 export const researchContext: ToolHandler = async (args, context) => {
   const { currentProject, stageContents, characters, locations } = context;
-  const stageName = getArgString(args, "stageName") ?? "";
+  const stageName = (args.stageName as string | undefined) ?? "";
   telemetryService.setStatus("research_context", "🔍", `Context search: ${stageName}...`);
   
   let items: { id?: string, title?: string, name?: string, content?: string, description?: string, order?: number, primitive_id?: string }[] = [];
@@ -64,8 +63,8 @@ export const researchContext: ToolHandler = async (args, context) => {
 
 export const restructureStage: ToolHandler = async (args, context) => {
   const { currentProject, stageContents, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const primitives = getArgArray(args, "primitives") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const primitives = (args.primitives as unknown[] | undefined) ?? [];
   const sub = subcollectionMap[stage];
   if (!sub) return { success: false, error: "Unsupported stage" };
 

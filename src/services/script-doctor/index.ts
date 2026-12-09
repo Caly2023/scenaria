@@ -1,15 +1,17 @@
-import { ToolHandler } from "./toolTypes";
+import type { ToolHandler } from "./toolTypes";
+import type { ScriptDoctorToolName } from "../ai/server/toolSchemas";
 import { fetchProjectState, syncMetadata, updateStageInsight, runProjectDiagnostics } from "./projectTools";
 import { getStageStructure, researchContext, restructureStage } from "./structureTools";
 import { fetchCharacterDetails, searchProjectContent } from "./contentTools";
 import { updatePrimitives, executeMultiStageFix, addPrimitives, deletePrimitives } from "./primitiveTools";
 import { updateAgentStatus, setSuggestedActions } from "./uiTools";
 import { triggerStageGenerationHandler, approveStage } from "./workflowTools";
-import { navigateToStage, focusElement, toggleUiPanel } from "./navigationTools";
-import { undoLastAction, requestUserApproval } from "./safetyTools";
-import { exportProjectDocument, readUserPreferences, updateAgentMemory } from "./platformTools";
+import { navigateToStage } from "./navigationTools";
+import { undoLastAction } from "./safetyTools";
+import { exportProjectDocument } from "./platformTools";
 
-export const scriptDoctorToolHandlers: Record<string, ToolHandler> = {
+/** One handler per tool declared in services/ai/server/toolSchemas.ts (same names). */
+export const scriptDoctorToolHandlers: Record<ScriptDoctorToolName, ToolHandler> = {
   // ── Perception ────────────────────────────────────────────────────────────
   fetch_project_state: fetchProjectState,
   get_stage_structure: getStageStructure,
@@ -39,17 +41,12 @@ export const scriptDoctorToolHandlers: Record<string, ToolHandler> = {
 
   // ── UI Navigation ─────────────────────────────────────────────────────────
   navigate_to_stage: navigateToStage,
-  focus_element: focusElement,
-  toggle_ui_panel: toggleUiPanel,
 
   // ── Safety / Versioning ───────────────────────────────────────────────────
   undo_last_action: undoLastAction,
-  request_user_approval: requestUserApproval,
 
   // ── Platform ─────────────────────────────────────────────────────────────
   export_project_document: exportProjectDocument,
-  read_user_preferences: readUserPreferences,
-  update_agent_memory: updateAgentMemory,
 };
 
 export * from "./toolTypes";

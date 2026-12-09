@@ -1,6 +1,5 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
-import { getArgString, getArgBoolean } from "../../utils/scriptDoctorUtils";
 import { WorkflowStage } from "../../types";
 
 /**
@@ -10,94 +9,35 @@ import { WorkflowStage } from "../../types";
  * sans intervention manuelle de l'utilisateur.
  */
 export const triggerStageGenerationHandler: ToolHandler = async (args, context) => {
-  const { currentProject, addToast, t, triggerStageGeneration: triggerFn } = context;
-  const stage = getArgString(args, "stage") as WorkflowStage ?? "";
-  const force = getArgBoolean(args, "force") ?? false;
+  const { currentProject, stageContents } = context;
+  const stage = args.stage as WorkflowStage;
+  const force = (args.force as boolean | undefined) ?? false;
 
-  if (!stage) return { success: false, error: "stage argument is required" };
-
-  telemetryService.setStatus("trigger_stage_generation", "🚀", `Initiating generation pipeline for ${stage}...`);
-
-  // If a dedicated trigger fn was injected via context (from useStageLifecycle), use it
-  if (triggerFn) {
-    try {
-      await triggerFn(stage);
-      addToast(t("common.stageGenerationStarted", { stage }), "info");
-      telemetryService.setStatus("trigger_stage_generation", "✅", `Generation dispatched for ${stage}.`);
-      return { success: true, stage };
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      return { success: false, error: message };
-    }
+  const hasContent = (stageContents[stage] || []).length > 0
+    || (currentProject.stageStates?.[stage] ?? "empty") !== "empty";
+  if (hasContent && !force) {
+    return { success: false, error: `L'étape « ${stage} » a déjà du contenu. Utilisez force=true pour la régénérer.` };
   }
 
-  // Fallback: use the orchestration layer directly
+  telemetryService.setStatus("trigger_stage_generation", "🚀", `Generating ${stage}...`);
   try {
-    const { agentRegistry } = await import("../../agents/agentRegistry");
-    const { persistAgentOutput, buildProjectContext } = await import("../orchestration");
-    const { store } = await import("../../store");
-    const { firebaseService } = await import("../firebaseService");
-    const { stageRegistry } = await import("../../config/stageRegistry");
-
-    // Validate stage exists
-    if (!stageRegistry.has(stage)) {
-      return { success: false, error: `Invalid stage: ${stage}` };
+    if (context.triggerStageGeneration) {
+      await context.triggerStageGeneration(stage);
+    } else {
+      // Generate first, replace second: a failure leaves the stage untouched.
+      const { buildProjectContext, generateStage } = await import("../orchestration");
+      await generateStage({
+        projectId: currentProject.id,
+        stage,
+        context: buildProjectContext(currentProject.id, currentProject.metadata, stageContents, currentProject.stageAnalyses || {}),
+        replace: true,
+      });
     }
-
-    const agent = await agentRegistry.get(stage);
-    if (!agent) {
-      return { success: false, error: `No agent registered for stage: ${stage}` };
-    }
-
-    // Check if content already exists (unless force=true)
-    if (!force) {
-      const stageState = currentProject.stageStates?.[stage];
-      if (stageState && stageState !== "empty") {
-        return {
-          success: false,
-          error: `Stage "${stage}" already has content. Use force=true to regenerate.`,
-        };
-      }
-    }
-
-    // Clear existing content if force
-    if (force) {
-      const collectionName = stageRegistry.getCollectionName(stage);
-      if (collectionName) {
-        await store.dispatch(
-          firebaseService.endpoints.clearSubcollection.initiate({
-            projectId: currentProject.id,
-            collectionName,
-          })
-        ).unwrap();
-      }
-    }
-
-    const projectContext = buildProjectContext(
-      currentProject.id,
-      currentProject.metadata,
-      context.stageContents,
-      currentProject.stageAnalyses || {}
-    );
-
-    addToast(t("common.stageGenerationStarted", { stage }), "info");
-
-    const output = await agent.generate(projectContext);
-    const result = await persistAgentOutput(currentProject.id, stage, output, { replaceAll: true });
-
-    if (!result.success) {
-      return { success: false, error: result.error || "Persist failed" };
-    }
-
-    addToast(t("common.stageGenerationComplete", { stage }), "success");
-    telemetryService.setStatus("trigger_stage_generation", "✅", `${stage} generated successfully.`);
-    return {
-      success: true,
-      stage,
-      primitives_created: (result.primitiveIds || []).length,
-    };
+    telemetryService.setStatus("trigger_stage_generation", "✅", `${stage} generated.`);
+    return { success: true, stage };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
+    const { getErrorMessage } = await import("../../lib/errorClassifier");
+    const message = getErrorMessage(error);
     telemetryService.setStatus("trigger_stage_generation", "❌", `Generation failed for ${stage}: ${message}`);
     return { success: false, error: message };
   }
@@ -110,7 +50,7 @@ export const triggerStageGenerationHandler: ToolHandler = async (args, context) 
  */
 export const approveStage: ToolHandler = async (args, context) => {
   const { currentProject, addToast, triggerStageGeneration: triggerFn, handleStageChange } = context;
-  const stage = getArgString(args, "stage") as WorkflowStage ?? "";
+  const stage = (args.stage as string | undefined) as WorkflowStage ?? "";
 
   if (!stage) return { success: false, error: "stage argument is required" };
 

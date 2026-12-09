@@ -1,7 +1,6 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { WorkflowStage } from "../../types";
-import { getArgRecord, getArgString } from "../../utils/scriptDoctorUtils";
 import { stageRegistry } from "../../config/stageRegistry";
 import { stripUndefined } from "../../utils/primitiveUtils";
 
@@ -47,18 +46,21 @@ export const fetchProjectState: ToolHandler = async (args, context) => {
 
 export const syncMetadata: ToolHandler = async (args, context) => {
   const { currentProject, addToast } = context;
-  const metadata = getArgRecord(args, "metadata") ?? {};
+  const metadata = (args.metadata as Record<string, unknown> | undefined) ?? {};
   telemetryService.setStatus("sync_metadata", "🧬", `Recalibrating project DNA...`);
   
   const { store } = await import("../../store");
   const { firebaseService } = await import("../firebaseService");
 
   try {
+    // Only the changed fields, as dotted paths: a concurrent edit of another
+    // metadata field is not overwritten with a stale snapshot.
+    const updates = Object.fromEntries(
+      Object.entries(stripUndefined(metadata) as Record<string, unknown>).map(([key, value]) => [`metadata.${key}`, value]),
+    );
+    if (Object.keys(updates).length === 0) return { success: false, error: "Aucun champ à mettre à jour." };
     await store.dispatch(
-      firebaseService.endpoints.updateProjectMetadata.initiate({
-        id: currentProject.id,
-        metadata: stripUndefined({ ...currentProject.metadata, ...metadata }) as Record<string, unknown>
-      })
+      firebaseService.endpoints.updateProjectFields.initiate({ id: currentProject.id, updates })
     ).unwrap();
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -72,8 +74,8 @@ export const syncMetadata: ToolHandler = async (args, context) => {
 
 export const updateStageInsight: ToolHandler = async (args, context) => {
   const { currentProject } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const insight = getArgRecord(args, "insight") ?? {};
+  const stage = (args.stage as string | undefined) ?? "";
+  const insight = (args.insight as Record<string, unknown> | undefined) ?? {};
   
   if (!stage) return { success: false, error: "Missing stage argument" };
 

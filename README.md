@@ -1,222 +1,146 @@
 # SCENARIA
 
-Plateforme d’écriture scénaristique assistée par IA, conçue pour transformer une idée brute en scénario professionnel complet, jusqu’au découpage technique.
-
-**SCENARIA** = _Scénario + IA_.
-
-L’application guide l’auteur depuis un simple draft initial jusqu’à :
-
-- un scénario finalisé,
-- une continuité dialoguée complète,
-- un découpage technique exploitable en production,
-- des assets prêts pour la génération visuelle par IA.
-
----
-
-# Vision
-
-SCENARIA n’est pas un simple éditeur de texte.
-
-C’est un environnement de développement narratif structuré, où chaque étape du processus scénaristique est assistée, analysée, validée et enrichie par des agents spécialisés en intelligence artificielle.
-
-L’objectif est double :
-
-1. aider l’auteur à écrire mieux, plus vite et avec plus de rigueur ;
-2. produire des œuvres immédiatement exploitables en production audiovisuelle et en génération visuelle par IA.
-
-La plateforme est particulièrement optimisée pour :
-
-- les courts-métrages,
-- les films indépendants,
-- les contenus narratifs générés ou augmentés par IA.
-
----
-
-# Principe fondamental
-
-L’utilisateur commence avec un simple draft :
-
-- idée,
-- synopsis brut,
-- note d’intention,
-- concept,
-- ou simple prémisse.
-
-SCENARIA le transforme progressivement en :
-
-- concept narratif solide,
-- architecture dramatique cohérente,
-- univers structuré,
-- scénario complet,
-- plan de tournage détaillé.
-
----
-
-# Philosophie produit
-
-Chaque étape :
-
-- produit un livrable concret,
-- est validée par une IA spécialisée,
-- peut être améliorée automatiquement,
-- doit atteindre un niveau suffisant avant de débloquer l’étape suivante.
-
-Le passage à l’étape suivante n’est jamais arbitraire : il repose sur une validation qualitative.
-
----
-
-# Architecture narrative en 17 étapes
-
-## 1. Métadonnées du projet
-
-- titre
-- genre
-- format
-- durée
-- langue
-- public cible
-- tonalité
-- intention
-
-## 2. Draft initial
-
-- idée brute
-- concept de départ
-- matériau source
-
-## 3. Brainstorming
-
-Exploration des possibilités narratives, thématiques, visuelles et émotionnelles.
-
-## 4. Pitch / Logline
-
-Formulation concise de la promesse narrative.
-
-## 5. Structure en trois actes
-
-Architecture globale de l’histoire.
-
-## 6. Structure en 8 beats
-
-Découpage dramatique détaillé en huit moments clés.
-
-## 7. Synopsis
-
-Résumé complet de l’histoire.
-
-## 8. Bible des personnages
-
-Création et approfondissement des personnages.
-
-## 9. Bible des lieux
-
-Définition des espaces narratifs.
-
-## 10. Traitement
-
-Développement de l’histoire en blocs narratifs.
-
-## 11. Séquencier
-
-Découpage détaillé du traitement en séquences.
-
-## 12. Continuité dialoguée
-
-Version scénarisée complète avec dialogues.
-
-## 13. Script Doctoring global
-
-Analyse transversale du scénario.
-
-## 14. Découpage technique
-
-Transformation des séquences en plans.
-
-## 15. Génération d’assets visuels
-
-- personnages multi-angles
-- décors
-- accessoires
-- références visuelles
-
-## 16. Prévisualisation IA
-
-Préparation pour storyboards et génération d’images.
-
-## 17. Export production
-
-Livrables finaux pour écriture, tournage et production.
-
----
-
-# La Primitive : unité fondamentale de SCENARIA
-
-Toute l’application repose sur un concept central : la **Primitive**.
-
-Une primitive est une unité narrative modulaire composée de :
-
-- un titre,
-- un contenu structuré.
-
-## Structure
-
-```ts
-interface Primitive {
-  id: string;
-  title: string;
-  content: string;
-  type: PrimitiveType;
-  status: "draft" | "review" | "validated";
-  metadata?: Record<string, any>;
-}
+Studio d’écriture de scénario assisté par IA (_Scénario + IA_). SCENARIA accompagne un auteur de l’idée brute jusqu’au découpage technique d’un court ou d’un long métrage. L’application est une PWA installable, en français et en anglais, pensée d’abord pour le mobile.
+
+## Ce que fait l’application
+
+1. **Découverte.** L’auteur décrit son idée dans une conversation avec l’IA. Quand l’histoire est assez précise, l’IA en extrait le titre, le format, la logline et le synopsis, et le projet est créé.
+2. **Six étapes**, chacune avec son livrable :
+
+   | Étape | Livrable |
+   |---|---|
+   | Brief du projet | métadonnées, logline, synopsis : la référence de l’histoire |
+   | Story Bible | personnages et lieux |
+   | Traitement | l’histoire racontée en prose |
+   | Séquencier | le découpage scène par scène |
+   | Continuité dialoguée | le premier jet complet, dialogues et actions |
+   | Découpage technique | la liste des plans et les besoins de tournage |
+
+   Le contenu de chaque étape est fait de **primitives** : des blocs titre + contenu (un personnage, un lieu, une séquence, un plan…), générés par l’agent de l’étape puis modifiables à la main. Chaque étape reçoit une analyse de l’IA (points faibles, recommandations, score) et doit être validée pour débloquer la suivante.
+3. **Script Doctor.** Un assistant conversationnel qui lit tout le projet et peut agir dessus avec des outils : modifier, ajouter ou supprimer des primitives, restructurer une étape, lancer une génération, naviguer dans l’interface, exporter le projet (Markdown, JSON ou texte), annuler sa dernière action. Il peut demander une confirmation avant une action destructive.
+4. **Autour :** dictée vocale et lecture à voix haute (API Web Speech du navigateur), portraits de personnages générés par l’IA (optionnel, voir `GEMINI_IMAGE_GENERATION`) et stockés sur Cloudinary.
+
+## Stack
+
+- **Next.js 16** (App Router) utilisé comme une application monopage : l’interface est rendue côté client, et le serveur n’expose qu’une route API, `/api/genkit/[flowName]`.
+- **React 19**, **TypeScript 6**, **Tailwind CSS 4**, **motion**, **TipTap 3** (éditeur), **i18next** (fr/en).
+- **Redux Toolkit 2** et **RTK Query** pour l’état et l’accès aux données.
+- **Firebase 13** : Auth (connexion Google) et Firestore (un document par projet, une sous-collection par type de contenu), protégés par `firestore.rules`.
+- **Genkit 1.45** avec le plugin Google GenAI (**Gemini**), exécuté uniquement côté serveur.
+- **Cloudinary** pour les images (upload non signé depuis le navigateur).
+- **Vercel** pour l’hébergement ; Vitest, ESLint et knip pour la qualité.
+
+### Organisation du code
+
+| Dossier | Rôle |
+|---|---|
+| `src/app/` | point d’entrée Next.js (layout, page, providers) et la route API `api/genkit/[flowName]` |
+| `src/components/` | interface (écrans, étapes, Script Doctor, réglages, composants `ui/`) |
+| `src/lib/genkit.ts`, `src/lib/server/` | configuration Genkit et modèles Gemini, authentification et garde-fous de la route API (serveur uniquement) |
+| `src/services/ai/` | appels IA côté client (erreurs `AiError`), flows Genkit et prompts |
+| `src/agents/` | un agent par étape, qui construit la demande et met en forme la réponse |
+| `src/services/script-doctor/` | les outils du Script Doctor |
+| `src/store/`, `src/services/firebase/` | store Redux et accès Firestore (RTK Query) |
+| `src/locales/` | textes de l’interface (fr, en) |
+| `tests/firestore-rules/` | tests des règles Firestore dans l’émulateur |
+
+Le fonctionnement de la couche IA (flows, modèles, quotas, erreurs) est décrit dans [`docs/AI.md`](docs/AI.md).
+
+## Installation
+
+Prérequis :
+
+- **Node.js 24** (voir `.nvmrc` ; Node 22 fonctionne aussi, avec des avertissements `EBADENGINE` de Firebase) ;
+- **Java 21** ou plus, uniquement pour l’émulateur Firestore (tests des règles et `npm run emulators`).
+
+```bash
+npm ci
+cp .env.example .env.local   # puis renseigner les valeurs
+npm run dev                  # http://localhost:3000
 ```
 
----
+### Variables d’environnement
 
-# Développement
-
-## Prérequis
-
-- Node.js 22
-- Java 21+ (uniquement pour les tests des règles Firestore)
-
-## Variables d’environnement
-
-À définir dans un fichier `.env.local` en local, et dans les réglages du projet Vercel en production (voir `.env.example`) :
+À définir dans `.env.local` en local et dans les réglages du projet Vercel (Production et Preview). Voir `.env.example`.
 
 | Variable | Côté | Rôle |
 |---|---|---|
-| `GEMINI_API_KEY` | serveur uniquement | Clé de l’API Gemini. **Ne jamais la préfixer par `NEXT_PUBLIC_`** : elle serait envoyée au navigateur. |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | navigateur | Nom du compte Cloudinary. |
-| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | navigateur | Preset d’upload non signé Cloudinary. |
+| `GEMINI_API_KEY` | serveur | Clé de l’API Gemini. Obligatoire pour toutes les fonctions IA. **Ne jamais la préfixer par `NEXT_PUBLIC_`** : elle serait envoyée au navigateur. Le plugin accepte aussi `GOOGLE_API_KEY` ou `GOOGLE_GENAI_API_KEY`. |
+| `GEMINI_PRIMARY_MODEL` | serveur | Facultatif. Modèle principal (par défaut `gemini-4-hydrogen`, gratuit). Permet de changer de modèle sans modifier le code. |
+| `GEMINI_IMAGE_GENERATION` | serveur | Facultatif. `enabled` active la génération d’images, qui demande un compte Gemini avec facturation. Désactivée par défaut. |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | navigateur | Nom du compte Cloudinary. Seules les images de ce compte sont acceptées par l’API. |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | navigateur | Preset d’upload non signé (à restreindre dans la console Cloudinary : dossier, formats, taille). |
+| `NEXT_PUBLIC_FIREBASE_EMULATORS` | navigateur | `true` pour utiliser les émulateurs locaux. Posée par `npm run dev:emulators`. |
 
-La configuration Firebase du client est dans `firebase-applet-config.json` (ces valeurs sont publiques par nature ; l’accès aux données est protégé par `firestore.rules`).
+**Transition :** l’ancienne variable `NEXT_PUBLIC_GEMINI_API_KEY` est encore lue côté serveur, avec un avertissement dans les logs, tant qu’elle n’a pas été renommée en `GEMINI_API_KEY` sur Vercel. Ce repli sera supprimé : faites le renommage.
 
-## Commandes
+La configuration Firebase du client est dans `firebase-applet-config.json`. Ces valeurs sont publiques par nature ; l’accès aux données est protégé par `firestore.rules`. Pensez à restreindre la clé web par référent HTTP dans la console Google Cloud.
+
+### Travailler avec les émulateurs Firebase
+
+Pour ne pas toucher la base de production, lancez les émulateurs Auth et Firestore dans un terminal, puis l’application dans un autre :
 
 ```bash
-npm install
-npm run dev          # serveur de développement
-npm run build        # build de production
-npm run lint         # ESLint
-npm test             # tests unitaires (Vitest)
-npm run test:rules   # tests des règles Firestore dans l’émulateur (npx firebase-tools)
+npm run emulators       # Auth sur 127.0.0.1:9099, Firestore sur 127.0.0.1:8080
+npm run dev:emulators   # l’application, branchée sur les émulateurs
 ```
 
-Pour travailler sans toucher la base de production, lancer les émulateurs Auth et Firestore dans un terminal (`npm run emulators`, qui demande la CLI Firebase : `npx firebase-tools`) puis l’app dans un autre avec `npm run dev:emulators`.
+Les données des émulateurs sont perdues à l’arrêt. Les fonctions IA appellent toujours la vraie API Gemini (`GEMINI_API_KEY` reste nécessaire).
+
+## Scripts
+
+| Commande | Effet |
+|---|---|
+| `npm run dev` | serveur de développement |
+| `npm run dev:emulators` | serveur de développement branché sur les émulateurs Firebase |
+| `npm run build` / `npm start` | build de production / serveur de production |
+| `npm run typecheck` | génère les types Next.js (`next typegen`) puis lance `tsc --noEmit` |
+| `npm run lint` | ESLint (règles Next.js et règles TypeScript typées) |
+| `npm test` | tests unitaires (Vitest, environnement Node) |
+| `npm run test:coverage` | tests unitaires avec couverture (`coverage/`) |
+| `npm run test:rules` | tests des règles Firestore dans l’émulateur (Java requis) |
+| `npm run emulators` | émulateurs Auth et Firestore |
+| `npm run knip` | fichiers, exports et dépendances inutilisés |
+| `npm run check` | typecheck, lint, tests et build : à lancer avant de pousser |
+
+## Tests et intégration continue
+
+- Les tests unitaires sont à côté du code, dans des dossiers `__tests__` (`src/**/*.test.ts`). Ils ne font aucun appel réseau : pas besoin de clé Gemini.
+- Les tests des règles Firestore (`tests/firestore-rules/`) tournent dans l’émulateur, lancé par `npm run test:rules`.
+- La CI GitHub Actions (`.github/workflows/ci.yml`) lance sur chaque pull request et sur `main` : typecheck, lint, tests unitaires, knip et build, et dans un second job les tests des règles dans l’émulateur. Le build n’a besoin d’aucun secret.
 
 ## Sécurité
 
-- **API IA** (`/api/genkit/[flowName]`) : chaque requête doit porter le jeton Firebase de l’utilisateur connecté (`Authorization: Bearer <ID token>`), vérifié côté serveur. Les requêtes sont limitées par utilisateur (30/min pour le texte, 10/min pour les images, par instance), la taille du corps est plafonnée à 2 Mo, seuls les modèles Gemini listés dans `src/lib/genkit.ts` sont acceptés, et les images transmises à Gemini doivent être des images en ligne (`data:`) ou des fichiers du compte Cloudinary de l’app.
-- **Firestore** : un projet et toutes ses sous-collections ne sont accessibles qu’à son propriétaire (`ownerId`) et à ses collaborateurs (`collaborators`). Seul le propriétaire peut changer ces deux champs.
+- **Route IA** (`/api/genkit/[flowName]`) : chaque requête porte le jeton Firebase de l’utilisateur connecté (`Authorization: Bearer <ID token>`), vérifié côté serveur. Les requêtes sont limitées par utilisateur, la taille du corps est plafonnée, les entrées sont validées par les schémas des flows, et les images transmises à Gemini doivent être en ligne (`data:`) ou venir du compte Cloudinary de l’application.
+- **Schémas :** Genkit 1.x valide les entrées avec sa propre copie de zod 3. Le code importe donc `z` depuis `genkit`, jamais depuis `zod` (ESLint l’interdit) : un zod 4 importé directement désactiverait la validation sans erreur.
+- **Frontière client/serveur :** une règle ESLint interdit au code client d’importer `genkit`, `@/lib/genkit`, `@/lib/server/*` ou les flows.
+- **Firestore :** un projet et ses sous-collections ne sont accessibles qu’à son propriétaire (`ownerId`) et à ses collaborateurs (`collaborators`). Seul le propriétaire peut modifier ces deux champs.
+- **En-têtes HTTP** (`next.config.ts`) : HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (micro autorisé pour la dictée), interdiction d’intégrer l’app dans une iframe, et une Content Security Policy en mode _Report-Only_ : les violations s’affichent dans la console du navigateur sans rien bloquer. Elle passera en mode bloquant une fois la console propre.
 
-## Déployer les règles Firestore
+## Déploiement
 
-Les règles ne sont pas déployées par Vercel. Après chaque modification de `firestore.rules` :
+### Application (Vercel)
+
+Vercel détecte Next.js tout seul : aucun `vercel.json` n’est nécessaire. La version de Node vient du champ `engines` de `package.json` (`>=22`) : Vercel prend la plus récente qu’il propose (Node 24).
+
+1. Importer le dépôt dans Vercel.
+2. Renseigner les variables d’environnement ci-dessus (au minimum `GEMINI_API_KEY` et les deux variables Cloudinary).
+3. Chaque push sur `main` déploie en production ; chaque pull request a son déploiement de prévisualisation.
+
+Le domaine de l’application doit figurer dans les **domaines autorisés** de Firebase Auth (console Firebase, Authentication, Paramètres), sinon la connexion Google échoue.
+
+### Règles et index Firestore
+
+Ils ne sont pas déployés par Vercel. Après chaque modification de `firestore.rules` ou de `firestore.indexes.json` :
 
 ```bash
-npx firebase-tools login
-npx firebase-tools deploy --only firestore:rules
+npx firebase login
+npx firebase deploy --only firestore
 ```
 
-(`firebase.json` cible déjà la base nommée du projet.)
+`firebase.json` cible la base Firestore nommée du projet, et `.firebaserc` le projet Firebase par défaut. `firebase-tools` est une dépendance de développement : `npx firebase` utilise la version du projet.
+
+## Documentation
+
+- [`docs/AI.md`](docs/AI.md) : la couche IA (flows Genkit, modèles Gemini et quotas gratuits, erreurs).
+- [`docs/PROFESSIONAL_SHORT_FILM_BLUEPRINT.md`](docs/PROFESSIONAL_SHORT_FILM_BLUEPRINT.md) : le référentiel d’écriture de court métrage dont s’inspirent les prompts.

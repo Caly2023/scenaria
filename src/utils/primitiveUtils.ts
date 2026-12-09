@@ -1,29 +1,49 @@
 import { WorkflowStage } from "../types";
 import { stageRegistry } from "../config/stageRegistry";
+import { isPlainObject } from "../services/firebase/utils";
 
 /**
- * Maps generic ContentPrimitive fields (title, content) to collection-specific fields (name, description).
- * This ensures compatibility with legacy "Character Bible" and "Location Bible" schemas.
+ * The single write mapper for stage primitives (see `PrimitiveDoc` in types/index.ts):
+ * - `title`/`content` are always written (filled from `name`/`description` when only those are given);
+ * - Story Bible documents also get `name`/`description` with the same values, for older readers;
+ * - extras passed in a nested `metadata` map are written at the document root, where every reader looks first;
+ *   only `metadata.images` stays nested.
+ * Use it for every user, AI and Script Doctor write; `fromDoc` (lib/stageContent.ts) is the matching reader.
  */
 export function mapPrimitiveToDb(stage: WorkflowStage | string, data: Record<string, unknown>): Record<string, unknown> {
-  const safeData = { ...data };
-  
-  const isBible = stageRegistry.getCategory(stage) === 'BIBLE';
-  
+  const { metadata, ...rest } = data;
+  const out: Record<string, unknown> = { ...rest };
+
+  if (out.title === undefined && typeof out.name === "string") out.title = out.name;
+  if (out.content === undefined && typeof out.description === "string") out.content = out.description;
+
+  const isBible = stageRegistry.has(stage) && stageRegistry.getCategory(stage) === "BIBLE";
   if (isBible) {
-    if (data.title !== undefined) safeData.name = data.title;
-    if (data.content !== undefined) safeData.description = data.content;
+    if (out.title !== undefined) out.name = out.title;
+    if (out.content !== undefined) out.description = out.content;
   }
-  
-  return safeData;
+
+  if (isPlainObject(metadata)) {
+    for (const [key, value] of Object.entries(metadata)) {
+      if (value === undefined) continue;
+      if (key === "images") out["metadata.images"] = value;
+      else if (!(key in out)) out[key] = value;
+    }
+  } else if (metadata !== undefined) {
+    out.metadata = metadata;
+  }
+
+  return out;
 }
+
 /**
  * Recursively removes undefined values from an object or array.
- * Required for Firestore writes as it throws on undefined fields.
+ * Firestore drops them anyway (`ignoreUndefinedProperties` in lib/firebase.ts); kept for callers.
  */
 export function stripUndefined<T>(obj: T): T {
   if (obj === null || typeof obj !== 'object') return obj;
   if (Array.isArray(obj)) return obj.map(stripUndefined).filter(v => v !== undefined) as unknown as T;
+  if (!isPlainObject(obj)) return obj;
   return Object.fromEntries(
     Object.entries(obj)
       .filter(([_, v]) => v !== undefined)

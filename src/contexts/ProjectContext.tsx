@@ -1,247 +1,176 @@
-import React, { createContext, useContext, ReactNode, useCallback, useMemo } from 'react';
-import { User } from 'firebase/auth';
-import { 
-  Project, 
-  WorkflowStage, 
-  ProjectMetadata, 
-  HydrationState,
-  ContentPrimitive,
-  ProjectFormat,
-  ExtractedData
-} from '../types';
-import { ToolCall } from '../types/scriptDoctor';
-import { useProjects } from '../hooks/useProjects';
-import { useAutoHydration } from '../hooks/useAutoHydration';
-import { useAppCallbacks } from '../hooks/useAppCallbacks';
+import { createContext, useContext, useMemo, useState, type Context, type ReactNode } from 'react';
+import type { User } from 'firebase/auth';
+import type { ToastFn, WorkflowStage } from '../types';
+import type { ScriptDoctorMessage, ToolCall } from '../types/scriptDoctor';
+import type { TelemetryStatus } from '../services/telemetryService';
+import { useProjects, type ProjectActions, type ProjectData, type ProjectUiState } from '../hooks/useProjects';
 import { useScriptDoctor } from '../hooks/useScriptDoctor';
 import { useTelemetry } from '../hooks/useTelemetry';
+import { useEvent } from '../hooks/useEvent';
 
-interface ProjectContextType {
-  // Data
-  projects: Project[];
-  currentProject: Project | null;
-  activeStage: WorkflowStage;
-  
-  stageContents: Record<string, ContentPrimitive[]>;
+export type { ProjectActions, ProjectData } from '../hooks/useProjects';
 
-  // States
-  isProjectLoading: boolean;
-  isStageLoading: boolean;
-  isProjectNotFound: boolean;
-  isTyping: boolean;
-  isRegenerating: boolean;
-  syncStatus: string;
-  hydrationState: HydrationState;
-  refiningBlockId: string | null;
-  lastUpdatedPrimitiveId: string | null;
-  telemetryStatus: import('../services/telemetryService').TelemetryStatus | null;
-  
-  // Handlers
-  handleProjectSelect: (id: string, project?: Project) => void;
-  handleProjectExit: () => void;
-  handleProjectCreate: (initialIdea: string, format?: ProjectFormat, extractedData?: ExtractedData) => Promise<void>;
-  handleProjectDelete: (id: string) => Promise<void>;
-  handleStageChange: (stage: WorkflowStage) => void;
-  handleMetadataUpdate: (metadata: Partial<ProjectMetadata>) => Promise<void>;
-  handleFieldsUpdate: (updates: Record<string, unknown>) => Promise<void>;
-  handleContentUpdate: (field: string, content: string) => Promise<void>;
-  handleSubcollectionUpdate: (coll: string, id: string, data: Record<string, unknown>) => void;
-  handleRegenerate: (stage: WorkflowStage) => Promise<void>;
-  handleStageValidate: (stage: WorkflowStage) => Promise<void>;
-  handleStageRefine: (stage: WorkflowStage, feedback: string, blockId?: string) => Promise<void>;
-  handleStageAnalyze: (stage: WorkflowStage) => Promise<void>;
-  triggerStageGeneration: (stage: WorkflowStage) => Promise<void>;
-  
-  // Specific Handlers
-  handleAiMagic: (id: string) => Promise<void>;
-  handleGenerateViews: (id: string) => Promise<void>;
-  handleCharacterDeepDevelop: (id: string) => Promise<void>;
-  handleLocationDeepDevelop: (id: string) => Promise<void>;
-  
-  onGenerateCinematicImage: (primitiveId: string, prompt: string, referenceImages: string[]) => Promise<string>;
-  onValidateCinematicImage: (primitiveId: string, imageUrl: string, index: number) => Promise<void>;
-  onDeleteCinematicImage: (primitiveId: string, index: number) => Promise<void>;
-
-  // App Callbacks (Standardized)
-
-  onLoglineChange: (c: string) => void;
-  handlePrimitiveAdd: (stage: WorkflowStage, data: Partial<ContentPrimitive>) => Promise<void>;
-  handlePrimitiveUpdate: (stage: WorkflowStage, id: string, updates: Partial<ContentPrimitive>) => Promise<void>;
-  handlePrimitiveDelete: (stage: WorkflowStage, id: string) => Promise<void>;
-  
-  // Script Doctor
+/** Script Doctor state and actions (re-renders only the doctor UI). */
+export interface DoctorState {
   isDoctorOpen: boolean;
-  setIsDoctorOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
-  doctorMessages: unknown[];
+  doctorMessages: ScriptDoctorMessage[];
   isDoctorTyping: boolean;
   isHeavyThinking: boolean;
   activeTool: string | null;
   aiStatus: string | null;
-  handleDoctorMessage: (content: string) => Promise<void>;
   pendingToolCall: { call: ToolCall; botMsgId: string } | null;
+  telemetryStatus: TelemetryStatus | null;
+  handleDoctorMessage: (content: string) => Promise<void>;
   handleConfirmTool: () => Promise<void>;
   handleCancelTool: () => void;
   handleToggleDoctor: () => void;
   handleOpenDoctor: () => void;
   handleCloseDoctor: () => void;
-
-  // Validation
-  onValidateStage: (stage: WorkflowStage) => void;
-
-  // Focus Mode
-  isFocusMode: boolean;
-  setIsFocusMode: (val: boolean) => void;
-  focusedPrimitiveId: string | null;
-  setFocusedPrimitiveId: (id: string | null) => void;
-  focusedStageId: WorkflowStage | null;
-  setFocusedStageId: (stage: WorkflowStage | null) => void;
-  handleFocusMode: (id: string, stage?: WorkflowStage) => void;
-  handleCloseFocus: () => void;
-
-  // Action States
-  isDeleting: boolean;
-  setIsDeleting: (val: boolean) => void;
-  projectToDelete: string | null;
-  setProjectToDelete: (id: string | null) => void;
-  setRefiningBlockId: (id: string | null) => void;
-  setLastUpdatedPrimitiveId: (id: string | null) => void;
-  handleDeleteCurrentProject: () => void;
-  handleCancelDelete: () => void;
+  /** Sends a fix prompt to the Script Doctor (same as handleDoctorMessage). */
   onApplyFix: (prompt: string) => void;
 }
 
-const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
+/** Focus mode, delete dialog and highlight ids. */
+export interface ProjectUi extends ProjectUiState {
+  isFocusMode: boolean;
+  focusedPrimitiveId: string | null;
+  focusedStageId: WorkflowStage | null;
+  handleFocusMode: (id: string, stage?: WorkflowStage) => void;
+  handleCloseFocus: () => void;
+  handleDeleteCurrentProject: () => void;
+  handleCancelDelete: () => void;
+}
 
-export const ProjectProvider: React.FC<{ user: User | null; addToast: (msg: string, type: 'success' | 'error' | 'info') => void; children: ReactNode }> = ({ user, addToast, children }) => {
-  const projectHook = useProjects(user, addToast);
-  const { 
-    currentProject, activeStage, handleStageChange, handleStageAnalyze, handleSubcollectionUpdate,
-    handleContentUpdate, handleStageValidate, setRefiningBlockId, setLastUpdatedPrimitiveId,
-    stageContents, triggerStageGeneration
-  } = projectHook;
+export type ProjectContextType = ProjectData & ProjectActions & DoctorState & ProjectUi;
 
-  const hydrationState = useAutoHydration({
-    activeStage,
-    currentProject,
-    stageContents,
-    addToast,
-    isStageLoading: projectHook.isStageLoading,
-    onStageAnalyze: handleStageAnalyze
-  });
+const DataContext = createContext<ProjectData | undefined>(undefined);
+const ActionsContext = createContext<ProjectActions | undefined>(undefined);
+const DoctorContext = createContext<DoctorState | undefined>(undefined);
+const UiContext = createContext<ProjectUi | undefined>(undefined);
 
-  const callbacks = useAppCallbacks({
-    currentProject,
-    addToast,
-    handleSubcollectionUpdate,
-    handleContentUpdate,
-    handleStageValidate,
-    stageContents
-  });
+/**
+ * Mount with `key={user?.uid ?? 'anon'}`: a different account starts from a fresh provider (no chat, focus or
+ * project state carried over, data.md D-09).
+ */
+export function ProjectProvider({ user, addToast, children }: { user: User | null; addToast: ToastFn; children: ReactNode }) {
+  const { data, actions, ui: projectUi } = useProjects(user, addToast);
+  const { currentProject, activeStage, stageContents } = data;
 
   const doctor = useScriptDoctor({
     currentProject,
     activeStage,
     stageContents,
     addToast,
-    setRefiningBlockId,
-    setLastUpdatedPrimitiveId,
-    handleStageAnalyze,
-    handleStageChange,
-    triggerStageGeneration
+    setRefiningBlockId: projectUi.setRefiningBlockId,
+    setLastUpdatedPrimitiveId: projectUi.setLastUpdatedPrimitiveId,
+    handleStageAnalyze: actions.handleStageAnalyze,
+    handleStageChange: actions.handleStageChange,
+    triggerStageGeneration: actions.triggerStageGeneration,
   });
-
   const telemetryStatus = useTelemetry();
 
-  const handleToggleDoctor = useCallback(() => doctor.setIsDoctorOpen(prev => !prev), [doctor]);
-  const handleOpenDoctor = useCallback(() => doctor.setIsDoctorOpen(true), [doctor]);
-  const handleCloseDoctor = useCallback(() => doctor.setIsDoctorOpen(false), [doctor]);
+  const { setIsDoctorOpen } = doctor;
+  const handleDoctorMessage = useEvent((content: string) => doctor.handleDoctorMessage(content));
+  const handleConfirmTool = useEvent(() => doctor.handleConfirmTool());
+  const handleCancelTool = useEvent(() => doctor.handleCancelTool());
+  const handleToggleDoctor = useEvent(() => setIsDoctorOpen((open) => !open));
+  const handleOpenDoctor = useEvent(() => setIsDoctorOpen(true));
+  const handleCloseDoctor = useEvent(() => setIsDoctorOpen(false));
+  const onApplyFix = useEvent((prompt: string) => void doctor.handleDoctorMessage(prompt));
 
-  const [isFocusMode, setIsFocusMode] = React.useState(false);
-  const [focusedPrimitiveId, setFocusedPrimitiveId] = React.useState<string | null>(null);
-  const [focusedStageId, setFocusedStageId] = React.useState<WorkflowStage | null>(null);
+  const doctorValue = useMemo<DoctorState>(
+    () => ({
+      isDoctorOpen: doctor.isDoctorOpen,
+      doctorMessages: doctor.doctorMessages,
+      isDoctorTyping: doctor.isDoctorTyping,
+      isHeavyThinking: doctor.isHeavyThinking,
+      activeTool: doctor.activeTool,
+      aiStatus: doctor.aiStatus,
+      pendingToolCall: doctor.pendingToolCall,
+      telemetryStatus,
+      handleDoctorMessage,
+      handleConfirmTool,
+      handleCancelTool,
+      handleToggleDoctor,
+      handleOpenDoctor,
+      handleCloseDoctor,
+      onApplyFix,
+    }),
+    [
+      doctor.isDoctorOpen,
+      doctor.doctorMessages,
+      doctor.isDoctorTyping,
+      doctor.isHeavyThinking,
+      doctor.activeTool,
+      doctor.aiStatus,
+      doctor.pendingToolCall,
+      telemetryStatus,
+      handleDoctorMessage,
+      handleConfirmTool,
+      handleCancelTool,
+      handleToggleDoctor,
+      handleOpenDoctor,
+      handleCloseDoctor,
+      onApplyFix,
+    ],
+  );
 
-  const handleFocusMode = useCallback((id: string, stage?: WorkflowStage) => {
-    setFocusedPrimitiveId(id);
-    setFocusedStageId(stage || activeStage);
-    setIsFocusMode(true);
-  }, [activeStage]);
+  const [focus, setFocus] = useState<{ primitiveId: string; stage: WorkflowStage } | null>(null);
+  const handleFocusMode = useEvent((id: string, stage?: WorkflowStage) => setFocus({ primitiveId: id, stage: stage ?? activeStage }));
+  const handleCloseFocus = useEvent(() => setFocus(null));
+  const handleDeleteCurrentProject = useEvent(() => {
+    if (currentProject) projectUi.setProjectToDelete(currentProject.id);
+  });
+  const handleCancelDelete = useEvent(() => projectUi.setProjectToDelete(null));
 
-  const handleCloseFocus = useCallback(() => {
-    setIsFocusMode(false);
-    setFocusedPrimitiveId(null);
-    setFocusedStageId(null);
-  }, []);
+  const uiValue = useMemo<ProjectUi>(
+    () => ({
+      ...projectUi,
+      isFocusMode: focus !== null,
+      focusedPrimitiveId: focus?.primitiveId ?? null,
+      focusedStageId: focus?.stage ?? null,
+      handleFocusMode,
+      handleCloseFocus,
+      handleDeleteCurrentProject,
+      handleCancelDelete,
+    }),
+    [projectUi, focus, handleFocusMode, handleCloseFocus, handleDeleteCurrentProject, handleCancelDelete],
+  );
 
-  const handleDeleteCurrentProject = useCallback(() => {
-    if (projectHook.currentProject) {
-      projectHook.setProjectToDelete(projectHook.currentProject.id);
-    }
-  }, [projectHook]);
+  return (
+    <ActionsContext.Provider value={actions}>
+      <DataContext.Provider value={data}>
+        <UiContext.Provider value={uiValue}>
+          <DoctorContext.Provider value={doctorValue}>{children}</DoctorContext.Provider>
+        </UiContext.Provider>
+      </DataContext.Provider>
+    </ActionsContext.Provider>
+  );
+}
 
-  const handleCancelDelete = useCallback(() => {
-    projectHook.setProjectToDelete(null);
-  }, [projectHook]);
+function useRequired<T>(context: Context<T | undefined>, name: string): T {
+  const value = useContext(context);
+  if (value === undefined) throw new Error(`${name} must be used within a ProjectProvider`);
+  return value;
+}
 
+/** Project data (projects, currentProject, activeStage, stageContents, loading flags, syncStatus, hydrationState). */
+export const useProjectData = () => useRequired(DataContext, 'useProjectData');
+/** Stable project actions: never re-renders on its own. */
+export const useProjectActions = () => useRequired(ActionsContext, 'useProjectActions');
+/** Script Doctor state and actions. */
+export const useDoctor = () => useRequired(DoctorContext, 'useDoctor');
+/** Focus mode, delete dialog, refining and last-updated ids. */
+export const useProjectUi = () => useRequired(UiContext, 'useProjectUi');
 
-
-  const onLoglineChange = useCallback((c: string) => {
-    if (currentProject) callbacks.onLoglineChange(c);
-  }, [currentProject, callbacks]);
-
-  const value = useMemo<ProjectContextType>(() => ({
-    ...projectHook,
-    ...doctor,
-    ...callbacks,
-
-    onLoglineChange,
-    onValidateStage: callbacks.onValidateStage,
-    hydrationState,
-    telemetryStatus,
-    handleFieldsUpdate: projectHook.handleFieldsUpdate,
-    stageContents: projectHook.stageContents,
-    handleToggleDoctor,
-    handleOpenDoctor,
-    handleCloseDoctor,
-    isFocusMode,
-    setIsFocusMode,
-    focusedPrimitiveId,
-    setFocusedPrimitiveId,
-    focusedStageId,
-    setFocusedStageId,
-    handleFocusMode,
-    handleCloseFocus,
-    handleDeleteCurrentProject,
-    handleCancelDelete,
-    onApplyFix: doctor.handleDoctorMessage,
-    onGenerateCinematicImage: projectHook.onGenerateCinematicImage,
-    onValidateCinematicImage: projectHook.onValidateCinematicImage,
-    onDeleteCinematicImage: projectHook.onDeleteCinematicImage
-  }), [
-    projectHook,
-    doctor,
-    callbacks,
-    onLoglineChange,
-    hydrationState,
-    telemetryStatus,
-    handleToggleDoctor,
-    handleOpenDoctor,
-    handleCloseDoctor,
-    isFocusMode,
-    focusedPrimitiveId,
-    focusedStageId,
-    handleFocusMode,
-    handleCloseFocus,
-    handleDeleteCurrentProject,
-    handleCancelDelete
-  ]);
-
-  return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
-};
-
-export const useProject = () => {
-  const context = useContext(ProjectContext);
-  if (context === undefined) {
-    throw new Error('useProject must be used within a ProjectProvider');
-  }
-  return context;
-};
+/**
+ * Compatibility hook: everything above merged (same field names as before). Re-renders on any change;
+ * prefer the narrow hooks.
+ */
+export function useProject(): ProjectContextType {
+  const data = useProjectData();
+  const actions = useProjectActions();
+  const doctor = useDoctor();
+  const ui = useProjectUi();
+  return useMemo(() => ({ ...data, ...actions, ...doctor, ...ui }), [data, actions, doctor, ui]);
+}

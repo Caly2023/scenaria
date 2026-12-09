@@ -1,4 +1,5 @@
 import type { ExtractedData } from '@/types';
+import { callFlow } from './client';
 
 /** One visible turn of the discovery chat (plain text only). */
 export interface DiscoveryTurn {
@@ -14,16 +15,14 @@ export interface DiscoveryReply {
 }
 
 /**
- * Sends the conversation to the `discoveryChat` flow.
+ * Sends the conversation to the `discoveryChat` flow. The server builds the
+ * context from `idea`; `messages` are the visible turns only.
  * Throws `AiError` (see ./errors) on failure; never retries model errors.
- *
- * CONTRACT (implemented by the AI layer): signature and return shape are frozen.
  */
 export async function discoveryChat(
   input: { idea: string; messages: DiscoveryTurn[] },
   options: { signal?: AbortSignal } = {},
 ): Promise<DiscoveryReply> {
-  void input;
-  void options;
-  throw new Error('discoveryChat: not implemented yet');
+  const reply = await callFlow('discoveryChat', { idea: input.idea, messages: input.messages }, options);
+  return { text: reply.text, extracted: reply.extracted };
 }

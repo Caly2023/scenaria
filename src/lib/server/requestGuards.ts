@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * Limits applied to requests sent to the Genkit API route.
  */
@@ -11,9 +12,10 @@
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 /**
- * Media URLs that the server may hand to Gemini. Remote URLs are fetched
- * server-side, so only inline images and the app's own Cloudinary assets are
- * allowed: anything else could make the server request arbitrary hosts.
+ * Media URLs that the server may hand to Gemini: inline images and the app's
+ * own Cloudinary assets only. (Genkit passes https URLs to Gemini, which
+ * fetches them; the allowlist keeps flows from being pointed at arbitrary
+ * hosts or at another Cloudinary account.)
  */
 export function isAllowedMediaUrl(
   url: string,

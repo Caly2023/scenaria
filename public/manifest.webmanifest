@@ -1,19 +1,17 @@
 {
-  "name": "ScénarIA — Professional Screenwriting Studio",
-  "short_name": "ScénarIA",
-  "description": "AI-powered screenwriting studio for professional storytellers.",
+  "id": "/",
+  "name": "SCENARIA",
+  "short_name": "SCENARIA",
+  "description": "Studio d’écriture de scénario assisté par IA, de l’idée au découpage technique.",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#020202",
   "theme_color": "#020202",
-  "orientation": "portrait",
-  "scope": "/",
-  "lang": "fr",
-  "categories": [
-    "productivity",
-    "creative",
-    "writing"
-  ],
+  "categories": ["productivity", "entertainment"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -33,6 +31,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "id": "/"
+  ]
 }

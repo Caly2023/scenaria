@@ -1,98 +1,91 @@
-import React, { useState, useCallback } from 'react';
-import { Project } from '../types';
-import { useUpdateProjectFieldMutation, useUpdateSubcollectionDocMutation } from '../services/firebaseService';
-import { classifyError } from '../lib/errorClassifier';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import i18n from '../i18n';
+import type { SyncStatus, ToastFn } from '../types';
 import { stageRegistry } from '../config/stageRegistry';
 import { mapPrimitiveToDb } from '../utils/primitiveUtils';
+import { errorMessage } from '../utils/actionUtils';
+import { updateSubcollectionDoc } from '../services/firebase/repo';
+import { registerBeforeSignOut } from '../contexts/AuthContext';
+import { PendingWrites } from './pendingWrites';
+import { useEvent } from './useEvent';
 
-type ToastAction = {
-  label: string;
-  onClick: () => void;
-};
+export const EDIT_DEBOUNCE_MS = 500;
 
-export function useProjectSync(
-  currentProject: Project | null,
-  addToast: (msg: string, type: 'error' | 'info' | 'success', action?: ToastAction) => void,
-  onSyncSuccess?: (collName: string, id: string) => void
-) {
-  const [syncStatus, setSyncStatus] = useState<'synced' | 'syncing' | 'error'>('synced');
-  const [updateField] = useUpdateProjectFieldMutation();
-  const [updateSubcol] = useUpdateSubcollectionDocMutation();
+export interface ProjectSync {
+  syncStatus: SyncStatus;
+  /** Debounced edit of one stage document of `projectId` (`dataOrContent` as a string means `{content}`). */
+  handleSubcollectionUpdate: (collName: string, id: string, dataOrContent: string | Record<string, unknown>) => void;
+  /** Counts a direct write (add, delete, field change) in `syncStatus` while it is in flight. */
+  trackWrite: <T>(promise: Promise<T>) => Promise<T>;
+  /** Sends every pending edit now. */
+  flush: () => Promise<void>;
+}
 
-  const MAX_RETRIES = 3;
+/**
+ * User edits of stage documents (data.md D-03, D-08):
+ * - one debounce slot per document, bound to the project the edit was made in;
+ * - pending edits are flushed when the project changes, on unmount, when the page is hidden and before sign-out;
+ * - a failed write shows a toast with a « Réessayer » action that resends it;
+ * - `syncStatus` is derived from what is pending, in flight or failed.
+ */
+export function useProjectSync(projectId: string | null, addToast: ToastFn): ProjectSync {
+  const notifyError = useEvent((error: unknown, retry: () => void) => {
+    addToast(errorMessage(error), 'error', { label: i18n.t('notifications.retry'), onClick: retry });
+  });
 
-  const handleContentUpdate = useCallback(async function update(field: string, content: string) {
-    if (!currentProject) return;
-    setSyncStatus('syncing');
-    
-    let lastError: unknown = null;
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-      try {
-        await updateField({ id: currentProject.id, field, content }).unwrap();
-        setSyncStatus('synced');
-        if (onSyncSuccess) onSyncSuccess(field, '');
-        return;
-      } catch (_error) {
-        lastError = _error;
-        if (attempt < MAX_RETRIES - 1) {
-          const delay = Math.pow(2, attempt) * 1000;
-          await new Promise(r => setTimeout(r, delay));
-        }
-      }
-    }
-    setSyncStatus('error');
-    const classification = classifyError(lastError);
-    addToast(classification.userMessage, 'error', { label: 'Retry', onClick: () => update(field, content) });
-  }, [currentProject, updateField, onSyncSuccess, addToast]);
+  const [pending] = useState(() => {
+    const writes: PendingWrites = new PendingWrites(
+      (write) =>
+        updateSubcollectionDoc({
+          projectId: write.projectId,
+          collectionName: write.collectionName,
+          docId: write.docId,
+          data: write.data,
+        }),
+      (write, error) => notifyError(error, () => void writes.retry(write)),
+      EDIT_DEBOUNCE_MS,
+    );
+    return writes;
+  });
 
-  const syncSubcollectionToDb = useCallback(async function sync(collName: string, id: string, data: Record<string, unknown>) {
-    if (!currentProject) return;
-    setSyncStatus('syncing');
-    
-    let lastError: unknown = null;
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-      try {
-        await updateSubcol({ projectId: currentProject.id, collectionName: collName, docId: id, data, orderByField: 'order' }).unwrap();
-        setSyncStatus('synced');
-        if (onSyncSuccess) onSyncSuccess(collName, id);
-        return;
-      } catch (_error) {
-        lastError = _error;
-        if (attempt < MAX_RETRIES - 1) {
-          const delay = Math.pow(2, attempt) * 1000;
-          await new Promise(r => setTimeout(r, delay));
-        }
-      }
-    }
-    setSyncStatus('error');
-    const classification = classifyError(lastError);
-    addToast(classification.userMessage, 'error', { label: 'Retry', onClick: () => sync(collName, id, data) });
-  }, [currentProject, updateSubcol, onSyncSuccess, addToast]);
+  const syncStatus = useSyncExternalStore(pending.subscribe, pending.getStatus, pending.getStatus);
 
-  const syncRef = React.useRef(syncSubcollectionToDb);
-  syncRef.current = syncSubcollectionToDb;
+  // Leaving a project (switch or unmount): send its pending edits now, into that project.
+  useEffect(() => {
+    if (!projectId) return;
+    return () => {
+      void pending.flushAll((write) => write.projectId === projectId);
+    };
+  }, [projectId, pending]);
 
-  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  // The tab may be killed once hidden (mobile): send everything.
+  useEffect(() => {
+    const flush = () => void pending.flushAll();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    const unregister = registerBeforeSignOut(() => pending.flushAll());
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unregister();
+    };
+  }, [pending]);
 
-  const debouncedSync = useCallback((collName: string, id: string, data: Record<string, unknown>) => {
-    setSyncStatus('syncing');
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      syncRef.current(collName, id, data);
-    }, 500);
-  }, []);
+  const handleSubcollectionUpdate = useEvent(
+    (collName: string, id: string, dataOrContent: string | Record<string, unknown>) => {
+      if (!projectId || !collName || !id) return;
+      const raw = typeof dataOrContent === 'string' ? { content: dataOrContent } : dataOrContent;
+      const stage = stageRegistry.getByCollection(collName);
+      const data = stage ? mapPrimitiveToDb(stage.id, raw) : raw;
+      pending.schedule({ projectId, collectionName: collName, docId: id, data });
+    },
+  );
 
-  const handleSubcollectionUpdate = useCallback((collName: string, id: string, dataOrContent: string | Record<string, unknown>) => {
-    let data = typeof dataOrContent === 'string' ? { content: dataOrContent } : dataOrContent;
-    
-    // Apply mapping for bible stages (Character/Location)
-    const stage = stageRegistry.getByCollection(collName);
-    if (stage) {
-      data = mapPrimitiveToDb(stage.id, data);
-    }
-    
-    debouncedSync(collName, id, data);
-  }, [debouncedSync]);
+  const trackWrite = useEvent(<T,>(promise: Promise<T>) => pending.track(promise)) as ProjectSync['trackWrite'];
+  const flush = useEvent(() => pending.flushAll());
 
-  return { syncStatus, setSyncStatus, handleContentUpdate, handleSubcollectionUpdate };
+  return { syncStatus, handleSubcollectionUpdate, trackWrite, flush };
 }

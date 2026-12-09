@@ -28,19 +28,9 @@ export function interpretIntent(
   else if (GENERATE_KEYWORDS.some(kw => lower.includes(kw))) action = 'generate';
   else if (EVALUATE_KEYWORDS.some(kw => lower.includes(kw))) action = 'evaluate';
 
-  // Detect explicit stage references
-  let targetStage = activeStage;
-  try {
-    const allStages = stageRegistry.getAll();
-    for (const stageDef of allStages) {
-      if (lower.includes(stageDef.name.toLowerCase())) {
-        targetStage = stageDef.id;
-        break;
-      }
-    }
-  } catch {
-    // keep targetStage = activeStage
-  }
+  // The stage is always the caller's: mentioning another stage in the text
+  // ("align with the Treatment") must not send the work to that stage's agent.
+  const targetStage = activeStage;
 
   // Context requirements based on the target stage
   let requiresContext: string[];

@@ -2,22 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { agentRegistry } from '../agentRegistry';
 
 describe('agentRegistry', () => {
-  it('instantiates all registered agents automatically with async lazy imports', async () => {
-    const stages = agentRegistry.getRegisteredStages();
-    expect(stages.length).toBeGreaterThan(0);
-    // Spot check one of the agents dynamically
-    const agent = await agentRegistry.get('Project Brief');
-    expect(agent).not.toBeNull();
-    expect(agent?.stageId).toBe('Project Brief');
+  it('returns the agent of every stage', async () => {
+    for (const stage of ['Project Brief', 'Story Bible', 'Treatment', 'Sequencer', 'Dialogue Continuity', 'Technical Breakdown']) {
+      expect((await agentRegistry.get(stage))?.stageId).toBe(stage);
+    }
   });
 
-  it('getOrThrow fails gracefully for unknown stages', async () => {
-    await expect(agentRegistry.getOrThrow('NonExistentStage')).rejects.toThrowError(/No agent registered for stage/);
+  it('returns null for unknown stages, including inherited object keys', async () => {
+    expect(await agentRegistry.get('NonExistentStage')).toBeNull();
+    expect(await agentRegistry.get('constructor')).toBeNull();
+    expect(await agentRegistry.get('')).toBeNull();
   });
 
-  it('keeps singletons cached', async () => {
-    const firstCall = await agentRegistry.get('Story Bible');
-    const secondCall = await agentRegistry.get('Story Bible');
-    expect(firstCall).toBe(secondCall); // Should be exact same reference
+  it('returns the same instance each time', async () => {
+    expect(await agentRegistry.get('Story Bible')).toBe(await agentRegistry.get('Story Bible'));
   });
 });

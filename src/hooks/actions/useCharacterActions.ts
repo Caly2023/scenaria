@@ -1,261 +1,203 @@
-import { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Project, ContentPrimitive } from '../../types';
+import { arrayRemove, arrayUnion } from 'firebase/firestore';
+import i18n from '../../i18n';
 import { geminiService } from '../../services/geminiService';
 import { stageRegistry } from '../../config/stageRegistry';
-import { useUpdateSubcollectionDocMutation } from '../../services/firebaseService';
-import { runAsyncAction } from '@/utils/actionUtils';
+import { updateSubcollectionDoc } from '../../services/firebase/repo';
+import { mapPrimitiveToDb } from '../../utils/primitiveUtils';
+import { errorMessage, runAsyncAction } from '../../utils/actionUtils';
+import type { ContentPrimitive } from '../../types';
+import { useEvent } from '../useEvent';
+import type { ActionDeps } from './types';
 
-interface UseCharacterActionsProps {
-  currentProject: Project | null;
-  setIsTyping: (val: boolean) => void;
-  setRefiningBlockId: (id: string | null) => void;
-  addToast: (msg: string, type: 'error' | 'info' | 'success') => void;
-  stageContents: Record<string, ContentPrimitive[]>;
+const BIBLE = 'Story Bible';
+
+/**
+ * Choices of the « Générer les vues » flow, asked by the UI (data hooks never open dialogs):
+ * - `mode`: 'parallel' (default) generates every reference prompt at once; 'sequential' generates them one by one,
+ *   each using the previous image as reference;
+ * - `confirmImage(url, index, total)` (sequential only): resolve false to stop after this image (it is not kept);
+ * - `confirmSave(urls)`: resolve false to drop the generated images.
+ * Without callbacks every generated image is saved.
+ */
+export interface GenerateViewsOptions {
+  mode?: 'sequential' | 'parallel';
+  confirmImage?: (url: string, index: number, total: number) => Promise<boolean>;
+  confirmSave?: (urls: string[]) => Promise<boolean>;
 }
 
-export function useCharacterActions({
-  currentProject,
-  setIsTyping,
-  setRefiningBlockId,
-  addToast,
-  stageContents,
-}: UseCharacterActionsProps) {
-  const { t } = useTranslation();
-  const [updateSubcol] = useUpdateSubcollectionDocMutation();
+const CINEMATIC_SUFFIX =
+  'cinematic lighting, movie still, 35mm anamorphic lens, ultra realistic, dramatic composition, depth of field, film grain, same character, same face, same outfit, same cinematic identity';
 
-  const handleGenerateViews = useCallback(async (id: string) => {
-    if (!currentProject) return;
-    const bible = stageContents['Story Bible'] || [];
-    const prim = bible.find(c => c.id === id);
-    if (!prim) return;
+const imagesOf = (prim: ContentPrimitive): string[] =>
+  Array.isArray(prim.metadata?.images) ? (prim.metadata.images as unknown[]).filter((u): u is string => typeof u === 'string') : [];
+
+export function useCharacterActions({ projectId, stageContents, addToast, busy, setRefiningBlockId, trackWrite }: ActionDeps) {
+  const bibleItem = (id: string) => (stageContents[BIBLE] ?? []).find((p) => p.id === id) ?? null;
+
+  const writeBible = (docId: string, data: Record<string, unknown>) => {
+    if (!projectId) return Promise.resolve(null);
+    return trackWrite(
+      updateSubcollectionDoc({
+        projectId,
+        collectionName: stageRegistry.getCollectionName(BIBLE),
+        docId,
+        data: mapPrimitiveToDb(BIBLE, data),
+      }),
+    );
+  };
+
+  const handleGenerateViews = useEvent(async (id: string, options: GenerateViewsOptions = {}) => {
+    const prim = bibleItem(id);
+    if (!projectId || !prim) return;
 
     await runAsyncAction(
       async () => {
-        const promptsToUse = prim.referencePrompts || (prim.visualPrompt ? [{ prompt: prim.visualPrompt, description: "Main reference" }] : []);
-        if (promptsToUse.length === 0) {
-          throw new Error("Aucun prompt visuel disponible pour cet élément.");
+        const prompts = prim.referencePrompts?.length
+          ? prim.referencePrompts
+          : prim.visualPrompt
+            ? [{ prompt: prim.visualPrompt, description: 'Main reference' }]
+            : [];
+        if (prompts.length === 0) {
+          addToast(i18n.t('notifications.noVisualPrompt'), 'error');
+          return;
         }
-
-        const isSequential = window.confirm(
-          "Voulez-vous générer les images en série (l'une après l'autre, en utilisant la précédente comme référence) ?\n\nCliquez sur OK pour Séquentiel, ou Annuler pour Parallèle."
-        );
 
         const { cloudinaryService } = await import('../../services/cloudinaryService');
-        let uploadedUrls: string[] = [];
+        const generate = async (prompt: string, referenceImageUrl?: string) => {
+          const views = await geminiService.generateCharacterViews({ prompt, referenceImageUrl });
+          if (!views?.length) throw new Error(i18n.t('notifications.imageGenerationFailed'));
+          return (await cloudinaryService.uploadImage(views[0])).secure_url;
+        };
 
-        if (isSequential) {
-          let lastImageUrl: string | undefined = undefined;
-          for (let i = 0; i < promptsToUse.length; i++) {
-            const rp = promptsToUse[i];
-            const views = await geminiService.generateCharacterViews({ prompt: rp.prompt, referenceImageUrl: lastImageUrl });
-            
-            if (!views || views.length === 0) throw new Error("La génération d'image a échoué.");
-            
-            const isConfirmed = window.confirm(
-              `Image ${i+1}/${promptsToUse.length} générée !\n\nVoulez-vous valider cette image pour l'utiliser comme référence pour la suite ?\n\nOK pour Valider, Annuler pour Arrêter ici.`
-            );
-
-            if (!isConfirmed) break;
-
-            const res = await cloudinaryService.uploadImage(views[0]);
-            lastImageUrl = res.secure_url;
-            uploadedUrls.push(lastImageUrl);
+        let urls: string[] = [];
+        if (options.mode === 'sequential') {
+          let previous: string | undefined;
+          for (let i = 0; i < prompts.length; i++) {
+            const url = await generate(prompts[i].prompt, previous);
+            if (options.confirmImage && !(await options.confirmImage(url, i, prompts.length))) break;
+            urls.push(url);
+            previous = url;
           }
         } else {
-          const results = await Promise.all(
-            promptsToUse.map(async (rp) => {
-              const views = await geminiService.generateCharacterViews({ prompt: rp.prompt });
-              if (!views || views.length === 0) return null;
-              const res = await cloudinaryService.uploadImage(views[0]);
-              return res.secure_url;
-            })
-          );
-          
-          const isConfirmed = window.confirm(
-            "Images générées avec succès en parallèle !\n\nVoulez-vous les sauvegarder ?"
-          );
-
-          if (!isConfirmed) return;
-          uploadedUrls = results.filter(Boolean) as string[];
+          const settled = await Promise.allSettled(prompts.map((p) => generate(p.prompt)));
+          urls = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+          const firstFailure = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+          if (urls.length === 0 && firstFailure) throw firstFailure.reason;
+          if (firstFailure) addToast(errorMessage(firstFailure.reason), 'error');
+          if (options.confirmSave && urls.length > 0 && !(await options.confirmSave(urls))) return;
         }
+        if (urls.length === 0) return;
 
-        if (uploadedUrls.length === 0) return;
-
-        const collectionName = stageRegistry.getCollectionName('Story Bible');
-        const existingImages = (prim.metadata?.images as string[]) || [];
-        const newImages = [...existingImages, ...uploadedUrls];
         const previousViews = (prim.metadata?.views ?? {}) as Partial<Record<'front' | 'profile' | 'back' | 'full', string>>;
-
-        await updateSubcol({ 
-          projectId: currentProject.id, 
-          collectionName, 
-          docId: id, 
-          data: {
-            ...(prim.primitiveType === 'character' ? {
-              views: {
-                front: uploadedUrls[0] || previousViews.front || '',
-                profile: uploadedUrls[1] || previousViews.profile || '',
-                back: uploadedUrls[2] || previousViews.back || '',
-                full: uploadedUrls[3] || previousViews.full || '',
+        await writeBible(id, {
+          ...(prim.primitiveType === 'character'
+            ? {
+                views: {
+                  front: urls[0] || previousViews.front || '',
+                  profile: urls[1] || previousViews.profile || '',
+                  back: urls[2] || previousViews.back || '',
+                  full: urls[3] || previousViews.full || '',
+                },
               }
-            } : {}),
-            metadata: {
-              ...(prim.metadata || {}),
-              images: newImages
-            }
-          }
-        }).unwrap();
+            : {}),
+          // Appended to the stored list (never replaces earlier images).
+          'metadata.images': arrayUnion(...urls),
+        });
       },
-      {
-        setIsTyping,
-        addToast,
-        successMessage: t('common.viewsGenerated', { defaultValue: 'Images générées avec succès !' })
-      }
+      { addToast, setBusy: busy.flag(`views:${id}`) },
     );
-  }, [currentProject, stageContents, setIsTyping, addToast, t, updateSubcol]);
+  });
 
-  const onGenerateCinematicImage = useCallback(async (primitiveId: string, prompt: string, referenceImages: string[]) => {
-    // Generate an image via genkit flow, uploading to Cloudinary
-    const { cloudinaryService } = await import('../../services/cloudinaryService');
-    const views = await geminiService.generateCharacterViews({ 
-      prompt: `${prompt} cinematic lighting, movie still, 35mm anamorphic lens, ultra realistic, dramatic composition, depth of field, film grain, same character, same face, same outfit, same cinematic identity`,
-      referenceImageUrl: referenceImages.length > 0 ? referenceImages[referenceImages.length - 1] : undefined
-    });
-    
-    if (!views || views.length === 0) throw new Error("Génération échouée.");
-    
-    // Upload immediately to cloudinary (pending validation by user)
-    const res = await cloudinaryService.uploadImage(views[0]);
-    return res.secure_url;
-  }, []);
+  /** Generates one cinematic still (uploaded, not saved until validated). Shows the error, then rethrows it. */
+  const onGenerateCinematicImage = useEvent(async (_primitiveId: string, prompt: string, referenceImages: string[]) => {
+    try {
+      const { cloudinaryService } = await import('../../services/cloudinaryService');
+      const views = await geminiService.generateCharacterViews({
+        prompt: `${prompt} ${CINEMATIC_SUFFIX}`,
+        referenceImageUrl: referenceImages.length > 0 ? referenceImages[referenceImages.length - 1] : undefined,
+      });
+      if (!views?.length) throw new Error(i18n.t('notifications.imageGenerationFailed'));
+      return (await cloudinaryService.uploadImage(views[0])).secure_url;
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+      throw error;
+    }
+  });
 
-  const onValidateCinematicImage = useCallback(async (primitiveId: string, imageUrl: string, index: number) => {
-    if (!currentProject) return;
-    const bible = stageContents['Story Bible'] || [];
-    const prim = bible.find(c => c.id === primitiveId);
+  /** Saves `imageUrl` at `index` (replaces it, or appends when `index` is past the end: never leaves holes). */
+  const onValidateCinematicImage = useEvent(async (primitiveId: string, imageUrl: string, index: number) => {
+    const prim = bibleItem(primitiveId);
     if (!prim) return;
+    const images = imagesOf(prim);
+    const next = index >= 0 && index < images.length ? images.map((u, i) => (i === index ? imageUrl : u)) : [...images, imageUrl];
+    try {
+      await writeBible(primitiveId, { 'metadata.images': next });
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+    }
+  });
 
-    const collectionName = stageRegistry.getCollectionName('Story Bible');
-    const existingImages = (prim.metadata?.images as string[]) || [];
-    
-    // Clone and place at specific index
-    const newImages = [...existingImages];
-    newImages[index] = imageUrl;
+  const onDeleteCinematicImage = useEvent(async (primitiveId: string, index: number) => {
+    const prim = bibleItem(primitiveId);
+    const url = prim ? imagesOf(prim)[index] : undefined;
+    if (!url) return;
+    try {
+      await writeBible(primitiveId, { 'metadata.images': arrayRemove(url) });
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+    }
+  });
 
-    await updateSubcol({ 
-      projectId: currentProject.id, 
-      collectionName, 
-      docId: primitiveId, 
-      data: {
-        metadata: {
-          ...(prim.metadata || {}),
-          images: newImages
-        }
-      }
-    }).unwrap();
-    addToast('Image validée et enregistrée !', 'success');
-  }, [currentProject, stageContents, updateSubcol, addToast]);
-
-  const onDeleteCinematicImage = useCallback(async (primitiveId: string, index: number) => {
-    if (!currentProject) return;
-    const bible = stageContents['Story Bible'] || [];
-    const prim = bible.find(c => c.id === primitiveId);
-    if (!prim) return;
-
-    const collectionName = stageRegistry.getCollectionName('Story Bible');
-    const existingImages = (prim.metadata?.images as string[]) || [];
-    
-    // Remove the image at index (set to undefined/null or slice)
-    // Actually, setting it to null or filtering? If it's a sparse array, we should keep the length or just slice it
-    // Cinematic N needs N-1. If we delete N, what happens to N+1? The user should probably only delete the last one, or we just remove it and compact.
-    const newImages = existingImages.filter((_, i) => i !== index);
-
-    await updateSubcol({ 
-      projectId: currentProject.id, 
-      collectionName, 
-      docId: primitiveId, 
-      data: {
-        metadata: {
-          ...(prim.metadata || {}),
-          images: newImages
-        }
-      }
-    }).unwrap();
-    addToast('Image supprimée', 'info');
-  }, [currentProject, stageContents, updateSubcol, addToast]);
-
-  const handleCharacterDeepDevelop = useCallback(async (id: string) => {
-    if (!currentProject) return;
-    const bible = stageContents['Story Bible'] || [];
-    const char = bible.find(c => c.id === id && c.primitiveType === 'character');
-    if (!char) return;
+  const handleCharacterDeepDevelop = useEvent(async (id: string) => {
+    const char = bibleItem(id);
+    if (!projectId || !char || char.primitiveType !== 'character') return;
+    const bible = stageContents[BIBLE] ?? [];
 
     await runAsyncAction(
       async () => {
-        const brief = stageContents['Project Brief'] || [];
-        const briefText = brief.map(p => p.content).join('\n\n');
-        
-        const charData = {
-          id: char.id,
-          name: char.title,
-          description: char.content,
-          tier: char.metadata?.tier,
-          visualPrompt: char.visualPrompt,
+        const briefText = (stageContents['Project Brief'] ?? []).map((p) => p.content).join('\n\n');
+        const others = bible
+          .filter((c) => c.id !== id && c.primitiveType === 'character')
+          .map((c) => ({ name: c.title, description: c.content }));
+        const charData = { id: char.id, name: char.title, description: char.content, tier: char.metadata?.tier, visualPrompt: char.visualPrompt };
+        const deepData = (await geminiService.deepDevelopCharacter(
+          charData,
+          briefText,
+          others,
+        )) as {
+          nowStory: { tags: string[]; physical: string; wantsNeeds: string };
+          backStory: string;
+          forwardStory: string;
+          relationshipMap: string;
         };
 
-        const otherChars = bible.filter(c => c.id !== id && c.primitiveType === 'character').map(c => ({ name: c.title, description: c.content }));
-
-        const deepData = await geminiService.deepDevelopCharacter(
-          charData as { name: string } & Record<string, unknown>, 
-          briefText, 
-          otherChars as { name: string }[]
-        ) as {
-          nowStory: { tags: string[], physical: string, wantsNeeds: string },
-          backStory: string,
-          forwardStory: string,
-          relationshipMap: string
-        };
-
-        const formattedDescription = `
+        const content = `
 ## Now-Story
-**Personality Tags:** ${deepData.nowStory.tags.join(', ')}
-**Physical:** ${deepData.nowStory.physical}
-**Wants vs Needs:** ${deepData.nowStory.wantsNeeds}
+**Personality Tags:** ${(deepData.nowStory?.tags ?? []).join(', ')}
+**Physical:** ${deepData.nowStory?.physical ?? ''}
+**Wants vs Needs:** ${deepData.nowStory?.wantsNeeds ?? ''}
 
 ## Back-Story (The Wound)
-${deepData.backStory}
+${deepData.backStory ?? ''}
 
 ## Forward-Story (Arc)
-${deepData.forwardStory}
+${deepData.forwardStory ?? ''}
 
 ## Relationship Map
-${deepData.relationshipMap}
+${deepData.relationshipMap ?? ''}
         `.trim();
 
-        const collectionName = stageRegistry.getCollectionName('Story Bible');
-        await updateSubcol({
-          projectId: currentProject.id,
-          collectionName,
-          docId: id,
-          data: { description: formattedDescription, deepDevelopment: deepData }
-        }).unwrap();
+        await writeBible(id, { content, deepDevelopment: deepData });
       },
-      {
-        setIsTyping,
-        setRefiningId: setRefiningBlockId,
-        refiningId: id,
-        addToast,
-        successMessage: t('common.deepDeveloped', { name: char.title, defaultValue: 'Character deep developed!' })
-      }
+      { addToast, setBusy: busy.flag(`develop:${id}`), setRefiningId: setRefiningBlockId, refiningId: id },
     );
-  }, [currentProject, stageContents, setIsTyping, setRefiningBlockId, addToast, t, updateSubcol]);
+  });
 
-  return useMemo(() => ({
+  return {
     handleGenerateViews,
     handleCharacterDeepDevelop,
     onGenerateCinematicImage,
     onValidateCinematicImage,
-    onDeleteCinematicImage
-  }), [handleGenerateViews, handleCharacterDeepDevelop, onGenerateCinematicImage, onValidateCinematicImage, onDeleteCinematicImage]);
+    onDeleteCinematicImage,
+  };
 }

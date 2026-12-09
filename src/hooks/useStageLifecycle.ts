@@ -1,14 +1,9 @@
 import { useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Project, WorkflowStage } from '../types';
-import { 
-  useUpdateProjectFieldsMutation,
-  useClearSubcollectionMutation 
-} from '../services/firebaseService';
-import { classifyError } from '../lib/errorClassifier';
+import { useUpdateProjectFieldsMutation } from '../services/firebaseService';
+import { getErrorMessage } from '../lib/errorClassifier';
 import { stageRegistry } from '../config/stageRegistry';
-import { agentRegistry } from '../agents/agentRegistry';
-import { persistAgentOutput, buildProjectContext } from '../services/orchestration';
+import { buildProjectContext, generateStage } from '../services/orchestration';
 import { ProjectContext } from '../types/stageContract';
 
 interface UseStageLifecycleProps {
@@ -21,7 +16,8 @@ interface UseStageLifecycleProps {
   addToast: (msg: string, type: 'error' | 'info' | 'success') => void;
   handleStageChange: (stage: WorkflowStage) => void;
   getProjectContext?: () => ProjectContext | null;
-  hydrationState: {
+  /** No longer used: regeneration goes through generateStage(). Kept so callers compile. */
+  hydrationState?: {
     resetHydration?: (stage: WorkflowStage) => void;
   };
 }
@@ -36,104 +32,76 @@ export function useStageLifecycle({
   addToast,
   handleStageChange,
   getProjectContext,
-  hydrationState
 }: UseStageLifecycleProps) {
-  const { t } = useTranslation();
   const [updateFields] = useUpdateProjectFieldsMutation();
-  const [clearSubcol] = useClearSubcollectionMutation();
 
+  const contextFor = useCallback(
+    (project: Project): ProjectContext =>
+      (project.id === currentProject?.id ? getProjectContext?.() : null) ||
+      buildProjectContext(project.id, project.metadata, {}, project.stageAnalyses || {}),
+    [currentProject?.id, getProjectContext],
+  );
+
+  /** Generates new content, then replaces the stage. On failure the stage is untouched. */
   const handleRegenerate = useCallback(async (stage: WorkflowStage) => {
     if (!currentProject || isRegenerating) return;
     setIsRegenerating(true);
     setIsTyping(true);
     setIsHeavyThinking(true);
     try {
-      const collectionName = stageRegistry.getCollectionName(stage);
-      if (collectionName) {
-        await clearSubcol({ projectId: currentProject.id, collectionName }).unwrap();
-      }
-      addToast(`Regenerating ${stage}...`, 'info');
-      hydrationState.resetHydration?.(stage);
+      await generateStage({ projectId: currentProject.id, stage, context: contextFor(currentProject), replace: true });
     } catch (error) {
-      console.error(`Regenerate failed for ${stage}:`, error);
-      const classified = classifyError(error);
-      addToast(`Failed to regenerate ${stage}: ${classified.userMessage}`, 'error');
+      console.error(`[Regenerate] ${stage} failed:`, error);
+      addToast(getErrorMessage(error), 'error');
     } finally {
       setIsRegenerating(false);
       setIsTyping(false);
       setIsHeavyThinking(false);
     }
-  }, [currentProject, isRegenerating, setIsRegenerating, setIsTyping, setIsHeavyThinking, clearSubcol, addToast, hydrationState]);
+  }, [currentProject, isRegenerating, setIsRegenerating, setIsTyping, setIsHeavyThinking, addToast, contextFor]);
 
+  /** Generates a stage and replaces its content. Throws on failure (callers report it). */
   const triggerStageGeneration = useCallback(async (targetStage: WorkflowStage, project?: Project) => {
     const proj = project || currentProject;
     if (!proj) return;
-    
     setIsTyping(true);
     try {
-      const agent = await agentRegistry.get(targetStage);
-      if (!agent) return;
-
-      const context = getProjectContext?.() || buildProjectContext(proj.id, proj.metadata, {}, proj.stageAnalyses || {});
-      
-      addToast(`🧠 Drafting ${targetStage}...`, 'info');
-      const output = await agent.generate(context);
-      const result = await persistAgentOutput(proj.id, targetStage, output, { replaceAll: true });
-
-      if (result.success) {
-        addToast(`✅ ${targetStage} draft ready!`, 'success');
-      }
-    } catch (error) {
-      console.error(`[StageGeneration] Failed for "${targetStage}":`, error);
-      throw error; 
+      await generateStage({ projectId: proj.id, stage: targetStage, context: contextFor(proj), replace: true });
     } finally {
       setIsTyping(false);
     }
-  }, [currentProject, setIsTyping, getProjectContext, addToast]);
+  }, [currentProject, setIsTyping, contextFor]);
 
   const handleStageValidate = useCallback(async (stage: WorkflowStage) => {
     if (!currentProject) return;
     setSyncStatus('syncing');
-    setIsTyping(true);
     try {
       const allStageIds = stageRegistry.getAllIds();
-      const currentIndex = allStageIds.indexOf(stage);
-      const nextStage = allStageIds[currentIndex + 1];
-      const newValidatedStages = Array.from(new Set([...(currentProject.validatedStages || []), stage]));
-
+      const nextStage = allStageIds[allStageIds.indexOf(stage) + 1];
       const updates: Record<string, unknown> = {
-        validatedStages: newValidatedStages
+        validatedStages: Array.from(new Set([...(currentProject.validatedStages || []), stage])),
       };
-
-      if (nextStage) {
-        updates.activeStage = nextStage;
-      }
+      if (nextStage) updates.activeStage = nextStage;
 
       await updateFields({ id: currentProject.id, updates }).unwrap();
+      setSyncStatus('synced');
 
       if (nextStage) {
         handleStageChange(nextStage);
-        addToast(`✅ ${stage} validé. Passage à ${nextStage}...`, 'success');
-
-        // Fire generation in background — let auto-hydration handle it if it fails or takes long
+        const nextState = currentProject.stageStates?.[nextStage];
+        if (nextState && nextState !== 'empty') return; // never overwrite existing work
+        // Generation runs in the background; auto-hydration joins the same run.
         triggerStageGeneration(nextStage, currentProject).catch((error) => {
-          console.error(`[Validate] Background generation failed for "${nextStage}":`, error);
-          // Don't show a toast here — auto-hydration will retry on next mount
+          console.error(`[Validate] Generation failed for "${nextStage}":`, error);
+          addToast(getErrorMessage(error), 'error');
         });
       }
-
-      setSyncStatus('synced');
     } catch (error) {
       console.error(error);
-      const classified = classifyError(error);
-      addToast(t('common.failedToGenerate') + ` (${classified.userMessage})`, 'error');
+      addToast(getErrorMessage(error), 'error');
       setSyncStatus('error');
-    } finally {
-      // Always release the loading state — generation is now non-blocking
-      setIsTyping(false);
     }
-  }, [currentProject, setSyncStatus, setIsTyping, updateFields, handleStageChange, addToast, triggerStageGeneration, t]);
-
+  }, [currentProject, setSyncStatus, updateFields, handleStageChange, addToast, triggerStageGeneration]);
 
   return { handleRegenerate, handleStageValidate, triggerStageGeneration };
 }

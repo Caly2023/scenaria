@@ -1,6 +1,5 @@
-import { store } from "../../store";
 import { ContentPrimitive } from "../../types";
-import { firebaseService } from "../firebaseService";
+import { readSubcollectionOnce } from "../firebase/readOnce";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";
 
@@ -20,13 +19,11 @@ export async function getStageStructure(
     
     if (subcollection) {
       const stageDef = stageRegistry.get(stageName);
-      const snap = await store.dispatch(firebaseService.endpoints.getSubcollection.initiate({ 
-        projectId, 
-        collectionName: subcollection, 
-        orderByField: stageDef.orderField 
-      }));
-      
-      const docs = snap.data || [];
+      const docs = await readSubcollectionOnce({
+        projectId,
+        collectionName: subcollection,
+        orderByField: stageDef.orderField,
+      });
       const primitives = docs.map((d: unknown) => {
         const obj = d as Record<string, unknown>;
         return {

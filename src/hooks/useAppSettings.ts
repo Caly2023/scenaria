@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import i18n from '../i18n';
+import i18n, { LANGUAGE_STORAGE_KEY } from '../i18n';
 
 type ThemeMode = 'dark' | 'light' | 'system';
 
@@ -9,7 +9,7 @@ type AccessibilitySettings = {
   reducedMotion: boolean;
 };
 
-export function useAppSettings(addToast: (msg: string, type: 'success' | 'error' | 'info') => void) {
+export function useAppSettings() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window === 'undefined') return 'dark';
     const savedTheme = localStorage.getItem('scenaria_theme');
@@ -17,8 +17,7 @@ export function useAppSettings(addToast: (msg: string, type: 'success' | 'error'
   });
 
   const [language, setLanguage] = useState(() => {
-    if (typeof window === 'undefined') return 'fr';
-    return localStorage.getItem('scenaria_language') || i18n.resolvedLanguage || 'fr';
+    return i18n.resolvedLanguage || 'fr';
   });
 
   const [accessibilitySettings, setAccessibilitySettings] = useState<AccessibilitySettings>(() => {
@@ -45,10 +44,10 @@ export function useAppSettings(addToast: (msg: string, type: 'success' | 'error'
     return () => mediaQuery.removeEventListener('change', applyTheme);
   }, [theme]);
 
-  // Apply Language
+  // Apply Language (the detector stores it under LANGUAGE_STORAGE_KEY).
   useEffect(() => {
-    localStorage.setItem('scenaria_language', language);
-    void i18n.changeLanguage(language);
+    if (i18n.resolvedLanguage !== language) void i18n.changeLanguage(language);
+    else localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   }, [language]);
 
   // Apply Accessibility
@@ -59,15 +58,9 @@ export function useAppSettings(addToast: (msg: string, type: 'success' | 'error'
     document.body.classList.toggle('accessibility-reduced-motion', accessibilitySettings.reducedMotion);
   }, [accessibilitySettings]);
 
-  const handleLanguageChange = useCallback((nextLanguage: string) => {
-    setLanguage(nextLanguage);
-    addToast(nextLanguage === 'fr' ? 'Langue définie sur français' : 'Language changed to English', 'success');
-  }, [addToast]);
-
-  const handleThemeChange = useCallback((nextTheme: ThemeMode) => {
-    setTheme(nextTheme);
-    addToast('Thème mis à jour', 'success');
-  }, [addToast]);
+  // No confirmation toast: the change is visible at once.
+  const handleLanguageChange = useCallback((nextLanguage: string) => setLanguage(nextLanguage), []);
+  const handleThemeChange = useCallback((nextTheme: ThemeMode) => setTheme(nextTheme), []);
 
   return {
     theme,

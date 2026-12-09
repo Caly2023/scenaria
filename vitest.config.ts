@@ -14,7 +14,10 @@ export default defineConfig({
     unstubGlobals: true,
     unstubEnvs: true,
     projects: [
-      { extends: true, test: { name: 'unit', include: ['src/**/*.test.{ts,tsx}'], environment: 'node' } },
+      {
+        extends: true,
+        test: { name: 'unit', include: ['src/**/*.test.{ts,tsx}', 'tests/sw/**/*.test.ts'], environment: 'node' },
+      },
       // Needs the Firestore emulator: `npm run test:rules`.
       { extends: true, test: { name: 'rules', include: ['tests/firestore-rules/**/*.test.ts'] } },
     ],

@@ -13,12 +13,16 @@ import { stripUndefined, isTemporaryId, mapPrimitiveToDb } from '../../utils/pri
  * 3. Write State
  *
  * NEVER skips or reorders these steps.
+ *
+ * `analysisOnly` writes the analysis and the state and never touches the
+ * primitives (an evaluation must not overwrite edits made meanwhile).
+ * `replaceAll` clears the stage only when there is new content to write.
  */
 export async function persistAgentOutput(
   projectId: string,
   stageName: string,
   output: AgentOutput,
-  options: { replaceAll?: boolean } = {}
+  options: { replaceAll?: boolean; analysisOnly?: boolean } = {}
 ): Promise<PersistResult> {
   const primitiveIds: string[] = [];
 
@@ -41,7 +45,7 @@ export async function persistAgentOutput(
       telemetryService.setStatus('persist_content', '⚠️', `Unknown stage ${stageName} — skipping subcollection write`);
     }
 
-    if (stageDef && output.content.length > 0) {
+    if (stageDef && output.content.length > 0 && !options.analysisOnly) {
       if (options.replaceAll) {
         // Delete existing before writing new ones
         await store.dispatch(firebaseService.endpoints.clearSubcollection.initiate({ projectId, collectionName: stageDef.collectionName })).unwrap();

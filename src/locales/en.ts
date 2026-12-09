@@ -304,6 +304,23 @@ export const en = {
       }
     },
     notifications: {
+      saveFailed: 'Change not saved.',
+      retry: 'Retry',
+      permissionDenied: "You don't have access to this project, or your session expired.",
+      notFound: 'Item not found: it may have been deleted.',
+      network: 'Cannot connect. Check your network.',
+      quota: 'Too many operations at once. Try again in a moment.',
+      genericError: 'Something went wrong. Try again.',
+      projectCreateFailed: 'Could not create the project.',
+      projectDeleteFailed: 'Could not delete the project.',
+      projectDeleteNotOwner: 'Only the owner can delete this project.',
+      projectsLoadFailed: 'Could not load your projects.',
+      noVisualPrompt: 'No visual description for this item.',
+      imageGenerationFailed: 'Image generation failed.',
+      primitiveNotFound: 'Item not found.',
+      offlineNotice: 'Offline: your changes will be sent when the network is back.',
+      offlineUserName: 'Offline',
+      untitledProject: 'Untitled project'
     },
     formats: {
       'Short Film': 'Short film',

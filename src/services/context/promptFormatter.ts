@@ -1,10 +1,11 @@
 import { PromptPayload } from "../../types/context";
 
+/**
+ * Project context as plain data. System instructions belong to the server
+ * flows; the ID map appears once, here.
+ */
 export function formatPrompt(payload: PromptPayload, task: string): string {
   return `
-[SYSTEM INSTRUCTIONS]
-You are a professional screenwriter. Use the provided context to maintain continuity and narrative depth.
-
 [GLOBAL CONSTANTS]
 Project Title: ${payload.metadata.title}
 Format: ${payload.metadata.format}
@@ -60,7 +61,5 @@ ${
     : "Next Scene: [End of Story]"
 }
 
-[TASK]
-${task}
-`;
+${task ? `[TASK]\n${task}\n` : ""}`;
 }

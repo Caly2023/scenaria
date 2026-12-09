@@ -1,9 +1,8 @@
 import { ToolHandler } from "./toolTypes";
-import { getArgString } from "../../utils/scriptDoctorUtils";
 
 export const fetchCharacterDetails: ToolHandler = async (args, context) => {
   const { characters } = context;
-  const characterId = getArgString(args, "characterId") ?? "";
+  const characterId = (args.characterId as string | undefined) ?? "";
   const char = characters.find((c) => c.id === characterId);
   if (!char) return { success: false, error: `Character ${characterId} not found` };
   return { success: true, data: char };
@@ -11,7 +10,7 @@ export const fetchCharacterDetails: ToolHandler = async (args, context) => {
 
 export const searchProjectContent: ToolHandler = async (args, context) => {
   const { characters, locations } = context;
-  const q = (getArgString(args, "query") ?? "").toLowerCase();
+  const q = ((args.query as string | undefined) ?? "").toLowerCase();
   return {
     success: true,
     data: {

@@ -215,6 +215,22 @@ export const fr = {
         validateLabel: 'Terminer le projet'
       }
     },
+    errors: {
+      ai: {
+        RATE_LIMITED: 'Trop de demandes en peu de temps. Patientez un instant.',
+        AI_QUOTA: 'Le quota gratuit de Gemini est atteint. Réessayez dans quelques minutes.',
+        AI_UNAVAILABLE: "L'IA est momentanément indisponible. Réessayez.",
+        AI_BLOCKED: 'La réponse a été bloquée par les filtres de sécurité. Reformulez votre demande.',
+        IMAGE_REQUIRES_BILLING: "La génération d'images nécessite une clé Gemini avec facturation activée (non incluse dans l'offre gratuite).",
+        AI_BAD_OUTPUT: "L'IA a renvoyé une réponse inexploitable. Réessayez.",
+        INVALID_INPUT: 'Cette demande est invalide.',
+        AUTH_REQUIRED: 'Votre session a expiré. Reconnectez-vous.',
+        NETWORK: 'Connexion impossible. Vérifiez votre réseau.',
+        AI_ERROR: "Une erreur s'est produite. Réessayez."
+      }
+    },
+    notifications: {
+    },
     formats: {
       'Short Film': 'court métrage',
       'Feature': 'long métrage',

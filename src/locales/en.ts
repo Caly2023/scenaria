@@ -215,6 +215,22 @@ export const en = {
         validateLabel: 'Complete Project'
       }
     },
+    errors: {
+      ai: {
+        RATE_LIMITED: 'Too many requests in a short time. Please wait a moment.',
+        AI_QUOTA: 'The Gemini free quota is used up. Try again in a few minutes.',
+        AI_UNAVAILABLE: 'The AI is temporarily unavailable. Please try again.',
+        AI_BLOCKED: 'The answer was blocked by safety filters. Rephrase your request.',
+        IMAGE_REQUIRES_BILLING: 'Image generation needs a Gemini key with billing enabled (not part of the free tier).',
+        AI_BAD_OUTPUT: 'The AI returned an unusable answer. Please try again.',
+        INVALID_INPUT: 'This request is invalid.',
+        AUTH_REQUIRED: 'Your session has expired. Please sign in again.',
+        NETWORK: 'Cannot connect. Check your network.',
+        AI_ERROR: 'Something went wrong. Please try again.'
+      }
+    },
+    notifications: {
+    },
     formats: {
       'Short Film': 'short film',
       'Feature': 'feature',

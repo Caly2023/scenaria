@@ -43,7 +43,7 @@ export function PrimitiveAddButton({ stage, definition, onAdd, contentCount }: P
           key={item.labelKey}
           type="button"
           onClick={() => add(item)}
-          className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border-none bg-white/[0.06] text-base font-medium text-white transition-colors active:bg-white/[0.12] md:hover:bg-white/10"
+          className="flex h-[52px] items-center sm:flex-1 justify-center gap-2 rounded-2xl border-none bg-white/[0.06] text-base font-medium text-white transition-colors active:bg-white/[0.12] md:hover:bg-white/10"
         >
           <Plus className="h-5 w-5" />
           {t(item.labelKey)}

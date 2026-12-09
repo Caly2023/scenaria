@@ -20,7 +20,7 @@ function insightMarkdown(insight: NonNullable<StepLayoutProps['insight']>, t: TF
   const evaluation = insight.evaluation ?? insight.content ?? '';
   if (!insight.issues && !insight.recommendations) return evaluation;
   const list = (items: string[] | undefined) => (items?.length ? items.map((item) => `- ${item}`).join('\n') : `*${t('common.none')}*`);
-  return `${evaluation}\n\n**${t('stage.issues')}**\n${list(insight.issues)}\n\n**${t('stage.recommendations')}**\n${list(insight.recommendations)}`;
+  return `${evaluation}\n\n**${t('stage.issues')}**\n\n${list(insight.issues)}\n\n**${t('stage.recommendations')}**\n\n${list(insight.recommendations)}`;
 }
 
 /** A stage screen: title (desktop), the AI analysis, the content, then "Vérifier / Suivant" (desktop). */

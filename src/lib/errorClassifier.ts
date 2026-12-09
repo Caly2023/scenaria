@@ -1,3 +1,6 @@
+import i18n from 'i18next';
+import { aiErrorKey, isAiError, type AiErrorCode } from '@/services/ai/errors';
+
 type ErrorType = 'NetworkError' | 'AuthError' | 'QuotaError' | 'ValidationError' | 'NotFoundError' | 'UnknownError';
 
 export interface ClassifiedError {
@@ -16,7 +19,33 @@ type ErrorWithDetails = {
   toString?: () => string;
 };
 
+const AI_ERROR_TYPES: Record<AiErrorCode, ErrorType> = {
+  RATE_LIMITED: 'QuotaError',
+  AI_QUOTA: 'QuotaError',
+  AI_UNAVAILABLE: 'NetworkError',
+  NETWORK: 'NetworkError',
+  AI_BLOCKED: 'ValidationError',
+  IMAGE_REQUIRES_BILLING: 'ValidationError',
+  AI_BAD_OUTPUT: 'UnknownError',
+  INVALID_INPUT: 'ValidationError',
+  AUTH_REQUIRED: 'AuthError',
+  AI_ERROR: 'UnknownError',
+};
+
+/** AI errors carry a stable code: no guessing from message text, no automatic retry. */
+function classifyAiError(error: import('@/services/ai/errors').AiError): ClassifiedError {
+  return {
+    type: AI_ERROR_TYPES[error.code],
+    message: error.message,
+    canRetry: false,
+    userMessage: i18n.t(aiErrorKey(error)),
+    action: 'REPORT',
+  };
+}
+
 export function classifyError(error: unknown): ClassifiedError {
+  if (isAiError(error)) return classifyAiError(error);
+
   const errorDetails =
     error !== null && typeof error === 'object' ? (error as ErrorWithDetails) : undefined;
   
@@ -120,6 +149,7 @@ export function classifyError(error: unknown): ClassifiedError {
 
 /** Extracts a human-readable message from any thrown value. */
 export function getErrorMessage(error: unknown): string {
+  if (isAiError(error)) return i18n.t(aiErrorKey(error));
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
   try {

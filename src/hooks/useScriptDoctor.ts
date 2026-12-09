@@ -1,21 +1,17 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import type { ChatMessage, ChatPart, ScriptDoctorMessage, ToolCall, UseScriptDoctorProps } from "../types/scriptDoctor";
+import type { Complexity } from "../services/ai/server/contracts";
 import {
-  ScriptDoctorMessage,
-  ToolCall,
-  UseScriptDoctorProps,
-  GeminiHistoryEntry,
-} from "../types/scriptDoctor";
-import {
-  sanitizeFinalParts,
+  buildHistory,
   classifyComplexity,
-  normalizeHistory,
-  buildFunctionResponsePart,
+  closePendingRequests,
+  toolResponsePart,
 } from "../utils/scriptDoctorUtils";
-
+import { classifyError } from "../lib/errorClassifier";
 import { useScriptDoctorTools } from "./useScriptDoctorTools";
 
 /** Tools that require explicit user confirmation before execution. */
-const SENSITIVE_TOOLS = new Set([
+export const SENSITIVE_TOOLS: ReadonlySet<string> = new Set([
   "update_primitives",
   "execute_multi_stage_fix",
   "add_primitives",
@@ -24,7 +20,23 @@ const SENSITIVE_TOOLS = new Set([
   "sync_metadata",
   "trigger_stage_generation",
   "approve_stage",
+  "update_stage_insight",
+  "undo_last_action",
 ]);
+
+/** Approvals still to collect for a paused answer. */
+interface PausedState {
+  botMsgId: string;
+  queue: ToolCall[];
+}
+
+/** Adds response parts to the trailing tool turn (or a new one). */
+function appendResponses(turns: ChatMessage[], responses: ChatPart[]): ChatMessage[] {
+  if (responses.length === 0) return turns;
+  const last = turns[turns.length - 1];
+  if (last?.role === "tool") return [...turns.slice(0, -1), { role: "tool", content: [...last.content, ...responses] }];
+  return [...turns, { role: "tool", content: responses }];
+}
 
 export function useScriptDoctor({
   currentProject,
@@ -45,11 +57,24 @@ export function useScriptDoctor({
   const [aiStatus, setAiStatus] = useState<string | null>(null);
   const [pendingToolCall, setPendingToolCall] = useState<{ call: ToolCall; botMsgId: string } | null>(null);
   const messagesRef = useRef<ScriptDoctorMessage[]>([]);
+  const pausedRef = useRef<PausedState | null>(null);
+  const typingRef = useRef(false);
 
   useEffect(() => {
     messagesRef.current = doctorMessages;
   }, [doctorMessages]);
 
+  /** Updates the messages and the ref together, so the next read is current. */
+  const updateMessages = useCallback((fn: (prev: ScriptDoctorMessage[]) => ScriptDoctorMessage[]) => {
+    messagesRef.current = fn(messagesRef.current);
+    setDoctorMessages((prev) => fn(prev));
+  }, []);
+
+  const updateMessage = useCallback(
+    (id: string, fn: (m: ScriptDoctorMessage) => ScriptDoctorMessage) =>
+      updateMessages((prev) => prev.map((m) => (m.id === id ? fn(m) : m))),
+    [updateMessages],
+  );
 
   const { executeToolCall } = useScriptDoctorTools({
     currentProject,
@@ -65,139 +90,94 @@ export function useScriptDoctor({
     triggerStageGeneration,
   });
 
-  /**
-   * Main agentic loop.
-   */
-  const runAgentLoop = useCallback(async (
-    history: GeminiHistoryEntry[],
-    botMsgId: string,
-    complexity: "simple" | "moderate" | "complex"
-  ) => {
+  const finish = useCallback(() => {
+    typingRef.current = false;
+    setIsDoctorTyping(false);
+    setIsHeavyThinking(false);
+    setActiveTool(null);
+    setAiStatus(null);
+  }, []);
+
+  const runLoop = useCallback(async (botMsgId: string, complexity: Complexity) => {
     if (!currentProject) return;
-
     try {
-      const { scriptDoctorAgent } = await import("../services/ai/script-doctor-agent");
-      
-      const result = await scriptDoctorAgent.runAgentLoop(
-        currentProject.id,
+      const [{ runDoctorLoop }, { contextAssembler }, { geminiService }] = await Promise.all([
+        import("../services/script-doctor/agent"),
+        import("../services/context"),
+        import("../services/geminiService"),
+      ]);
+      const payload = await contextAssembler.buildPromptPayload(currentProject.id, activeStage);
+      const result = await runDoctorLoop({
+        history: buildHistory(messagesRef.current),
+        context: contextAssembler.formatPrompt(payload, ""),
         activeStage,
-        history,
         complexity,
-        {
-          onThought: (thought) => {
-            setDoctorMessages((prev) =>
-              (prev || []).map((m) =>
-                m.id === botMsgId
-                  ? { ...m, reasoning: (m.reasoning ? m.reasoning + "\n" : "") + thought }
-                  : m
-              )
-            );
-          },
-          onToolCall: async (call) => {
-            if (SENSITIVE_TOOLS.has(call.name)) {
-              setDoctorMessages((prev) =>
-                (prev || []).map((m) =>
-                  m.id === botMsgId
-                    ? { ...m, status: "⏳ Awaiting Approval..." }
-                    : m
-                )
-              );
-              setPendingToolCall({ call, botMsgId });
-              setAiStatus(`Waiting for approval: ${call.name}`);
-              return { result: null, paused: true };
-            }
+        callModel: ({ messages, context, activeStage: stage, complexity: level }) =>
+          geminiService.scriptDoctorAgent(messages, context, stage, level),
+        isSensitive: (name) => SENSITIVE_TOOLS.has(name),
+        executeTool: (call) => executeToolCall(call, 0, botMsgId),
+        onThought: (thought) =>
+          updateMessage(botMsgId, (m) => ({ ...m, reasoning: (m.reasoning ? m.reasoning + "\n" : "") + thought })),
+      });
 
-            const res = await executeToolCall(call, 0, botMsgId);
-            return { result: res, paused: false };
-          },
-          onIterationComplete: (modelParts, toolResults) => {
-            setDoctorMessages((prev) =>
-              (prev || []).map((m) =>
-                m.id === botMsgId
-                  ? {
-                      ...m,
-                      content_parts: [
-                        ...(m.content_parts || []),
-                        ...modelParts,
-                        ...toolResults,
-                      ],
-                    }
-                  : m
-              )
-            );
-          }
-        }
-      );
-
-      // Detect if the loop paused for user approval (empty finalResponse + not maxed out)
-      const isPaused = !result.finalResponse && !result.iterationsReached && result.lastParts.length > 0;
-
-      if (isPaused) {
-        // CRITICAL: Preserve the full model parts INCLUDING toolRequest so the
-        // conversation history stays intact when the user approves the tool.
-        // sanitizeFinalParts strips toolRequest — which would break the resume flow.
-        setDoctorMessages((prev) =>
-          (prev || []).map((m) =>
-            m.id === botMsgId
-              ? {
-                  ...m,
-                  status: "⏳ Awaiting Approval...",
-                  content_parts: [
-                    ...(m.content_parts || []),
-                    ...result.lastParts,
-                  ],
-                }
-              : m
-          )
-        );
-        // Don't clear typing/tool state — the pending approval handles that
-      } else {
-        // Finalize the message — strip tool calls from final display parts
-        setDoctorMessages((prev) =>
-          (prev || []).map((m) =>
-            m.id === botMsgId
-              ? {
-                  ...m,
-                  content: result.finalResponse,
-                  status: result.iterationsReached ? "⚠️ Max Iterations" : "✅ Done",
-                  content_parts: sanitizeFinalParts(result.lastParts),
-                }
-              : m
-          )
-        );
-
-        setIsDoctorTyping(false);
-        setIsHeavyThinking(false);
+      if (result.status === "paused") {
+        const [first, ...rest] = result.pending;
+        pausedRef.current = { botMsgId, queue: rest };
+        updateMessage(botMsgId, (m) => ({
+          ...m,
+          status: "⏳ Awaiting Approval...",
+          turns: appendResponses([...(m.turns ?? []), ...result.turns], result.completed),
+        }));
+        setPendingToolCall({ call: first, botMsgId });
+        setAiStatus(`Waiting for approval: ${first.name}`);
         setActiveTool(null);
-        setAiStatus(null);
+        return;
       }
+
+      updateMessage(botMsgId, (m) => ({
+        ...m,
+        content: result.text,
+        status: result.status === "max_iterations" ? "⚠️ Max Iterations" : "✅ Done",
+        turns: [...(m.turns ?? []), ...result.turns],
+      }));
+      finish();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Unknown ScriptDoctor error";
       console.error("[ScriptDoctor] Agent failed:", error);
-      setDoctorMessages((prev) =>
-        (prev || []).map((m) =>
-          m.id === botMsgId
-            ? { ...m, content: `Error: ${message}`, status: "❌ Error", suggested_actions: ['Retry'] }
-            : m
-        )
-      );
-      setIsDoctorTyping(false);
-      setIsHeavyThinking(false);
-      setActiveTool(null);
-      setAiStatus(null);
+      updateMessage(botMsgId, (m) => ({
+        ...m,
+        content: `Error: ${classifyError(error).userMessage}`,
+        status: "❌ Error",
+        suggested_actions: ["Retry"],
+      }));
+      finish();
     }
-  }, [currentProject, activeStage, executeToolCall]);
+  }, [currentProject, activeStage, executeToolCall, updateMessage, finish]);
+
+  /** Answers every pending request as cancelled, so the history stays valid. */
+  const cancelPending = useCallback(() => {
+    const paused = pausedRef.current;
+    if (!paused) return;
+    pausedRef.current = null;
+    setPendingToolCall(null);
+    updateMessage(paused.botMsgId, (m) => ({
+      ...m,
+      status: "🚫 Cancelled",
+      content: "Opération annulée.",
+      turns: m.turns ? closePendingRequests(m.turns) : m.turns,
+    }));
+    finish();
+  }, [updateMessage, finish]);
 
   const handleDoctorMessage = useCallback(async (content: string) => {
     if (!currentProject) return;
+    if (pausedRef.current) cancelPending();
+    else if (typingRef.current) return;
 
     let resolvedContent = content;
     try {
-      if (content.startsWith('{')) {
+      if (content.startsWith("{")) {
         const parsed = JSON.parse(content);
         if (parsed?.type === "apply_suggestion") {
-          setDoctorMessages(prev => prev.map(m => m.id === parsed.msgId ? { ...m, status: "Applying..." } : m));
-          // Read the latest messages through the ref: the closure's doctorMessages may be stale.
           const referencedMsg = messagesRef.current.find((m) => m.id === parsed.msgId);
           const extra = referencedMsg ? `\nContext: ${referencedMsg.content}` : "";
           resolvedContent = `Apply suggestion: ${parsed.action}${extra}. Use tools directly.`;
@@ -207,96 +187,55 @@ export function useScriptDoctor({
       /* plain text */
     }
 
-
     const complexity = classifyComplexity(resolvedContent);
+    typingRef.current = true;
     setIsHeavyThinking(complexity === "complex");
     setIsDoctorTyping(true);
 
-    const botMsgId = (Date.now() + 1).toString();
-
-    const newUserMsg: ScriptDoctorMessage = {
-      id: Date.now().toString(),
-      role: "user",
-      content: resolvedContent,
-      timestamp: Date.now(),
-    };
-
-    setDoctorMessages((prev) => [...(prev || []), newUserMsg, {
-      id: botMsgId,
-      role: "assistant",
-      content: "...",
-      status: complexity === "complex" ? "🧠 Initializing Deep Analysis..." : "📡 Connecting...",
-      timestamp: Date.now(),
-    }]);
-
-    // Build Gemini-format history (excludes the new bot placeholder)
-    const history = normalizeHistory([...messagesRef.current, newUserMsg]);
-    await runAgentLoop(history, botMsgId, complexity);
-  }, [currentProject, runAgentLoop]);
+    const botMsgId = crypto.randomUUID();
+    updateMessages((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), role: "user", content: resolvedContent, timestamp: Date.now() },
+      {
+        id: botMsgId,
+        role: "assistant",
+        content: "...",
+        status: complexity === "complex" ? "🧠 Initializing Deep Analysis..." : "📡 Connecting...",
+        timestamp: Date.now(),
+      },
+    ]);
+    await runLoop(botMsgId, complexity);
+  }, [currentProject, cancelPending, updateMessages, runLoop]);
 
   const handleConfirmTool = useCallback(async () => {
-    if (!pendingToolCall || !currentProject) return;
-
+    const paused = pausedRef.current;
+    if (!pendingToolCall || !paused || !currentProject) return;
     const { call, botMsgId } = pendingToolCall;
     setPendingToolCall(null);
-    setIsDoctorTyping(true);
     setAiStatus(`Executing: ${call.name}...`);
 
-    try {
-      const res = await executeToolCall(call, 0, botMsgId);
+    const { withStopDirective } = await import("../services/script-doctor/agent");
+    const result = await executeToolCall(call, 0, botMsgId);
+    updateMessage(botMsgId, (m) => ({
+      ...m,
+      turns: appendResponses(m.turns ?? [], [toolResponsePart(call, withStopDirective(call, result))]),
+    }));
 
-      // Build the functionResponse part in Gemini format
-      const fnResponsePart = buildFunctionResponsePart(call.name, res, call.ref);
-
-      // Use the Ref to get the absolute latest state across async boundaries
-      const nextMessages = messagesRef.current.map((m) =>
-        m.id === botMsgId
-          ? {
-              ...m,
-              status: "⚙️ Resuming...",
-              content_parts: [...(m.content_parts || []), fnResponsePart],
-            }
-          : m
-      );
-      
-      setDoctorMessages(nextMessages);
-
-      // Normalize the ENTIRE updated message history synchronously from the new array
-      const historyToUse = normalizeHistory(nextMessages);
-
-      // Resume the loop with the freshly normalized history
-      await runAgentLoop(historyToUse, botMsgId, "moderate");
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Unknown tool execution error";
-      console.error("[ScriptDoctor] Tool execution failed:", error);
-      setDoctorMessages((prev) =>
-        prev.map((m) =>
-          m.id === botMsgId
-            ? { ...m, content: `Tool Error: ${message}`, status: "❌ Error" }
-            : m
-        )
-      );
-      setIsDoctorTyping(false);
-      setActiveTool(null);
+    const [next, ...rest] = paused.queue;
+    if (next) {
+      pausedRef.current = { botMsgId, queue: rest };
+      setPendingToolCall({ call: next, botMsgId });
+      setAiStatus(`Waiting for approval: ${next.name}`);
+      return;
     }
-  }, [pendingToolCall, currentProject, executeToolCall, runAgentLoop]);
+    pausedRef.current = null;
+    updateMessage(botMsgId, (m) => ({ ...m, status: "⚙️ Resuming..." }));
+    await runLoop(botMsgId, "moderate");
+  }, [pendingToolCall, currentProject, executeToolCall, updateMessage, runLoop]);
 
   const handleCancelTool = useCallback(() => {
-    if (!pendingToolCall) return;
-    const { botMsgId } = pendingToolCall;
-    setPendingToolCall(null);
-    setAiStatus(null);
-    setIsDoctorTyping(false);
-    setActiveTool(null);
-    setDoctorMessages((prev) =>
-      prev.map((m) =>
-        m.id === botMsgId
-          ? { ...m, status: "🚫 Cancelled", content: "Operation cancelled by user." }
-          : m
-      )
-    );
-  }, [pendingToolCall]);
-
+    if (pendingToolCall) cancelPending();
+  }, [pendingToolCall, cancelPending]);
 
   return useMemo(() => ({
     isDoctorOpen,
@@ -321,6 +260,6 @@ export function useScriptDoctor({
     pendingToolCall,
     handleDoctorMessage,
     handleConfirmTool,
-    handleCancelTool
+    handleCancelTool,
   ]);
 }

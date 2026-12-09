@@ -1,15 +1,14 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
-import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
 import { mapPrimitiveToDb, stripUndefined } from "../../utils/primitiveUtils";
 import { WorkflowStage } from "../../types";
 import { registerUndoableAction } from "./safetyTools";
 
 export const updatePrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, stageContents, setRefiningBlockId, handleStageAnalyze, setLastUpdatedPrimitiveId, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const updatesArray = getArgArray(args, "updates") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const updatesArray = (args.updates as unknown[] | undefined) ?? [];
   
   telemetryService.setStatus("update_primitives", "📡", `Synchronizing structural updates for ${stage}...`);
   
@@ -65,7 +64,7 @@ export const updatePrimitives: ToolHandler = async (args, context) => {
 
 export const executeMultiStageFix: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const fixes = getArgArray(args, "fixes") ?? [];
+  const fixes = (args.fixes as unknown[] | undefined) ?? [];
   telemetryService.setStatus("execute_multi_stage_fix", "🔗", `Coordinating multi-stage architectural fix...`);
   
   const { store } = await import("../../store");
@@ -101,8 +100,8 @@ export const executeMultiStageFix: ToolHandler = async (args, context) => {
 
 export const addPrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const primitivesArray = getArgArray(args, "primitives") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const primitivesArray = (args.primitives as unknown[] | undefined) ?? [];
   
   telemetryService.setStatus("add_primitives", "➕", `Injecting new structural elements into ${stage}...`);
   const sub = subcollectionMap[stage];
@@ -150,8 +149,8 @@ export const addPrimitives: ToolHandler = async (args, context) => {
 
 export const deletePrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, stageContents, handleStageAnalyze, addToast, t } = context;
-  const ids = getArgArray(args, "ids") ?? [];
-  const stage = getArgString(args, "stage") ?? "";
+  const ids = (args.ids as unknown[] | undefined) ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
   
   telemetryService.setStatus("delete_primitives", "🗑️", `Excising elements from ${stage}...`);
   const sub = subcollectionMap[stage];

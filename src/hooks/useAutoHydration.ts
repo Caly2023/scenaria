@@ -1,14 +1,8 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { WorkflowStage, Project, HydrationState } from '../types';
-import { interpretIntent, buildProjectContext, dispatchToAgent, persistAgentOutput } from '../services/orchestration';
+import { buildProjectContext, generateStage } from '../services/orchestration';
 import { stageRegistry } from '../config/stageRegistry';
-
-interface StageHydrationConfig {
-  stage: WorkflowStage;
-  isEmpty: () => boolean;
-  generate: () => Promise<void>;
-  label: string;
-}
+import { getErrorMessage } from '../lib/errorClassifier';
 
 interface UseAutoHydrationProps {
   activeStage: WorkflowStage;
@@ -16,19 +10,17 @@ interface UseAutoHydrationProps {
   stageContents: Record<string, import('../types/stageContract').ContentPrimitive[]>;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   isStageLoading: boolean;
-  /** Kept for API compatibility — no longer called automatically to avoid redundant Gemini calls. */
-  onStageAnalyze: (stage: WorkflowStage) => Promise<void>;
+  /** Unused (kept so ProjectContext compiles until it stops passing it). */
+  onStageAnalyze?: (stage: WorkflowStage) => Promise<void>;
 }
 
-// ── SessionStorage helpers ────────────────────────────────────────────────────
-// Persists which stages have been confirmed non-empty across component remounts.
-// Key format: `scenaria_hydration_${projectId}` → JSON array of hydrationKeys.
-
+// Stages already handled this browser session (filled, generated, or failed:
+// a failure is shown once and the user can use « Régénérer »).
 function sessionKey(projectId: string) {
   return `scenaria_hydration_${projectId}`;
 }
 
-function getPersistedChecked(projectId: string): Set<string> {
+function getChecked(projectId: string): Set<string> {
   try {
     const raw = sessionStorage.getItem(sessionKey(projectId));
     return raw ? new Set(JSON.parse(raw)) : new Set();
@@ -37,16 +29,22 @@ function getPersistedChecked(projectId: string): Set<string> {
   }
 }
 
-function persistChecked(projectId: string, set: Set<string>) {
+function markChecked(projectId: string, key: string, checked: boolean) {
   try {
+    const set = getChecked(projectId);
+    if (checked) set.add(key);
+    else set.delete(key);
     sessionStorage.setItem(sessionKey(projectId), JSON.stringify([...set]));
   } catch {
-    // ignore quota errors
+    // storage unavailable or full: worst case the stage is checked again
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
+/**
+ * Generates the active stage when it is empty and its prerequisites have
+ * content. Shares in-flight runs with « Valider » and « Régénérer »
+ * (generateStage), shows real errors, and never toasts success.
+ */
 export function useAutoHydration({
   activeStage,
   currentProject,
@@ -59,128 +57,50 @@ export function useAutoHydration({
     hydratingStage: null,
     hydratingLabel: null,
   });
-
-  const activeHydrations = useRef<Set<string>>(new Set());
-
-  const getContext = useCallback(() => {
-    if (!currentProject) return null;
-    return buildProjectContext(
-      currentProject.id,
-      currentProject.metadata,
-      stageContents,
-      currentProject.stageAnalyses || {}
-    );
+  const latest = useRef({ currentProject, stageContents });
+  useEffect(() => {
+    latest.current = { currentProject, stageContents };
   }, [currentProject, stageContents]);
-
-  const runStageHydration = useCallback(async (stageName: WorkflowStage) => {
-    const context = getContext();
-    if (!context || !currentProject) return;
-
-    try {
-      const decision = interpretIntent('generate', stageName);
-      const agentOutput = await dispatchToAgent(decision, context, []);
-      await persistAgentOutput(currentProject.id, stageName, agentOutput);
-    } catch (e) {
-      console.warn(`[AutoHydration] Failed to hydrate ${stageName}:`, e);
-    }
-  }, [currentProject, getContext]);
-
-
-  const getHydrationConfig = useCallback((): StageHydrationConfig | null => {
-    if (!currentProject) return null;
-
-    const def = stageRegistry.get(activeStage);
-    if (!def || !def.hydrationLabel) return null;
-
-    return {
-      stage: activeStage,
-      isEmpty: () => (stageContents[activeStage] || []).length === 0,
-      generate: async () => {
-        await runStageHydration(activeStage);
-      },
-      label: def.hydrationLabel,
-    };
-  }, [
-    activeStage, currentProject, stageContents,
-    runStageHydration
-  ]);
 
   useEffect(() => {
     if (!currentProject || isStageLoading) return;
+    const def = stageRegistry.get(activeStage);
+    if (!def?.hydrationLabel) return;
 
-    const config = getHydrationConfig();
-    if (!config) return;
-
-    const hydrationKey = `${currentProject.id}:${config.stage}`;
     const projectId = currentProject.id;
+    const key = `${projectId}:${activeStage}`;
+    if (getChecked(projectId).has(key)) return;
 
-    // Skip if already hydrating or confirmed as populated this session
-    if (activeHydrations.current.has(hydrationKey)) return;
-    const checked = getPersistedChecked(projectId);
-    if (checked.has(hydrationKey)) return;
-
-    // ── Debounce 600ms to let RTK Query settle before deciding stage is empty ──
-    // This prevents false-positive "empty" reads during the brief window between
-    // isStageLoading becoming false and stageContents being populated from cache.
+    // Let cached content arrive before deciding the stage is empty.
     const timer = setTimeout(() => {
-      // Re-read contents after debounce — may have arrived
-      if (!config.isEmpty()) {
-        const latest = getPersistedChecked(projectId);
-        latest.add(hydrationKey);
-        persistChecked(projectId, latest);
+      const { currentProject: project, stageContents: contents } = latest.current;
+      if (!project || project.id !== projectId) return;
+      if ((contents[activeStage] || []).length > 0) {
+        markChecked(projectId, key, true);
         return;
       }
+      if (def.requires.some((stage) => (contents[stage] || []).length === 0)) return;
 
-      // Truly empty → generate
-      if (activeHydrations.current.has(hydrationKey)) return;
-      activeHydrations.current.add(hydrationKey);
-
-      setHydrationState({
-        isHydrating: true,
-        hydratingStage: config.stage,
-        hydratingLabel: config.label,
-      });
-
-      addToast(config.label, 'info');
-
-      config.generate()
-        .then(() => {
-          addToast(`${config.stage} generated successfully`, 'success');
-          const latest = getPersistedChecked(projectId);
-          latest.add(hydrationKey);
-          persistChecked(projectId, latest);
-        })
+      markChecked(projectId, key, true);
+      setHydrationState({ isHydrating: true, hydratingStage: activeStage, hydratingLabel: def.hydrationLabel ?? null });
+      generateStage({
+        projectId,
+        stage: activeStage,
+        context: buildProjectContext(projectId, project.metadata, contents, project.stageAnalyses || {}),
+      })
         .catch((error) => {
-          console.error(`[AutoHydration] Failed for ${config.stage}:`, error);
-          addToast(`Failed to auto-generate ${config.stage}`, 'error');
-          // Do NOT mark as checked on failure — allow retry on next visit
+          console.error(`[AutoHydration] ${activeStage} failed:`, error);
+          addToast(getErrorMessage(error), 'error');
         })
-        .finally(() => {
-          activeHydrations.current.delete(hydrationKey);
-          setHydrationState({ isHydrating: false, hydratingStage: null, hydratingLabel: null });
-        });
+        .finally(() => setHydrationState({ isHydrating: false, hydratingStage: null, hydratingLabel: null }));
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [activeStage, currentProject, getHydrationConfig, addToast, isStageLoading]);
-
-  // Clear in-flight state when project changes
-  useEffect(() => {
-    activeHydrations.current.clear();
-  }, [currentProject?.id]);
+  }, [activeStage, currentProject, addToast, isStageLoading]);
 
   const resetHydration = useCallback((stage: WorkflowStage) => {
-    if (!currentProject) return;
-    const hydrationKey = `${currentProject.id}:${stage}`;
-    activeHydrations.current.delete(hydrationKey);
-    // Clear from sessionStorage so the next visit re-evaluates (used after manual regenerate)
-    const checked = getPersistedChecked(currentProject.id);
-    checked.delete(hydrationKey);
-    persistChecked(currentProject.id, checked);
+    if (currentProject) markChecked(currentProject.id, `${currentProject.id}:${stage}`, false);
   }, [currentProject]);
 
-  return {
-    ...hydrationState,
-    resetHydration
-  };
+  return { ...hydrationState, resetHydration };
 }

@@ -30,12 +30,10 @@ export class BreakdownAgent extends BaseStageAgent {
     const allShots: ContentPrimitive[] = [];
     for (let start = 0; start < scenes.length; start += BreakdownAgent.SCENES_PER_CALL) {
       const batch = scenes.slice(start, start + BreakdownAgent.SCENES_PER_CALL);
-      const shotLists = await this.track(() =>
-        geminiService.generateTechnicalBreakdownBatch(
+      const shotLists = await geminiService.generateTechnicalBreakdownBatch(
           batch.map((scene, i) => ({ title: scene.title || `Scène ${start + i + 1}`, content: scene.content })),
           unifiedCtx,
-        ),
-      );
+        );
       batch.forEach((scene, i) => {
         for (const shot of shotLists[i] ?? []) {
           allShots.push(this.buildShotPrimitive(shot, scene.id, scene.title || `Scène ${start + i + 1}`, allShots.length));

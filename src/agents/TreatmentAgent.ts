@@ -7,7 +7,7 @@ export class TreatmentAgent extends BaseStageAgent {
 
   async generate(context: ProjectContext): Promise<AgentOutput> {
     const unifiedCtx = await this.getUnifiedContext(context);
-    const nodes = await this.track(() => geminiService.generateTreatment(unifiedCtx));
+    const nodes = await geminiService.generateTreatment(unifiedCtx);
     const content = nodes.map((node, i) =>
       this.buildPrimitive(`treatment_${i + 1}`, node.title || `Section ${i + 1}`, node.content, 'treatment_section', i + 1, {
         metadata: sequenceMetadata(node),

@@ -9,3 +9,4 @@ export * from './intentParser';
 export * from './agentDispatcher';
 export * from './outputPersister';
 export * from './contextBuilder';
+export * from './stageGeneration';

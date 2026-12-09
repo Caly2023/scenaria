@@ -7,7 +7,7 @@ export class ProjectBriefAgent extends BaseStageAgent {
 
   async generate(context: ProjectContext): Promise<AgentOutput> {
     const unifiedCtx = await this.getUnifiedContext(context);
-    const brief = await this.track(() => geminiService.generateProjectBrief(unifiedCtx));
+    const brief = await geminiService.generateProjectBrief(unifiedCtx);
     const content: ContentPrimitive[] = [
       this.buildPrimitive('brief_logline', 'Logline', brief.logline, 'logline', 1),
       this.buildPrimitive('brief_synopsis', 'Synopsis', brief.synopsis, 'synopsis', 2),

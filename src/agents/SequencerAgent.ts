@@ -12,9 +12,7 @@ export class SequencerAgent extends BaseStageAgent {
     const unifiedCtx = await this.getUnifiedContext(context);
     const content: ContentPrimitive[] = [];
     for (const node of treatment) {
-      const items = await this.track(() =>
-        geminiService.generateSequences(`[${node.title}]\n${node.content}`, unifiedCtx),
-      );
+      const items = await geminiService.generateSequences(`[${node.title}]\n${node.content}`, unifiedCtx);
       for (const item of items) {
         const index = content.length;
         content.push(

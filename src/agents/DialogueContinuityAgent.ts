@@ -17,13 +17,11 @@ export class DialogueContinuityAgent extends BaseStageAgent {
     for (const node of treatment) {
       const related = sequences.filter((s) => s.metadata?.treatmentNodeId === node.id);
       if (related.length === 0) continue;
-      const items = await this.track(() =>
-        geminiService.generateDialogueScenes(
+      const items = await geminiService.generateDialogueScenes(
           `[${node.title}]\n${node.content}`,
           related.map((s) => `[${s.title}]\n${s.content}`).join('\n\n'),
           unifiedCtx,
-        ),
-      );
+        );
       for (const item of items) {
         const index = content.length;
         content.push(

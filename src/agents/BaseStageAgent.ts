@@ -19,7 +19,6 @@ import type {
 import type { ProjectMetadata, WorkflowStage } from '../types';
 import type { StageInsight } from '../services/ai/server/contracts';
 import { contextAssembler } from '../services/context';
-import { telemetryService } from '../services/telemetryService';
 import { geminiService } from '../services/geminiService';
 
 export abstract class BaseStageAgent implements IStageAgent {
@@ -56,9 +55,7 @@ export abstract class BaseStageAgent implements IStageAgent {
     const current = currentContent.find((p) => p.id === primitiveId);
     if (!current) throw new Error(`Primitive ${primitiveId} not found in ${this.stageId}`);
     const unifiedCtx = await this.getUnifiedContext(context);
-    const refined = await this.track(() =>
-      geminiService.refineStageContent(this.stageId, current.content, instruction, unifiedCtx),
-    );
+    const refined = await geminiService.refineStageContent(this.stageId, current.content, instruction, unifiedCtx);
     const updated = currentContent.map((p) => (p.id === primitiveId ? { ...p, content: refined, agentGenerated: true } : p));
     return { ...(await this.evaluate(updated, context)), content: updated };
   }
@@ -67,9 +64,7 @@ export abstract class BaseStageAgent implements IStageAgent {
     if (content.length === 0) return { analysis: this.emptyAnalysis(), state: 'empty' };
     try {
       const unifiedCtx = await this.getUnifiedContext(context);
-      const insight = await this.track(() =>
-        geminiService.generateStageInsight(this.stageId, this.insightText(content), unifiedCtx),
-      );
+      const insight = await geminiService.generateStageInsight(this.stageId, this.insightText(content), unifiedCtx);
       const analysis = this.analysisFromInsight(insight);
       return { analysis, state: this.computeState(analysis) };
     } catch (error) {
@@ -101,22 +96,9 @@ export abstract class BaseStageAgent implements IStageAgent {
     };
   }
 
-  /** Generates content, then evaluates it. */
+  /** Wraps generated content with its evaluation. */
   protected async withEvaluation(content: ContentPrimitive[], context: ProjectContext): Promise<AgentOutput> {
     return { ...(await this.evaluate(content, context)), content };
-  }
-
-  /** Records the AI call's latency and outcome; never retries. */
-  protected async track<T>(fn: () => Promise<T>): Promise<T> {
-    const start = Date.now();
-    try {
-      const result = await fn();
-      telemetryService.trackAiOperation(this.stageId, Date.now() - start, true);
-      return result;
-    } catch (error) {
-      telemetryService.trackAiOperation(this.stageId, Date.now() - start, false);
-      throw error;
-    }
   }
 
   protected buildPrimitive(

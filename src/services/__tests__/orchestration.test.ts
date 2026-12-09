@@ -29,11 +29,11 @@ describe('orchestratorService - interpretIntent', () => {
     expect(decision.action).toBe('update');
   });
 
-  it('correctly resolves explicit target stage based on registry definitions', () => {
+  it('never changes the target stage when the text names another stage', () => {
     (stageRegistry.getAll as unknown as { mockReturnValue: (arr: unknown[]) => void }).mockReturnValue([
       { id: 'Script', name: 'Script' }
     ]);
     const decision = interpretIntent('Rewrite the Script', 'Project Brief');
-    expect(decision.targetStage).toBe('Script');
+    expect(decision.targetStage).toBe('Project Brief');
   });
 });

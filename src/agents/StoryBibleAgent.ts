@@ -11,7 +11,7 @@ export class StoryBibleAgent extends BaseStageAgent {
 
   async generate(context: ProjectContext): Promise<AgentOutput> {
     const unifiedCtx = await this.getUnifiedContext(context);
-    const bible = await this.track(() => geminiService.generateStoryBible(unifiedCtx));
+    const bible = await geminiService.generateStoryBible(unifiedCtx);
 
     const characters = bible.characters.map((c, i) =>
       this.buildPrimitive(

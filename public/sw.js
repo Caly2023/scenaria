@@ -1,8 +1,10 @@
-const CACHE_NAME = 'scenaria-v1';
+const CACHE_NAME = 'scenaria-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.webmanifest',
   '/logo.png',
+  '/icon-192.png',
+  '/icon-512.png',
   '/favicon.svg',
 ];
 

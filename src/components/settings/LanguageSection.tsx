@@ -1,49 +1,31 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { triggerHaptic } from '@/lib/haptics';
+import { Check } from 'lucide-react';
+import { ListGroup, ListRow } from '../ui/ListGroup';
 
 interface LanguageSectionProps {
   currentLanguage: string;
-  isMobile: boolean;
   onLanguageChange: (lang: string) => void;
   onBack: () => void;
 }
 
-export function LanguageSection({
-  currentLanguage,
-  isMobile,
-  onLanguageChange,
-  onBack,
-}: LanguageSectionProps) {
+// A choice is saved as soon as it is selected.
+export function LanguageSection({ currentLanguage, onLanguageChange, onBack }: LanguageSectionProps) {
   return (
-    <section className={cn("bg-[#161616] p-4 rounded-2xl border border-white/10 space-y-3", isMobile && "rounded-3xl p-5 space-y-4")}>
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { value: 'fr', label: 'Francais' },
-          { value: 'en', label: 'English' },
-        ].map((option) => {
-          const isActive = currentLanguage.startsWith(option.value);
-          return (
-            <button
-              key={option.value}
-              onClick={() => {
-                triggerHaptic('light');
-                onLanguageChange(option.value);
-                onBack();
-              }}
-              className={cn(
-                'rounded-xl border px-4 py-3 text-sm font-semibold transition-all',
-                isMobile && 'rounded-2xl py-3.5 text-base',
-                isActive
-                  ? 'bg-white text-black border-white'
-                  : 'bg-[#111111] text-white/80 border-white/10 hover:border-white/20 hover:bg-white/5',
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <ListGroup>
+      {[
+        { value: 'fr', label: 'Français' },
+        { value: 'en', label: 'English' },
+      ].map((option) => (
+        <ListRow
+          key={option.value}
+          title={option.label}
+          chevron={false}
+          trailing={currentLanguage.startsWith(option.value) && <Check className="h-5 w-5 text-[#D4AF37]" strokeWidth={2.5} />}
+          onClick={() => {
+            onLanguageChange(option.value);
+            onBack();
+          }}
+        />
+      ))}
+    </ListGroup>
   );
 }

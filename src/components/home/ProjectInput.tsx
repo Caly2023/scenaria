@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, ArrowUp, ChevronDown, Wand2 } from 'lucide-react';
+import { Plus, ArrowUp, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
@@ -53,12 +53,12 @@ export function ProjectInput({
           "rounded-[28px] md:rounded-[32px]",
           "md:shadow-lg",
           isFocused && "md:shadow-[0_4px_20px_rgba(0,0,0,0.5)]",
-          "max-md:fixed max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:rounded-b-none max-md:rounded-t-[32px] max-md:z-[100] max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          "max-md:fixed max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:rounded-b-none max-md:rounded-t-[28px] max-md:z-[100] max-md:border-t max-md:border-white/[0.06] max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
         )}
       >
         <div className="flex flex-col">
           {/* Row 1: Input Area */}
-          <div className="px-5 pt-1.5 pb-0 md:pt-4 md:pb-1">
+          <div className="px-5 pt-4 pb-1 md:pt-4 md:pb-1">
             <textarea
               ref={textareaRef}
               value={storyIdea}
@@ -71,15 +71,17 @@ export function ProjectInput({
               onBlur={() => setIsFocused(false)}
               onKeyDown={handleKeyDown}
               placeholder={t('common.homePlaceholder')}
+              rows={2}
+              aria-label={t('common.homePlaceholder')}
               className={cn(
-                "w-full bg-transparent border-none font-normal leading-tight placeholder:text-gray-500 px-0 resize-none no-scrollbar text-white outline-none transition-all",
-                "text-[16px] md:text-[17px] min-h-[24px] md:min-h-[32px]"
+                "w-full bg-transparent border-none font-normal leading-snug placeholder:text-white/35 px-0 resize-none no-scrollbar text-white outline-none transition-all",
+                "text-[17px] min-h-[48px] md:min-h-[32px] max-h-[40dvh]"
               )}
             />
           </div>
 
           {/* Row 2: Action Bar */}
-          <div className="px-4 pb-1.5 md:pb-3 pt-0 flex items-center justify-between">
+          <div className="px-3 pb-1 md:pb-3 pt-0 flex items-center justify-between">
             {/* Left Actions */}
             <div className="flex items-center gap-1">
               <input 
@@ -94,25 +96,17 @@ export function ProjectInput({
                   triggerHaptic('light');
                   fileInputRef.current?.click();
                 }}
-                className="w-10 h-10 rounded-full hover:bg-white/5 text-gray-400 hover:text-white transition-all flex items-center justify-center border-none"
+                className="w-11 h-11 rounded-full active:bg-white/10 md:hover:bg-white/5 text-white/60 hover:text-white transition-colors flex items-center justify-center border-none"
                 title={t('common.importText')}
+                aria-label={t('common.importText')}
               >
                 <Plus className="w-[22px] h-[22px]" />
               </button>
               
-              <button className="flex items-center gap-1.5 px-3 py-2 rounded-full hover:bg-white/5 text-gray-400 hover:text-white transition-all border-none bg-transparent">
-                <Wand2 className="w-[18px] h-[18px]" />
-                <span className="text-[14px] font-medium">Outils</span>
-              </button>
             </div>
 
             {/* Right Actions */}
             <div className="flex items-center gap-1">
-              <button className="hidden md:flex items-center gap-1 px-3 py-2 rounded-full hover:bg-white/5 text-gray-400 hover:text-white transition-all border-none bg-transparent">
-                <span className="text-[14px] font-medium">Raisonnement</span>
-                <ChevronDown className="w-4 h-4 opacity-50" />
-              </button>
-
               <div className="flex items-center gap-1">
                 <DictationButton 
                   onResult={(text) => setStoryIdea(prev => prev + (prev ? ' ' : '') + text)}
@@ -127,11 +121,12 @@ export function ProjectInput({
                     }
                   }}
                   disabled={!storyIdea.trim() || isCreating}
+                  aria-label={t('common.send')}
                   className={cn(
-                    "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 border-none ml-1",
+                    "w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 border-none ml-1",
                     storyIdea.trim() 
-                      ? "bg-white text-black hover:bg-gray-200" 
-                      : "bg-white/5 text-gray-600 cursor-not-allowed"
+                      ? "bg-white text-black active:bg-white/80" 
+                      : "bg-white/10 text-white/30 cursor-not-allowed"
                   )}
                 >
                   {isCreating ? (
@@ -164,7 +159,7 @@ export function ProjectInput({
               }}
               className="w-8 h-8 rounded-full hover:bg-white/5 flex items-center justify-center transition-colors"
             >
-              <Plus className="w-4 h-4 rotate-45" />
+              <X className="w-4 h-4" />
             </button>
           </motion.div>
         )}

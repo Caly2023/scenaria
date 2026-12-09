@@ -1,6 +1,7 @@
 import { Primitive } from '../primitive/Primitive';
 import { Check, ChevronRight, ShieldCheck, AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { motion, AnimatePresence } from 'motion/react';
@@ -30,16 +31,17 @@ function isStageAnalysis(insight: StageInsight | StageAnalysis): insight is Stag
   return "evaluation" in insight || "issues" in insight || "recommendations" in insight;
 }
 
-function getInsightContent(insight: StageInsight | StageAnalysis): string {
+function getInsightContent(insight: StageInsight | StageAnalysis, t: TFunction): string {
   const evaluation = ('evaluation' in insight) ? insight.evaluation : (insight as { content?: string }).content;
   
   if (!isStageAnalysis(insight)) return evaluation || "";
 
-  const issues = (insight.issues ?? []).map((issue: string) => `- ${issue}`).join("\n") || "*None*";
+  const none = `*${t('common.none')}*`;
+  const issues = (insight.issues ?? []).map((issue: string) => `- ${issue}`).join("\n") || none;
   const recommendations =
-    (insight.recommendations ?? []).map((rec: string) => `- ${rec}`).join("\n") || "*None*";
+    (insight.recommendations ?? []).map((rec: string) => `- ${rec}`).join("\n") || none;
 
-  return `${evaluation || ""}\n\n**Issues to Address:**\n${issues}\n\n**Recommendations:**\n${recommendations}`;
+  return `${evaluation || ""}\n\n**${t('common.issuesToAddress')}**\n${issues}\n\n**${t('common.recommendations')}**\n${recommendations}`;
 }
 
 export function StepLayout({
@@ -129,7 +131,7 @@ export function StepLayout({
           <div className="relative">
             <Primitive
               title={t('common.aiInsight', { defaultValue: 'AI Insight' })}
-              content={getInsightContent(insight)}
+              content={getInsightContent(insight, t)}
               type="ai_insight"
               mode="stacked"
               isGenerating={isGenerating}

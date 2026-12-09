@@ -1,9 +1,12 @@
-import React from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'motion/react';
-import { Settings } from 'lucide-react';
+import { motion, AnimatePresence, type PanInfo } from 'motion/react';
+import { Settings, SquarePen } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { triggerHaptic } from '@/lib/haptics';
 import { Project } from '@/types';
+import { Wordmark } from '../ui/Wordmark';
+import { Avatar } from '../ui/Avatar';
 
 interface ProjectHistorySidebarProps {
   isOpen: boolean;
@@ -13,6 +16,7 @@ interface ProjectHistorySidebarProps {
   onProjectSelect: (id: string) => void;
   onNewStory: () => void;
   onSettingsClick: () => void;
+  user: { displayName: string | null; photoURL: string | null };
 }
 
 export function ProjectHistorySidebar({
@@ -23,96 +27,117 @@ export function ProjectHistorySidebar({
   onProjectSelect,
   onNewStory,
   onSettingsClick,
+  user,
 }: ProjectHistorySidebarProps) {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Swipe the drawer back to the left to close it.
+  const handleDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.x < -80 || info.velocity.x < -500) onClose();
+  };
+
+  const pick = (action: () => void) => {
+    triggerHaptic('light');
+    onClose();
+    action();
+  };
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
           <motion.div
+            key="history-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[5000]"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-[5000]"
           />
           <motion.aside
+            key="history-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('common.recentStories')}
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-            className="fixed left-0 top-0 bottom-0 z-[5010] w-screen max-w-none md:w-[340px] md:max-w-[360px] bg-[#0f0f0f] border-r border-white/10 shadow-2xl flex flex-col"
-            style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 10px)' }}
+            transition={{ type: 'spring', damping: 34, stiffness: 340 }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={{ left: 0.6, right: 0 }}
+            onDragEnd={handleDragEnd}
+            className="fixed left-0 top-0 bottom-0 z-[5010] flex w-[86vw] max-w-[340px] flex-col border-r border-white/10 bg-[#111111] shadow-2xl"
+            style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
           >
-            <div className="px-5 pt-4 pb-6 border-b border-white/5 bg-gradient-to-b from-white/[0.02] to-transparent">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-black uppercase tracking-[0.2em] text-white/90">
-                  Scenar<span className="text-[#D4AF37]">ia</span>
-                </h2>
-                <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-                  <div className="w-1 h-1 rounded-full bg-[#D4AF37] animate-pulse" />
-                </div>
-              </div>
+            <div className="flex h-14 flex-shrink-0 items-center px-5">
+              <Wordmark className="text-[15px]" />
+            </div>
 
+            <div className="flex-shrink-0 px-3 pb-2">
               <button
-                onClick={() => {
-                  onClose();
-                  onNewStory();
-                  // Clear any aborted discovery sessions
-                  Object.keys(localStorage).forEach(key => {
-                    if (key.startsWith('discovery_')) {
-                      localStorage.removeItem(key);
-                    }
-                  });
-                }}
-                className="w-full h-12 rounded-2xl bg-background text-white border border-white/10 font-bold text-sm hover:bg-white/5 hover:scale-[1.02] active:scale-95 transition-all shadow-lg flex items-center justify-center gap-2 group"
+                onClick={() => pick(onNewStory)}
+                className="flex h-12 w-full items-center gap-3 rounded-2xl border-none bg-white/[0.06] px-4 text-[16px] font-medium text-white transition-colors active:bg-white/[0.12] md:hover:bg-white/10"
               >
-                <div className="w-5 h-5 rounded-lg bg-white/10 flex items-center justify-center group-hover:rotate-90 transition-transform">
-                  <span className="text-white text-lg leading-none">+</span>
-                </div>
+                <SquarePen className="h-5 w-5 text-white/80" strokeWidth={1.75} />
                 {t('common.newStory')}
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              {projects.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    onClose();
-                    if (item.id !== currentProjectId) onProjectSelect(item.id);
-                  }}
-                  className={cn(
-                    'w-full text-left rounded-xl px-3 py-3 border transition-colors border-solid',
-                    item.id === currentProjectId
-                      ? 'bg-white/10 border-white/20'
-                      : 'bg-white/[0.03] border-transparent hover:bg-white/5'
-                  )}
-                >
-                  <p className="text-base font-semibold text-white truncate">
-                    {item.metadata?.title || 'Projet sans titre'}
-                  </p>
-                  <p className="text-sm text-white/50 line-clamp-2 mt-1">
-                    {item.metadata?.logline || 'Aucune logline'}
-                  </p>
-                </button>
-              ))}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+              {projects.length > 0 ? (
+                <>
+                  <p className="px-3 pb-1.5 pt-4 text-[13px] font-medium text-white/40">{t('common.recentStories')}</p>
+                  <ul className="space-y-0.5">
+                    {projects.map((item) => {
+                      const isActive = item.id === currentProjectId;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            onClick={() => pick(() => !isActive && onProjectSelect(item.id))}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={cn(
+                              'w-full rounded-xl border-none px-3 py-2.5 text-left transition-colors',
+                              isActive ? 'bg-white/[0.09]' : 'bg-transparent active:bg-white/[0.06] md:hover:bg-white/[0.04]',
+                            )}
+                          >
+                            <p className="truncate text-[15px] font-medium leading-snug text-white">
+                              {item.metadata?.title || t('common.untitledProject')}
+                            </p>
+                            {item.metadata?.logline && (
+                              <p className="mt-0.5 truncate text-[13px] leading-snug text-white/45">{item.metadata.logline}</p>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : (
+                <p className="px-3 pt-6 text-[15px] text-white/40">{t('common.noStoriesYet')}</p>
+              )}
             </div>
 
             <div
-              className="p-3 border-t border-white/10 bg-[#151515]"
-              style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
+              className="flex-shrink-0 border-t border-white/[0.06] px-3 pt-2"
+              style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)' }}
             >
               <button
-                onClick={() => {
-                  onClose();
-                  onSettingsClick();
-                }}
-                className="w-full h-11 rounded-xl bg-white/5 text-white flex items-center gap-2 justify-center hover:bg-white/10 transition-colors border-none"
+                onClick={() => pick(onSettingsClick)}
+                className="flex w-full items-center gap-3 rounded-2xl border-none bg-transparent px-2 py-2 text-left transition-colors active:bg-white/[0.06] md:hover:bg-white/[0.04]"
               >
-                <Settings className="w-4 h-4" />
-                Parametres
+                <Avatar name={user.displayName} photoURL={user.photoURL} size={36} />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-white">
+                  {user.displayName || t('common.settings')}
+                </span>
+                <Settings className="h-5 w-5 text-white/50" strokeWidth={1.75} aria-label={t('common.settings')} />
               </button>
             </div>
           </motion.aside>

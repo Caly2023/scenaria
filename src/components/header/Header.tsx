@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  ChevronRight, 
+  ChevronDown, 
   RefreshCw,
   Sparkles,
   Check,
@@ -14,6 +14,8 @@ import { triggerHaptic } from '@/lib/haptics';
 
 // Sub-components
 import { ConfirmationModal } from '../ui/ConfirmationModal';
+import { Wordmark } from '../ui/Wordmark';
+import { Avatar } from '../ui/Avatar';
 
 interface HeaderProps {
   isCompact?: boolean;
@@ -42,8 +44,8 @@ export function Header({
   const project = useProject();
   const { currentProject, syncStatus } = project;
 
-  const projectName = currentProject?.metadata?.title || "Untitled";
   const { t } = useTranslation();
+  const projectName = currentProject?.metadata?.title || t('common.untitledProject');
   
   const [isValidating, setIsValidating] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -82,52 +84,60 @@ export function Header({
     <>
       <header 
         className={cn(
-          "bg-background/80 backdrop-blur-md border-b border-white/5 z-50 transition-all duration-500 flex-shrink-0 w-full overflow-hidden"
+          "bg-background/80 backdrop-blur-md border-b z-50 transition-colors duration-300 flex-shrink-0 w-full overflow-hidden",
+          currentProject ? "border-white/5" : "border-transparent"
         )}
         style={{ paddingTop: 'var(--header-top-padding)' }}
       >
         <div className={cn(
-          "flex items-center justify-between px-4 md:px-6 w-full relative",
-          isCompact ? "h-14 md:h-14" : "h-14 md:h-16"
+          "flex items-center justify-between gap-2 pl-2 pr-3 md:px-6 w-full relative",
+          isCompact ? "h-[52px] md:h-14" : "h-[52px] md:h-16"
         )}>
-          {/* Left — Logo + Project name */}
-          <div className="flex items-center gap-3 md:gap-4 min-w-0">
-            {/* Burger Menu for Mobile */}
+          {/* Left — menu + brand or project name */}
+          <div className="flex items-center gap-1 md:gap-4 min-w-0 flex-1">
+            {/* Menu (mobile) */}
             <button 
-              onClick={() => setIsHistoryOpen(true)}
-              className="md:hidden w-10 h-10 -ml-2 rounded-full hover:bg-white/5 transition-all flex items-center justify-center border-none flex-shrink-0"
+              onClick={() => { triggerHaptic('light'); setIsHistoryOpen(true); }}
+              aria-label={t('common.openMenu')}
+              className="md:hidden w-11 h-11 rounded-full active:bg-white/10 transition-colors flex items-center justify-center border-none flex-shrink-0"
             >
-              <div className="flex flex-col items-start gap-1">
-                <span className="h-[2px] w-5 rounded-full bg-white/80" />
-                <span className="h-[2px] w-3 rounded-full bg-white/80" />
+              <div className="flex flex-col items-start gap-[5px]">
+                <span className="h-[2px] w-5 rounded-full bg-white/85" />
+                <span className="h-[2px] w-3 rounded-full bg-white/85" />
               </div>
             </button>
 
             {!currentProject ? (
               <button 
                 onClick={() => setIsHistoryOpen(true)}
-                className="flex items-center gap-3 hover:opacity-80 transition-opacity border-none bg-transparent p-0"
+                className="flex items-center border-none bg-transparent p-0 active:opacity-70 transition-opacity"
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-xl font-medium tracking-tight text-white/90">S C E N A R I A</span>
-                </div>
+                <Wordmark className="text-[15px] md:text-[17px]" />
               </button>
             ) : (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-4 min-w-0">
-                  <button onClick={onTitleClick} className="flex items-center gap-2 hover:opacity-80 transition-opacity border-none bg-transparent p-0 text-left group/title">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-sm font-bold tracking-tight text-white truncate max-w-[120px] md:max-w-[200px]">{projectName}</span>
-                      <ChevronRight className={cn("w-3.5 h-3.5 text-white/30 flex-shrink-0 transition-transform duration-300", isTitleOpen && "rotate-90 text-white")} />
-                    </div>
-                  </button>
-                </div>
-              </div>
+              <button
+                onClick={() => { triggerHaptic('light'); onTitleClick(); }}
+                className="flex items-center gap-1 min-w-0 border-none bg-transparent p-0 text-left active:opacity-70 transition-opacity"
+              >
+                <span className="text-[16px] md:text-sm font-semibold tracking-tight text-white truncate md:max-w-[240px]">{projectName}</span>
+                <ChevronDown className={cn("w-4 h-4 text-white/40 flex-shrink-0 transition-transform duration-300", isTitleOpen && "rotate-180 text-white")} />
+              </button>
             )}
           </div>
 
           {/* Right */}
-          <div className="flex items-center gap-3 md:gap-4 flex-shrink-0">
+          <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
+            {/* Profile shortcut (mobile, home) */}
+            {!currentProject && (
+              <button
+                onClick={() => { triggerHaptic('light'); onSettingsClick(); }}
+                aria-label={t('common.settings')}
+                className="md:hidden w-11 h-11 flex items-center justify-center rounded-full border-none bg-transparent active:opacity-70"
+              >
+                <Avatar name={user?.displayName} photoURL={user?.photoURL} size={32} />
+              </button>
+            )}
+
             {!currentProject && (
               <button className="hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#004a77]/30 text-[#c2e7ff] text-[14px] font-medium hover:bg-[#004a77]/50 transition-all border-none">
                 <Sparkles className="w-4 h-4" />
@@ -139,38 +149,37 @@ export function Header({
               <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
                 <RefreshCw className={cn("w-3.5 h-3.5", syncStatus === 'syncing' ? "animate-spin text-white" : "text-white/20")} />
                 <span className="text-[10px] uppercase tracking-widest font-bold text-white/20">
-                  {syncStatus === 'synced' ? 'Synchronisé' : 'Sync...'}
+                  {syncStatus === 'synced' ? t('common.synced') : t('common.syncing')}
                 </span>
               </div>
             )}
 
             {/* Mobile Actions */}
             {currentProject && (
-              <div className="flex md:hidden items-center gap-2">
+              <div className="flex md:hidden items-center gap-1">
                 <button
                   onClick={handleVerifier}
                   disabled={isValidating || isGenerating}
+                  aria-label={t('common.check')}
                   className={cn(
-                    "w-9 h-9 rounded-full flex items-center justify-center border transition-all active:scale-95 disabled:opacity-50",
-                    isReady 
-                      ? "bg-green-500/10 text-green-400 border-green-500/20" 
-                      : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                    "w-11 h-11 rounded-full flex items-center justify-center border-none bg-transparent active:bg-white/10 transition-colors disabled:opacity-40",
+                    isReady ? "text-green-400" : "text-amber-400"
                   )}
                 >
                   {isValidating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-[22px] h-[22px] animate-spin" />
                   ) : isReady ? (
-                    <Check className="w-4 h-4" />
+                    <Check className="w-[22px] h-[22px]" strokeWidth={2.25} />
                   ) : (
-                    <ShieldCheck className="w-4 h-4" />
+                    <ShieldCheck className="w-[22px] h-[22px]" strokeWidth={1.75} />
                   )}
                 </button>
                 <button
                   onClick={handleNext}
                   disabled={isGenerating}
-                  className="px-4 py-1.5 rounded-full bg-white text-black text-sm font-bold active:scale-95 disabled:opacity-50"
+                  className="h-9 px-4 rounded-full bg-white text-black text-[15px] font-semibold active:opacity-80 transition-opacity disabled:opacity-40 border-none"
                 >
-                  {t('common.next', { defaultValue: 'Next' })}
+                  {t('common.next')}
                 </button>
               </div>
             )}
@@ -190,15 +199,7 @@ export function Header({
               onClick={onSettingsClick}
               className="hidden md:flex w-8 h-8 rounded-full border-none items-center justify-center hover:opacity-90 transition-all overflow-hidden"
             >
-              {user?.photoURL ? (
-                <img src={user.photoURL} alt={user.displayName || 'Profile'} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-purple-500 to-blue-500">
-                  <span className="text-xs font-bold text-white">
-                    {user?.displayName?.[0] || 'U'}
-                  </span>
-                </div>
-              )}
+              <Avatar name={user?.displayName} photoURL={user?.photoURL} size={32} />
             </button>
           </div>
         </div>

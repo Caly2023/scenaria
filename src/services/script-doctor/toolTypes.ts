@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import React from "react";
 import { WorkflowStage } from "../../types";
 import { ScriptDoctorMessage, ToolResult } from "../../types/scriptDoctor";
@@ -17,7 +18,7 @@ export interface ScriptDoctorToolContext {
   setAiStatus: (status: string | null) => void;
   setDoctorMessages: React.Dispatch<React.SetStateAction<ScriptDoctorMessage[]>>;
   botMsgId?: string | null;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
   handleStageChange?: (stage: WorkflowStage) => void;
   triggerStageGeneration?: (stage: WorkflowStage) => Promise<void>;
 }

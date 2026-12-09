@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'genkit';
 import { MessageData } from 'genkit';
 import { ai, ALLOWED_TEXT_MODELS, gemini31Pro, gemini31FlashLite, gemini3Flash, gemini25Flash, gemini25FlashLite, geminiImageGen, geminiImageGen2, geminiImageGenPro } from '../../lib/genkit';
 import { ALLOWED_MEDIA_URL_PATTERN, assertAllowedMediaUrls, mediaUrlsIn } from '../../lib/server/requestGuards';

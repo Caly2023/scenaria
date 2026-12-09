@@ -30,7 +30,7 @@ class AgentRegistry {
   async get(stageId: string): Promise<IStageAgent | null> {
     if (!stageId) return null;
 
-    let normalizedId: string = stageId;
+    let normalizedId: string;
     try {
       // Use StageRegistry's fuzzy normalization logic
       normalizedId = stageRegistry.get(stageId).id;

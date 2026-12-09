@@ -53,7 +53,7 @@ export const cloudinaryService = {
 
       return await response.json() as CloudinaryUploadResponse;
     } catch (e) {
-      throw new Error(`Cloudinary upload failed: ${e instanceof Error ? e.message : String(e)}`);
+      throw new Error(`Cloudinary upload failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
   },
 

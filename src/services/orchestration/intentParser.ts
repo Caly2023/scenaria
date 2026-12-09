@@ -43,7 +43,7 @@ export function interpretIntent(
   }
 
   // Context requirements based on the target stage
-  let requiresContext: string[] = [];
+  let requiresContext: string[];
   try {
     const stageDef = stageRegistry.get(targetStage);
     requiresContext = stageDef.requires as string[];

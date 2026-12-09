@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Lock, Wand2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -19,7 +20,7 @@ const StageItem = memo(({ stage, isActive, isLocked, onClick, t, onHover }: {
   isActive: boolean;
   isLocked: boolean;
   onClick: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
   onHover: (data: { label: string; top: number; left: number; visible: boolean } | null) => void;
 }) => {
   const Icon = stage.icon;

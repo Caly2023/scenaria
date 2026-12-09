@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'genkit';
 
 // ── Shot / Plan (Technical Breakdown) ────────────────────────────────────────
 

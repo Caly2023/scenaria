@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --dir tests/firestore-rules\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --dir tests/firestore-rules\"",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "dev:emulators": "NEXT_PUBLIC_FIREBASE_EMULATORS=true next dev --turbopack"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.32.0",

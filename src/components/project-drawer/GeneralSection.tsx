@@ -22,7 +22,7 @@ export function GeneralSection({
   const { t } = useTranslation();
 
   return (
-    <section className={cn('space-y-4 bg-[#161616] p-4 rounded-2xl border border-white/10', isMobile && 'space-y-5 rounded-3xl p-5')}>
+    <section className={cn('space-y-4 pt-1', isMobile && 'space-y-5')}>
       <div className="space-y-2">
         <div className="flex items-center justify-between ml-1">
           <label className={cn('text-[10px] uppercase tracking-widest text-white/30 font-bold', isMobile && 'text-[11px]')}>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { ProjectFormat, ExtractedData } from '../../types';
 import { getErrorMessage } from '../../lib/errorClassifier';
 import { ProjectInput } from './ProjectInput';
@@ -15,6 +16,7 @@ interface HomePageProps {
 
 
 export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const currentIdea = useSelector((state: RootState) => state.discovery.currentIdea);
   const [storyIdea, setStoryIdea] = useState('');
@@ -72,36 +74,41 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
   const firstName = userDisplayName?.split(' ')[0] || '';
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden px-4 md:px-0 max-md:pb-[140px]">
+    <div className="w-full h-full flex flex-col items-center justify-center relative px-4 md:px-0 max-md:pb-[120px]">
+      {/* Soft gold light behind the greeting (a gradient, no blur filter). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_38%,rgba(212,175,55,0.07),transparent_70%)]"
+      />
       <AnimatePresence mode="wait">
         {!showDiscovery ? (
           <motion.div 
             key="home-input"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.5 }}
+            exit={{ opacity: 0, scale: 1.02 }}
+            transition={{ duration: 0.35 }}
             className="w-full max-w-3xl z-10 flex flex-col items-center space-y-4 md:space-y-6 h-full md:h-auto py-2"
           >
-            {/* Background stays subtle */}
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[#D4AF37]/5 blur-[120px] rounded-full animate-pulse" />
-            </div>
-
             <motion.div 
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+              transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
               className="w-full text-center px-4 flex flex-col items-center justify-center max-md:flex-1"
             >
-              <h1 className="text-[32px] md:text-[36px] font-medium tracking-tight text-white leading-[1.2]">
-                {firstName ? `Bonjour ${firstName}` : 'Bonjour'}
+              <h1 className="text-[30px] md:text-[36px] font-medium tracking-tight leading-[1.15]">
+                {firstName ? (
+                  <>
+                    <span className="text-white/55">{t('common.greeting')} </span>
+                    <span className="text-[#D4AF37]">{firstName}</span>
+                  </>
+                ) : (
+                  <span className="text-white/55">{t('common.greeting')}</span>
+                )}
+                <span className="block text-white">{t('common.whereToStart')}</span>
               </h1>
-              <h2 className="text-[32px] md:text-[36px] font-medium tracking-tight text-white leading-[1.2]">
-                Par où commencer ?
-              </h2>
-              <p className="text-[15px] md:text-[16px] text-white/50 mt-4 max-w-[280px] md:max-w-md leading-relaxed font-normal">
-                L'atelier intelligent qui transforme vos idées brutes en projets structurés et prêts à être réalisés.
+              <p className="text-[15px] md:text-[16px] text-white/45 mt-4 max-w-[300px] md:max-w-md leading-relaxed">
+                {t('common.homeSubtitle')}
               </p>
             </motion.div>
 

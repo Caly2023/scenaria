@@ -250,6 +250,7 @@ const MainLayoutComponent = ({
         onProjectSelect={onProjectSelect}
         onNewStory={onNewStory}
         onSettingsClick={handleOpenSettings}
+        user={user}
       />
     </div>
   );

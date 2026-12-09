@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useDispatch } from 'react-redux';
 import type { User } from 'firebase/auth';
 import { Project, WorkflowStage } from '../types';
 import { useGetProjectsQuery, useGetProjectByIdQuery } from '../services/firebaseService';
@@ -6,6 +7,7 @@ import { buildStageContentsMap } from '../lib/stageContent';
 import type { ContentPrimitive } from '../types/stageContract';
 import { stageRegistry } from '../config/stageRegistry';
 import { useStageGatedSubcollections } from './useStageGatedSubcollections';
+import { resetDiscovery } from '../store/discoverySlice';
 
 interface ProjectDataState {
   projects: Project[];
@@ -26,6 +28,7 @@ export function useProjectData(user: User | null): ProjectDataState {
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [activeStage, setActiveStage] = useState<WorkflowStage>('Project Brief');
   const [optimisticProject, setOptimisticProject] = useState<Project | null>(null);
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -92,17 +95,17 @@ export function useProjectData(user: User | null): ProjectDataState {
     });
   }, [currentProjectId, stageContents]);
 
-  const handleProjectExit = () => {
+  // "Nouvelle histoire": always land on the home input, never on a discovery
+  // chat left over from an earlier idea (it is persisted in Redux).
+  const handleProjectExit = useCallback(() => {
     setCurrentProjectId(null);
-    window.location.hash = '';
-    
-    // Clear any aborted discovery sessions to prevent them from showing up for new projects
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith('discovery_')) {
-        localStorage.removeItem(key);
-      }
-    });
-  };
+    setOptimisticProject(null);
+    dispatch(resetDiscovery());
+    if (window.location.hash) {
+      // Drop the hash without leaving a bare "#" in the URL; Back returns to the project.
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [dispatch]);
 
   const handleProjectSelect = (id: string, projectObj?: Project) => {
     setCurrentProjectId(id);

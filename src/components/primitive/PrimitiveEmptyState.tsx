@@ -4,13 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 interface PrimitiveEmptyStateProps {
   isGenerating: boolean;
-  onRegenerate?: () => void;
-  onAiRefine?: () => void;
+  /** Generates this section only (never the whole stage). */
+  onAiRefine: () => void;
 }
 
 export const PrimitiveEmptyState = ({
   isGenerating,
-  onRegenerate,
   onAiRefine
 }: PrimitiveEmptyStateProps) => {
   const { t } = useTranslation();
@@ -29,7 +28,7 @@ export const PrimitiveEmptyState = ({
         {t('common.emptyPrimitiveDesc', { defaultValue: 'Launch a generation to let the AI create content for this section based on your project context.' })}
       </p>
       <button
-        onClick={() => (onRegenerate || onAiRefine)?.()}
+        onClick={() => onAiRefine()}
         disabled={isGenerating}
         className="group relative px-8 py-4 bg-white text-black rounded-2xl font-bold transition-all hover:scale-105 active:scale-95 disabled:opacity-50 overflow-hidden"
       >

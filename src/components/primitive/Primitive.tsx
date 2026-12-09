@@ -26,6 +26,8 @@ export type PrimitiveType =
 
 interface PrimitiveProps {
   title: string;
+  /** Small label above the title (e.g. "Séquence 3"); never part of the saved title. */
+  eyebrow?: string;
   content: string;
   type?: PrimitiveType;
   onContentChange?: (content: string) => void;
@@ -36,7 +38,6 @@ interface PrimitiveProps {
   onFocus?: () => void;
   onSpeaker?: () => void;
   onDelete?: () => void;
-  onRegenerate?: () => void;
   images?: string[];
   onImageClick?: (url: string) => void;
   isGenerating?: boolean;
@@ -51,6 +52,7 @@ interface PrimitiveProps {
 
 export const Primitive = memo(function Primitive({ 
   title, 
+  eyebrow,
   content, 
   type = 'text',
   onContentChange, 
@@ -60,7 +62,6 @@ export const Primitive = memo(function Primitive({
   onFocus,
   onSpeaker,
   onDelete,
-  onRegenerate,
   onTitleChange,
   images = [],
   onImageClick,
@@ -157,6 +158,7 @@ export const Primitive = memo(function Primitive({
       
       <PrimitiveHeader 
         title={title}
+        eyebrow={eyebrow}
         type={type}
         isEmpty={isEmpty}
         isGenerating={isGenerating}
@@ -214,7 +216,7 @@ export const Primitive = memo(function Primitive({
                       className="h-32 aspect-square rounded-2xl border-2 border-dashed border-white/5 flex flex-col items-center justify-center gap-2 hover:bg-white/5 transition-all shrink-0 text-white/20 hover:text-white/40"
                     >
                       <Plus className="w-6 h-6" />
-                      <span className="text-[12px] font-medium">{t('common.add')}</span>
+                      <span className="text-caption font-medium">{t('common.add')}</span>
                     </button>
                   )}
                 </div>
@@ -242,10 +244,9 @@ export const Primitive = memo(function Primitive({
                   )}
                 </div>
 
-                {isEmpty && (onRegenerate || onAiRefine) && (
+                {isEmpty && onAiRefine && (
                   <PrimitiveEmptyState 
                     isGenerating={isGenerating}
-                    onRegenerate={onRegenerate}
                     onAiRefine={onAiRefine}
                   />
                 )}

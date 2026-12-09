@@ -67,7 +67,7 @@ export function ScriptDoctorMessageItem({
       )}>
         {msg.role === 'assistant' && !isTypingThis && (msg.reasoning || msg.thinking) && (
           <details className="mb-5 group/thinking bg-white/5 rounded-xl border border-white/10 overflow-hidden">
-            <summary className="flex items-center gap-2 p-3 text-[13px] font-medium text-white/55 cursor-pointer hover:bg-white/5 transition-all list-none select-none">
+            <summary className="flex items-center gap-2 p-3 text-caption font-medium text-white/55 cursor-pointer hover:bg-white/5 transition-all list-none select-none">
               <div className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center">
                 <BrainCircuit className="w-3.5 h-3.5" />
               </div>
@@ -107,7 +107,7 @@ export function ScriptDoctorMessageItem({
                 </div>
                 
                 <div className="pt-3 flex items-center gap-4">
-                  <div className="flex items-center gap-1.5 text-[13px] text-red-400/80 font-semibold">
+                  <div className="flex items-center gap-1.5 text-caption text-red-400/80 font-semibold">
                     <Construction className="w-3 h-3" />
                     <span>Resolution required</span>
                   </div>
@@ -116,7 +116,7 @@ export function ScriptDoctorMessageItem({
                       href="https://aistudio.google.com/app/apikey" 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="px-2 py-1 rounded bg-red-500/20 text-red-300 text-[13px] font-semibold hover:bg-red-500/40 transition-colors flex items-center gap-1"
+                      className="px-2 py-1 rounded bg-red-500/20 text-red-300 text-caption font-semibold hover:bg-red-500/40 transition-colors flex items-center gap-1"
                     >
                       Check Billing status
                     </a>
@@ -175,7 +175,7 @@ export function ScriptDoctorMessageItem({
                     }}
                     disabled={isApplyingThis}
                     className={cn(
-                      "h-9 px-5 rounded-full text-[14px] font-semibold transition-all border flex items-center gap-2",
+                      "h-9 px-5 rounded-full text-subhead font-semibold transition-all border flex items-center gap-2",
                       isApply 
                         ? "bg-white text-black border-white hover:bg-[#e5e5e5] shadow-lg shadow-white/5" 
                         : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:border-white/30"
@@ -195,7 +195,7 @@ export function ScriptDoctorMessageItem({
                 <motion.div 
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="flex items-center gap-2 h-9 px-5 rounded-full bg-green-500/10 text-green-500 text-[14px] font-semibold border border-green-500/20 shadow-lg shadow-green-500/5"
+                  className="flex items-center gap-2 h-9 px-5 rounded-full bg-green-500/10 text-green-500 text-subhead font-semibold border border-green-500/20 shadow-lg shadow-green-500/5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {t('common.applied', { defaultValue: 'Applied' })}
@@ -219,7 +219,7 @@ export function ScriptDoctorMessageItem({
           </div>
         )}
       </div>
-      <span className="text-[12px] text-white/35 font-medium px-1 mt-1 flex items-center gap-2">
+      <span className="text-caption text-white/35 font-medium px-1 mt-1 flex items-center gap-2">
         {msg.role === 'user' ? (
           <span className="text-white/40">{t('common.you')}</span>
         ) : (

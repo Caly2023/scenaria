@@ -93,13 +93,11 @@ export function DesktopSidebar({ stages, activeStage, onStageChange, isStageUnlo
   }, [stages]);
 
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      const activeEl = scrollContainerRef.current.querySelector('[aria-current="step"]');
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        setTimeout(checkScroll, 300);
-      }
-    }
+    const activeEl = scrollContainerRef.current?.querySelector('[aria-current="step"]');
+    if (!activeEl) return;
+    activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const timer = setTimeout(checkScroll, 300);
+    return () => clearTimeout(timer);
   }, [activeStage]);
 
   const scroll = (direction: 'up' | 'down') => {

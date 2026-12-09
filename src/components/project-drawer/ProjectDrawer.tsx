@@ -154,7 +154,7 @@ export function ProjectDrawer({ isOpen, onClose, onDelete }: ProjectDrawerProps)
               handleSave();
             }}
             disabled={isSaving || errors.length > 0 || !hasChanges}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-[16px] font-semibold text-black transition-opacity active:opacity-80 disabled:opacity-30"
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-base font-semibold text-black transition-opacity active:opacity-80 disabled:opacity-30"
           >
             {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
             {isSaving ? t('common.saving') : t('common.saveChanges')}

@@ -112,14 +112,14 @@ export function Header({
                 onClick={() => setIsHistoryOpen(true)}
                 className="flex items-center border-none bg-transparent p-0 active:opacity-70 transition-opacity"
               >
-                <Wordmark className="text-[15px] md:text-[17px]" />
+                <Wordmark className="text-subhead md:text-body" />
               </button>
             ) : (
               <button
                 onClick={() => { triggerHaptic('light'); onTitleClick(); }}
                 className="flex items-center gap-1 min-w-0 border-none bg-transparent p-0 text-left active:opacity-70 transition-opacity"
               >
-                <span className="text-[17px] md:text-sm font-semibold tracking-tight text-white truncate md:max-w-[240px]">{projectName}</span>
+                <span className="text-body md:text-sm font-semibold tracking-tight text-white truncate md:max-w-[240px]">{projectName}</span>
                 <ChevronDown className={cn("w-4 h-4 text-white/40 flex-shrink-0 transition-transform duration-300", isTitleOpen && "rotate-180 text-white")} />
               </button>
             )}
@@ -139,7 +139,7 @@ export function Header({
             )}
 
             {!currentProject && (
-              <button className="hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#004a77]/30 text-[#c2e7ff] text-[14px] font-medium hover:bg-[#004a77]/50 transition-all border-none">
+              <button className="hidden md:flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#004a77]/30 text-[#c2e7ff] text-subhead font-medium hover:bg-[#004a77]/50 transition-all border-none">
                 <Sparkles className="w-4 h-4" />
                 <span>Passez à S C E N A R I A Pro</span>
               </button>
@@ -177,7 +177,7 @@ export function Header({
                 <button
                   onClick={handleNext}
                   disabled={isGenerating}
-                  className="h-9 px-4 rounded-full bg-white text-black text-[15px] font-semibold active:opacity-80 transition-opacity disabled:opacity-40 border-none"
+                  className="h-9 px-4 rounded-full bg-white text-black text-subhead font-semibold active:opacity-80 transition-opacity disabled:opacity-40 border-none"
                 >
                   {t('common.next')}
                 </button>

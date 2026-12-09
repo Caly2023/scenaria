@@ -1,4 +1,3 @@
-import React from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { WorkflowStage } from '../../types';
@@ -11,35 +10,45 @@ interface PrimitiveAddButtonProps {
   contentCount: number;
 }
 
-export const PrimitiveAddButton: React.FC<PrimitiveAddButtonProps> = ({
-  stage,
-  definition,
-  onAdd,
-  contentCount
-}) => {
-  const { t } = useTranslation();
-  const isCanvas = definition.displayMode === 'canvas';
+type NewItem = { primitiveType?: 'character' | 'location'; titleKey: string; labelKey: string };
 
-  const handleAdd = () => {
+export function PrimitiveAddButton({ stage, definition, onAdd, contentCount }: PrimitiveAddButtonProps) {
+  const { t } = useTranslation();
+
+  // The Story Bible holds characters and locations: one button for each, so the
+  // new item gets its type (which "Développer en profondeur" relies on).
+  const items: NewItem[] =
+    definition.displayMode === 'gallery'
+      ? [
+          { primitiveType: 'character', titleKey: 'common.newCharacter', labelKey: 'common.addNewCharacter' },
+          { primitiveType: 'location', titleKey: 'common.newLocation', labelKey: 'common.addNewLocation' },
+        ]
+      : [{ titleKey: 'common.newSequenceLabel', labelKey: 'common.addNewSequence' }];
+
+  const add = (item: NewItem) => {
+    const title = t(item.titleKey);
     onAdd(stage, {
-      title: isCanvas ? t('common.newSequenceLabel') : t(`common.new${definition.id.includes('Character') ? 'Character' : 'Location'}`), 
+      title,
       content: '',
-      order: contentCount + 1
+      order: contentCount + 1,
+      // Characters and locations are stored with name/description fields.
+      ...(item.primitiveType && { primitiveType: item.primitiveType, name: title, description: '' }),
     });
   };
 
   return (
-    <button 
-      onClick={handleAdd}
-      className="w-full py-12 rounded-[32px] bg-surface/30 hover:bg-surface/50 transition-all flex flex-col items-center justify-center gap-3 group border-2 border-dashed border-white/5"
-    >
-      <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-all">
-        <Plus className="w-6 h-6 text-white/20 group-hover:text-white" />
-      </div>
-      <span className="text-xs font-semibold uppercase tracking-widest text-white/20 group-hover:text-white/40">
-        {isCanvas ? t('common.addNewSequence') : t(`common.addNew${definition.id.includes('Character') ? 'Character' : 'Location'}`)}
-      </span>
-    </button>
+    <div className="flex flex-col gap-3 sm:flex-row">
+      {items.map((item) => (
+        <button
+          key={item.labelKey}
+          type="button"
+          onClick={() => add(item)}
+          className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border-none bg-white/[0.06] text-base font-medium text-white transition-colors active:bg-white/[0.12] md:hover:bg-white/10"
+        >
+          <Plus className="h-5 w-5" />
+          {t(item.labelKey)}
+        </button>
+      ))}
+    </div>
   );
-};
-
+}

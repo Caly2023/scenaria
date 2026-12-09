@@ -14,11 +14,14 @@ import { ScriptDoctorMessageItem } from './ScriptDoctorMessageItem';
 import { ScriptDoctorMessage } from '@/types/scriptDoctor';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Composer } from '../ui/Composer';
+import { useIsMobile } from '@/hooks/useIsMobile';
 
 export function ScriptDoctorContent() {
   const project = useProject();
   const isOnline = useOnlineStatus();
+  const isMobile = useIsMobile();
   const {
+    isDoctorOpen,
     handleCloseDoctor: onClose,
     handleDoctorMessage: onSendMessage,
     doctorMessages: messages,
@@ -49,13 +52,14 @@ export function ScriptDoctorContent() {
     }
   };
 
-  // Autofocus on mount
+  // On desktop the panel stays mounted while closed: focus the field when it
+  // opens, never on load (a hidden field would take the focus). On phones the
+  // keyboard only shows when the user taps the field.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      inputRef.current?.focus();
-    }, 300); // Small delay to ensure transitions are finished
+    if (!isDoctorOpen || isMobile) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 300);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isDoctorOpen, isMobile]);
 
   const handleApply = async (msgId: string, action: string) => {
     setIsApplying(msgId);
@@ -127,7 +131,7 @@ export function ScriptDoctorContent() {
             <h3 className="text-sm font-bold tracking-tight text-white">{t('common.scriptDoctor')}</h3>
             <div className="flex items-center gap-1.5 mt-1">
               <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
-              <span className="text-[13px] font-semibold text-white/50">
+              <span className="text-caption font-semibold text-white/50">
                 {t('common.analyzing', { stage: t(`stages.${activeStage}.label`, { defaultValue: activeStage }) })}
               </span>
             </div>

@@ -26,7 +26,6 @@ export function UnifiedStage({ definition }: UnifiedStageProps) {
     handleStageValidate,
     handleStageAnalyze,
     onApplyFix,
-    handleRegenerate,
     handlePrimitiveAdd,
     handlePrimitiveUpdate,
     handlePrimitiveDelete,
@@ -78,7 +77,6 @@ export function UnifiedStage({ definition }: UnifiedStageProps) {
           onUpdate={handlePrimitiveUpdate}
           onDelete={handlePrimitiveDelete}
           onAiMagic={handleAiMagic}
-          onRegenerate={() => handleRegenerate(definition.id)}
           onImageClick={setFullscreenImage}
           onDeepDevelop={isGallery ? (id) => {
             const prim = primitives.find(p => p.id === id);

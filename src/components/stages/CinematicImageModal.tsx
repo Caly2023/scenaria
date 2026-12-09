@@ -104,7 +104,7 @@ export const CinematicImageModal: React.FC<CinematicImageModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-12">
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 md:p-12">
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -181,7 +181,7 @@ export const CinematicImageModal: React.FC<CinematicImageModalProps> = ({
                         Image {card.index + 1}
                       </span>
                       <span className={cn(
-                        "text-[12px] font-semibold px-2.5 py-1 rounded-full",
+                        "text-caption font-semibold px-2.5 py-1 rounded-full",
                         card.state === 'validated' ? "bg-green-500/20 text-green-400" :
                         card.state === 'pending' ? "bg-amber-500/20 text-amber-400" :
                         card.state === 'locked' ? "bg-white/5 text-white/30" :

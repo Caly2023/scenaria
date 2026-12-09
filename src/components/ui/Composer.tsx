@@ -95,7 +95,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
         disabled={disabled}
         enterKeyHint="send"
         className={cn(
-          'block min-h-10 min-w-0 flex-1 resize-none border-none bg-transparent px-2 py-[9px] text-[17px] leading-[22px] text-white outline-none no-scrollbar',
+          'block min-h-10 min-w-0 flex-1 resize-none border-none bg-transparent px-2 py-[9px] text-body leading-[1.3] text-white outline-none no-scrollbar',
           'placeholder:text-white/40 disabled:opacity-50',
           !onAttach && 'pl-3'
         )}

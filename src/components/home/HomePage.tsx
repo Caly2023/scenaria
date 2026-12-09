@@ -96,7 +96,7 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
               transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
               className="flex w-full flex-col items-center px-2 text-center"
             >
-              <h1 className="text-[30px] md:text-[36px] font-medium tracking-tight leading-[1.15]">
+              <h1 className="text-3xl md:text-4xl font-medium tracking-tight leading-[1.15]">
                 {firstName ? (
                   <>
                     <span className="text-white/55">{t('common.greeting')} </span>
@@ -107,7 +107,7 @@ export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
                 )}
                 <span className="block text-white">{t('common.whereToStart')}</span>
               </h1>
-              <p className="mt-4 max-w-[320px] text-[17px] leading-snug text-white/50 md:max-w-md">
+              <p className="mt-4 max-w-[320px] text-body leading-snug text-white/50 md:max-w-md">
                 {t('common.homeSubtitle')}
               </p>
             </motion.div>

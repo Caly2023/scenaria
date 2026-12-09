@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Primitive, PrimitiveType } from '../primitive/Primitive';
 import { ContentPrimitive, WorkflowStage } from '../../types';
@@ -16,7 +15,6 @@ interface PrimitiveListProps {
   onAiMagic?: (id: string) => Promise<void>;
   onDeepDevelop?: (id: string) => void;
   onFocus?: (id: string) => void;
-  onRegenerate: () => Promise<void>;
   onImageClick?: (url: string) => void;
   onGenerateImage?: (id: string) => Promise<void>;
   onGenerateCinematicImage?: (primitiveId: string, prompt: string, referenceImages: string[]) => Promise<string>;
@@ -35,7 +33,6 @@ export const PrimitiveList: React.FC<PrimitiveListProps> = ({
   onAiMagic,
   onDeepDevelop,
   onFocus,
-  onRegenerate,
   onImageClick,
   onGenerateImage,
   onGenerateCinematicImage,
@@ -51,20 +48,19 @@ export const PrimitiveList: React.FC<PrimitiveListProps> = ({
 
   return (
     <div className="space-y-8">
-      <AnimatePresence mode="popLayout">
         {primitives.map((prim, index) => (
           <React.Fragment key={prim.id}>
             <Primitive
-              title={isCanvas ? `${t('common.sequence')} ${index + 1}: ${prim.title || t('common.untitled')}` : prim.title}
+              title={prim.title}
+              eyebrow={isCanvas ? `${t('common.sequence')} ${index + 1}` : undefined}
               content={prim.content}
               type={isGallery ? 'gallery' : (prim.primitiveType || definition.primitiveTypes[0]) as PrimitiveType}
               onContentChange={(c) => onUpdate(stage, prim.id, { content: c })}
-              onTitleChange={(t) => onUpdate(stage, prim.id, { title: t })}
+              onTitleChange={(title) => onUpdate(stage, prim.id, isGallery ? { title, name: title } : { title })}
               onDelete={isGallery ? () => onDelete(stage, prim.id) : undefined}
               onAiRefine={onAiMagic ? () => onAiMagic(prim.id) : undefined}
               onDeepDevelop={onDeepDevelop ? () => onDeepDevelop(prim.id) : undefined}
               onFocus={onFocus ? () => onFocus(prim.id) : undefined}
-              onRegenerate={onRegenerate}
               onImageClick={onImageClick}
               onGenerateImage={onGenerateImage ? () => onGenerateImage(prim.id) : undefined}
               onOpenCinematicModal={() => setActiveModalPrimitiveId(prim.id)}
@@ -87,7 +83,6 @@ export const PrimitiveList: React.FC<PrimitiveListProps> = ({
             )}
           </React.Fragment>
         ))}
-      </AnimatePresence>
     </div>
   );
 };

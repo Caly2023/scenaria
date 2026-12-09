@@ -45,6 +45,12 @@ export function RichTextEditor({ content, onChange, placeholder = 'Commencez à 
     ],
     content,
     editorProps: {
+      // Keys typed in the text stay in the text: the app's global shortcuts
+      // (arrows change the stage) only listen to keys typed elsewhere.
+      handleKeyDown: (_view, event) => {
+        if (event.key !== 'Escape') event.stopPropagation();
+        return false;
+      },
       attributes: {
         class: cn(
           'prose prose-invert max-w-none focus:outline-none min-h-[120px] scenaria-markdown',

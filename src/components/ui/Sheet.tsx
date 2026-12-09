@@ -105,7 +105,7 @@ export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, 
                     <ChevronLeft className="h-6 w-6" />
                   </button>
                 )}
-                <h2 className="truncate text-[17px] font-semibold tracking-tight text-white">{title}</h2>
+                <h2 className="truncate text-body font-semibold tracking-tight text-white">{title}</h2>
                 <button
                   onClick={close}
                   disabled={isBusy}

@@ -29,8 +29,8 @@ export function SettingsMenu({ user, theme, currentLanguage, onSectionSelect }: 
       >
         <Avatar name={user.displayName} photoURL={user.photoURL} size={76} />
         <span className="min-w-0 max-w-full text-center">
-          <span className="block truncate text-[20px] font-semibold text-white">{user.displayName || 'Utilisateur'}</span>
-          {user.email && <span className="mt-0.5 block truncate text-[15px] text-white/45">{user.email}</span>}
+          <span className="block truncate text-xl font-semibold text-white">{user.displayName || 'Utilisateur'}</span>
+          {user.email && <span className="mt-0.5 block truncate text-subhead text-white/45">{user.email}</span>}
         </span>
       </button>
 

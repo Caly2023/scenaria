@@ -44,7 +44,7 @@ export function ToolConfirmation({ call, onConfirm, onCancel }: { call: ToolCall
           <Sparkles className="w-6 h-6 animate-pulse" />
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-semibold text-amber-500/90">Approval Required</span>
+          <span className="text-caption font-semibold text-amber-500/90">Approval Required</span>
           <span className="text-sm font-bold text-white tracking-tight">{getToolDescription()}</span>
         </div>
       </div>

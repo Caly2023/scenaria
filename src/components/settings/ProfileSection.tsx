@@ -28,7 +28,7 @@ export function ProfileSection({
   onSave,
 }: ProfileSectionProps) {
   const fieldClass =
-    'w-full rounded-xl border-none bg-transparent px-4 h-[52px] text-[16px] text-white placeholder:text-white/30 outline-none';
+    'w-full rounded-xl border-none bg-transparent px-4 h-[52px] text-base text-white placeholder:text-white/30 outline-none';
 
   return (
     <section className="space-y-6">
@@ -37,7 +37,7 @@ export function ProfileSection({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="profile-name" className="px-4 text-[15px] text-white/50">Nom d&apos;affichage</label>
+        <label htmlFor="profile-name" className="px-4 text-subhead text-white/50">Nom d&apos;affichage</label>
         <div className="rounded-2xl bg-white/[0.05]">
           <input
             id="profile-name"
@@ -52,7 +52,7 @@ export function ProfileSection({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="profile-photo" className="px-4 text-[15px] text-white/50">Lien de la photo</label>
+        <label htmlFor="profile-photo" className="px-4 text-subhead text-white/50">Lien de la photo</label>
         <div className="rounded-2xl bg-white/[0.05]">
           <input
             id="profile-photo"
@@ -66,7 +66,7 @@ export function ProfileSection({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white/[0.05] text-[16px]">
+      <div className="overflow-hidden rounded-2xl bg-white/[0.05] text-base">
         <div className="flex min-h-[52px] items-center justify-between gap-4 px-4">
           <span className="text-white">E-mail</span>
           <span className="truncate text-white/45">{email || 'Non renseigné'}</span>
@@ -84,7 +84,7 @@ export function ProfileSection({
           onSave();
         }}
         disabled={isSaving || !canSave}
-        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-[16px] font-semibold text-black transition-opacity active:opacity-80 disabled:opacity-30"
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-base font-semibold text-black transition-opacity active:opacity-80 disabled:opacity-30"
       >
         {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
         {isSaving ? 'Enregistrement...' : 'Enregistrer'}

@@ -1,6 +1,6 @@
 import React, { Suspense, useState, useEffect, useRef } from 'react';
 
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { 
   Toast,
@@ -125,6 +125,7 @@ const MainLayoutComponent = ({
   }, [activeStage, currentProjectId]);
 
   return (
+    <MotionConfig reducedMotion={accessibilitySettings.reducedMotion ? 'always' : 'user'}>
     <div className={cn("w-full flex flex-col md:flex-row bg-background relative font-sans", isMobile ? "min-h-dvh" : "h-dvh overflow-hidden")}>
       {/* Gemini-style Sidebar (Left) */}
       {!isMobile && (
@@ -166,7 +167,7 @@ const MainLayoutComponent = ({
       )}
 
       {/* Main Content Area */}
-      <div className={cn("flex-1 flex flex-col relative transition-all duration-500 z-10 min-w-0", !isMobile && "h-full")}>
+      <div className={cn("flex-1 flex flex-col relative min-w-0", !isMobile && "h-full")}>
         <Header
           isCompact={isDoctorOpen}
           accessibilitySettings={accessibilitySettings}
@@ -280,6 +281,7 @@ const MainLayoutComponent = ({
         user={user}
       />
     </div>
+    </MotionConfig>
   );
 };
 

@@ -22,7 +22,7 @@ export const OrbitingLoader: React.FC<OrbitingLoaderProps> = ({
   const containerSize = isLarge ? 'w-24 h-24' : 'w-16 h-16';
   const borderRadius = isLarge ? 'rounded-[32px]' : 'rounded-[24px]';
   const fontSize = isLarge ? 'text-3xl' : 'text-xl';
-  const taglineSize = isLarge ? 'text-[13px]' : 'text-[12px]';
+  const taglineSize = isLarge ? 'text-caption' : 'text-caption';
 
   return (
     <div className="flex flex-col items-center justify-center space-y-12">

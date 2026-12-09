@@ -240,7 +240,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
             clearSession();
             onCancel();
           }}
-          className="-ml-1 h-11 border-none bg-transparent px-1 text-[17px] text-white/60 transition-colors active:opacity-60 md:hover:text-white"
+          className="-ml-1 h-11 border-none bg-transparent px-1 text-body text-white/60 transition-colors active:opacity-60 md:hover:text-white"
         >
           {t('common.cancel')}
         </button>
@@ -251,7 +251,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
             setIsHistoryCollapsed(!isHistoryCollapsed);
           }}
           aria-expanded={!isHistoryCollapsed}
-          className="-mr-1 flex h-11 items-center gap-1 border-none bg-transparent px-1 text-[17px] text-white/60 transition-colors active:opacity-60 md:hover:text-white"
+          className="-mr-1 flex h-11 items-center gap-1 border-none bg-transparent px-1 text-body text-white/60 transition-colors active:opacity-60 md:hover:text-white"
         >
           {isHistoryCollapsed ? t('common.showConversation') : t('common.hideConversation')}
           <ChevronDown className={cn("h-4 w-4 transition-transform duration-300", isHistoryCollapsed && "rotate-180")} />
@@ -301,7 +301,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 {msg.role === 'user' ? (
                   <UserMessageContent content={msg.content} isInitial={idx === 0} />
                 ) : (
-                  <div className="text-[17px] md:text-[18px] leading-relaxed text-white/90 whitespace-pre-wrap select-text">
+                  <div className="text-body md:text-lg leading-relaxed text-white/90 whitespace-pre-wrap select-text">
                     {msg.content}
                   </div>
                 )}
@@ -331,8 +331,8 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
             <div className="flex items-start gap-4">
               <Check className="mt-1 h-6 w-6 flex-shrink-0 text-green-400" strokeWidth={2.5} />
               <div>
-                <h3 className="text-[22px] md:text-2xl font-semibold text-white tracking-tight">{t('common.synthesisReady')}</h3>
-                <p className="text-[15px] text-white/50 mt-1 leading-snug">{t('common.synthesisReadyDesc')}</p>
+                <h3 className="text-title2 md:text-2xl font-semibold text-white tracking-tight">{t('common.synthesisReady')}</h3>
+                <p className="text-subhead text-white/50 mt-1 leading-snug">{t('common.synthesisReadyDesc')}</p>
               </div>
             </div>
 
@@ -341,7 +341,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 <div className="col-span-full grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {(['format', 'genre', 'tone'] as const).map(key => (
                     <label key={key} className="block rounded-2xl bg-white/[0.05] px-4 py-3">
-                      <span className="block text-[15px] text-white/50 mb-0.5">{t(`common.${key}`)}</span>
+                      <span className="block text-subhead text-white/50 mb-0.5">{t(`common.${key}`)}</span>
                       <input 
                         type="text"
                         value={String(editableExtractedData.metadata?.[key] || '')}
@@ -349,7 +349,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                           ...editableExtractedData,
                           metadata: { ...editableExtractedData.metadata!, [key]: e.target.value }
                         })}
-                        className="w-full !h-auto bg-transparent border-none outline-none text-[17px] text-white/90 capitalize !p-0"
+                        className="w-full !h-auto bg-transparent border-none outline-none text-body text-white/90 capitalize !p-0"
                       />
                     </label>
                   ))}
@@ -358,22 +358,22 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
               
               {editableExtractedData?.logline !== undefined && (
                 <label className="block space-y-2">
-                  <span className="block text-[15px] text-white/50">Logline</span>
+                  <span className="block text-subhead text-white/50">Logline</span>
                   <textarea
                     value={editableExtractedData.logline}
                     onChange={(e) => setEditableExtractedData({ ...editableExtractedData, logline: e.target.value })}
-                    className="w-full bg-transparent border-l-2 border-[#D4AF37]/40 !pl-4 !py-1 text-[17px] text-white/90 leading-relaxed font-serif italic outline-none resize-none !min-h-[80px]"
+                    className="w-full bg-transparent border-l-2 border-[#D4AF37]/40 !pl-4 !py-1 text-body text-white/90 leading-relaxed font-serif italic outline-none resize-none !min-h-[80px]"
                   />
                 </label>
               )}
 
               {editableExtractedData?.synopsis !== undefined && (
                 <label className="block space-y-2">
-                  <span className="block text-[15px] text-white/50">Synopsis</span>
+                  <span className="block text-subhead text-white/50">Synopsis</span>
                   <textarea
                     value={editableExtractedData.synopsis}
                     onChange={(e) => setEditableExtractedData({ ...editableExtractedData, synopsis: e.target.value })}
-                    className="w-full bg-transparent !p-0 text-[16px] text-white/70 leading-relaxed outline-none resize-none !min-h-[150px] no-scrollbar"
+                    className="w-full bg-transparent !p-0 text-base text-white/70 leading-relaxed outline-none resize-none !min-h-[150px] no-scrollbar"
                   />
                 </label>
               )}
@@ -382,8 +382,8 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
             {error && (
               <div role="alert" className="flex items-start gap-3 rounded-2xl bg-red-500/10 py-3 pl-4 pr-2">
                 <div className="flex-1">
-                  <p className="text-[15px] font-semibold text-red-300">{t('common.creationFailed')}</p>
-                  <p className="text-[15px] text-red-200/80">{error}</p>
+                  <p className="text-subhead font-semibold text-red-300">{t('common.creationFailed')}</p>
+                  <p className="text-subhead text-red-200/80">{error}</p>
                 </div>
                 <button 
                   type="button"
@@ -403,7 +403,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 handleApprove();
               }}
               disabled={isSaving}
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-[17px] font-semibold text-black transition-colors active:bg-white/80 disabled:opacity-70 md:hover:bg-neutral-200"
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-none bg-white text-body font-semibold text-black transition-colors active:bg-white/80 disabled:opacity-70 md:hover:bg-neutral-200"
             >
               {isSaving ? (
                 <>
@@ -433,7 +433,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 triggerManualSynthesis();
               }}
               disabled={!isOnline}
-              className="mb-2 flex h-9 items-center gap-1.5 rounded-full border-none bg-[#D4AF37]/15 px-4 text-[15px] font-medium text-[#D4AF37] transition-colors active:bg-[#D4AF37]/25 disabled:opacity-40 md:hover:bg-[#D4AF37]/25"
+              className="mb-2 flex h-9 items-center gap-1.5 rounded-full border-none bg-[#D4AF37]/15 px-4 text-subhead font-medium text-[#D4AF37] transition-colors active:bg-[#D4AF37]/25 disabled:opacity-40 md:hover:bg-[#D4AF37]/25"
             >
               <Check className="h-4 w-4" strokeWidth={2.5} />
               {t('common.synthesize')}
@@ -465,7 +465,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
                 <Bot className="w-12 h-12 text-[#D4AF37] animate-pulse" />
                 <div className="absolute inset-0 rounded-full border border-[#D4AF37]/20 animate-ping opacity-20" />
               </div>
-              <p className="text-white/40 text-[15px]">{t('common.assistantIdle')}</p>
+              <p className="text-white/40 text-subhead">{t('common.assistantIdle')}</p>
             </div>
           </motion.div>
         )}
@@ -480,13 +480,13 @@ function UserMessageContent({ content }: { content: string; isInitial?: boolean 
   const [isCollapsed, setIsCollapsed] = useState(isLong);
 
   return (
-    <div className="rounded-[22px] rounded-tr-md bg-white/[0.07] px-4 py-3 text-[17px] leading-relaxed text-white/90 select-text">
+    <div className="rounded-[22px] rounded-tr-md bg-white/[0.07] px-4 py-3 text-body leading-relaxed text-white/90 select-text">
       <div className={cn(isCollapsed && "line-clamp-3")}>{content}</div>
       {isLong && (
         <button
           type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="mt-1.5 flex items-center gap-1 border-none bg-transparent p-0 text-[15px] font-medium text-[#D4AF37]"
+          className="mt-1.5 flex items-center gap-1 border-none bg-transparent p-0 text-subhead font-medium text-[#D4AF37]"
         >
           {isCollapsed ? t('common.showMore') : t('common.showLess')}
           <ChevronDown className={cn("h-4 w-4 transition-transform", !isCollapsed && "rotate-180")} />

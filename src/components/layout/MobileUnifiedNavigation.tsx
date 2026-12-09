@@ -72,7 +72,7 @@ export function MobileUnifiedNavigation({
             className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[90vw] max-w-[340px] bg-[#161616]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
           >
             <div className="p-2 space-y-0.5">
-              <p className="px-4 pt-2 pb-1 text-[15px] font-medium text-white/45">
+              <p className="px-4 pt-2 pb-1 text-subhead font-medium text-white/45">
                 {t('common.steps')}
               </p>
               {stages.map((stage, index) => {
@@ -107,7 +107,7 @@ export function MobileUnifiedNavigation({
                     <Icon className="w-5 h-5 relative z-10 flex-shrink-0" strokeWidth={1.75} />
                     <div className="flex-1 text-left relative z-10">
                       <p className={cn(
-                        "text-[15px] font-medium leading-none",
+                        "text-subhead font-medium leading-none",
                         isActive ? "text-black" : "text-white"
                       )}>
                         {t(`stages.${stage.id}.label`, { defaultValue: stage.id })}
@@ -145,7 +145,7 @@ export function MobileUnifiedNavigation({
             <ActiveIcon className={cn(
               "w-5 h-5"
             )} strokeWidth={1.75} />
-            <span className="text-[13px] font-medium truncate max-w-[120px]">
+            <span className="text-caption font-medium truncate max-w-[120px]">
               {t(`stages.${activeStageDef?.id}.label`, { defaultValue: activeStageDef?.id || 'Étapes' })}
             </span>
           </button>
@@ -174,7 +174,7 @@ export function MobileUnifiedNavigation({
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-purple-500 rounded-full animate-pulse shadow-[0_0_12px_rgba(168,85,247,1)]" />
               )}
             </div>
-            <span className="text-[13px] font-medium">Script Docteur</span>
+            <span className="text-caption font-medium">Script Docteur</span>
             
             {isHeavyThinking && (
               <motion.div 

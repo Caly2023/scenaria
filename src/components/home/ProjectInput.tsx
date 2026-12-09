@@ -37,7 +37,7 @@ export function ProjectInput({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             role="alert"
-            className="mb-2 flex items-center gap-3 rounded-2xl bg-red-500/10 py-3 pl-4 pr-2 text-[15px] text-red-300"
+            className="mb-2 flex items-center gap-3 rounded-2xl bg-red-500/10 py-3 pl-4 pr-2 text-subhead text-red-300"
           >
             <p className="flex-1">{creationError}</p>
             <button

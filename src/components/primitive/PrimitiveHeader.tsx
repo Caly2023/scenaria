@@ -19,6 +19,7 @@ import { PrimitiveType } from './Primitive';
 
 interface PrimitiveHeaderProps {
   title: string;
+  eyebrow?: string;
   type: PrimitiveType;
   isEmpty: boolean;
   isGenerating: boolean;
@@ -36,6 +37,7 @@ interface PrimitiveHeaderProps {
 
 export const PrimitiveHeader = ({
   title,
+  eyebrow,
   type,
   isEmpty,
   isGenerating,
@@ -83,21 +85,18 @@ export const PrimitiveHeader = ({
             (type === 'pitch_result' || type === 'brainstorming_result') ? "bg-green-400" : "bg-white/20"
           )} />
         )}
-        {onTitleChange ? (
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            className="bg-transparent border-none text-lg md:text-lg font-semibold tracking-tight w-full text-white/90 focus:outline-none truncate"
-            placeholder={t('common.untitled')}
-          />
-        ) : (
-          <h3 className="text-lg md:text-lg font-semibold tracking-tight text-white/90 truncate">{title}</h3>
-        )}
+        <div className="min-w-0 flex-1">
+          {eyebrow && <p className="text-subhead text-white/45">{eyebrow}</p>}
+          {onTitleChange ? (
+            <PrimitiveTitleInput title={title} onSave={onTitleChange} placeholder={t('common.untitled')} />
+          ) : (
+            <h3 className="text-lg md:text-lg font-semibold tracking-tight text-white/90 truncate">{title}</h3>
+          )}
+        </div>
         {isEmpty && type !== 'ai_insight' && (
           <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 ml-2 shrink-0">
             <AlertCircle className="w-3 h-3 text-amber-500" />
-            <span className="text-[13px] font-medium text-amber-500">{t('common.empty')}</span>
+            <span className="text-caption font-medium text-amber-500">{t('common.empty')}</span>
           </div>
         )}
       </div>
@@ -255,3 +254,43 @@ export const PrimitiveHeader = ({
     </div>
   );
 };
+
+/** Edits the title locally and saves it once, on Enter or when the field loses focus. */
+function PrimitiveTitleInput({ title, onSave, placeholder }: { title: string; onSave: (title: string) => void; placeholder: string }) {
+  const [draft, setDraft] = useState(title);
+  const [savedTitle, setSavedTitle] = useState(title);
+  // A new title from the server (AI rewrite, another device) replaces the draft.
+  if (title !== savedTitle) {
+    setSavedTitle(title);
+    setDraft(title);
+  }
+
+  const commit = () => {
+    const next = draft.trim();
+    if (!next) {
+      setDraft(title);
+      return;
+    }
+    if (next !== title) onSave(next);
+  };
+
+  return (
+    <input
+      type="text"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') {
+          setDraft(title);
+          e.currentTarget.blur();
+        }
+      }}
+      enterKeyHint="done"
+      aria-label={placeholder}
+      className="!h-auto !p-0 bg-transparent border-none text-lg md:text-lg font-semibold tracking-tight w-full text-white/90 focus:outline-none truncate"
+      placeholder={placeholder}
+    />
+  );
+}

@@ -98,7 +98,7 @@ export function FocusMode({
             </div>
 
             <div className="mt-12 flex items-center justify-center gap-8">
-              <div className="px-6 py-3 rounded-full glass text-[13px] font-medium text-white/40">
+              <div className="px-6 py-3 rounded-full glass text-caption font-medium text-white/40">
                 {t('common.focusModeActive')}
               </div>
             </div>

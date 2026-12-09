@@ -73,7 +73,7 @@ const MainLayoutComponent = ({
 }: MainLayoutProps) => {
   const project = useProject();
   const {
-    currentProject, activeStage, isDoctorOpen, isFocusMode, isTyping, isHeavyThinking, isDeleting, projectToDelete,
+    currentProject, activeStage, isDoctorOpen, isTyping, isHeavyThinking, isDeleting, projectToDelete,
     hydrationState, refiningBlockId, handleOpenDoctor, handleProjectDelete, handleCancelDelete, handleDeleteCurrentProject,
     projects: projectHistory, handleProjectSelect: onProjectSelect, handleProjectExit: onNewStory,
   } = project;

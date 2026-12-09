@@ -48,23 +48,25 @@ export function ProjectDrawer({ isOpen, onClose, onDelete }: ProjectDrawerProps)
   const [isSaving, setIsSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionKey>('menu');
 
-  useEffect(() => {
+  // Reset the form each time the drawer opens. Done during render (not in an
+  // effect) so a metadata update while the drawer is open does not throw the
+  // user back to the menu or discard what they are typing.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (isOpen) {
       setLocalMeta(metadata);
       setActiveSection('menu');
-      if (typeof document !== 'undefined') {
-        document.body.style.overflow = 'hidden';
-      }
-    } else if (typeof document !== 'undefined') {
-      document.body.style.overflow = '';
     }
+  }
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = isOpen ? 'hidden' : '';
     return () => {
-      if (typeof document !== 'undefined') {
-        document.body.style.overflow = '';
-      }
+      document.body.style.overflow = '';
     };
-  }, [isOpen, metadata]);
+  }, [isOpen]);
 
   const errors = useMemo(() => validateProjectMetadata(localMeta), [localMeta]);
   const getFieldError = useCallback((field: keyof ProjectMetadata) => 

@@ -11,9 +11,9 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // Expose env vars to the client (they are prefixed NEXT_PUBLIC_)
+  // Public (browser) configuration only. The Gemini key is server-side:
+  // it is read from GEMINI_API_KEY in src/lib/genkit.ts and must never be listed here.
   env: {
-    NEXT_PUBLIC_GEMINI_API_KEY: process.env.NEXT_PUBLIC_GEMINI_API_KEY ?? '',
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '',
     NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? '',
   },

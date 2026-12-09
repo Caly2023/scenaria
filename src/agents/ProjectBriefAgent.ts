@@ -73,7 +73,7 @@ export class ProjectBriefAgent extends BaseStageAgent {
         raw.suggestedPrompt
       );
       return { analysis, state: this.computeState(analysis) };
-    } catch (err) {
+    } catch {
       return { 
         analysis: this.buildAnalysis('Project Brief analysis failed, but content is present.'),
         state: 'good'

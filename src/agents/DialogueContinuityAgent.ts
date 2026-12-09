@@ -109,7 +109,7 @@ export class DialogueContinuityAgent extends BaseStageAgent {
         raw.suggestedPrompt
       );
       return { analysis, state: this.computeState(analysis) };
-    } catch (err) {
+    } catch {
       return { analysis: this.buildAnalysis('Dialogue Continuity ready.'), state: 'good' };
     }
   }

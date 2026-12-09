@@ -4,7 +4,7 @@ import { useWindowSize } from "./hooks/useWindowSize";
 import { Toast } from "./types";
 import { FocusMode } from "./components/ui/FocusMode";
 import { LoadingPage } from "./components/ui/LoadingPage";
-import { OfflinePage, ConnectionErrorPage, NotFoundPage } from "./components/ui/ErrorPages";
+import { ConnectionErrorPage, NotFoundPage } from "./components/ui/ErrorPages";
 import { HomePage } from "./components/home/HomePage";
 import { MainLayout } from "./components/layout/MainLayout";
 import { StageRenderer } from "./components/stages/StageRenderer";

@@ -85,6 +85,7 @@ export function useCharacterActions({
         const collectionName = stageRegistry.getCollectionName('Story Bible');
         const existingImages = (prim.metadata?.images as string[]) || [];
         const newImages = [...existingImages, ...uploadedUrls];
+        const previousViews = (prim.metadata?.views ?? {}) as Partial<Record<'front' | 'profile' | 'back' | 'full', string>>;
 
         await updateSubcol({ 
           projectId: currentProject.id, 
@@ -93,10 +94,10 @@ export function useCharacterActions({
           data: {
             ...(prim.primitiveType === 'character' ? {
               views: {
-                front: uploadedUrls[0] || (prim.metadata?.views as any)?.front || '',
-                profile: uploadedUrls[1] || (prim.metadata?.views as any)?.profile || '',
-                back: uploadedUrls[2] || (prim.metadata?.views as any)?.back || '',
-                full: uploadedUrls[3] || (prim.metadata?.views as any)?.full || '',
+                front: uploadedUrls[0] || previousViews.front || '',
+                profile: uploadedUrls[1] || previousViews.profile || '',
+                back: uploadedUrls[2] || previousViews.back || '',
+                full: uploadedUrls[3] || previousViews.full || '',
               }
             } : {}),
             metadata: {

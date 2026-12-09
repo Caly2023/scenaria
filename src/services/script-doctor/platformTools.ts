@@ -10,7 +10,7 @@ import { stageRegistry } from "../../config/stageRegistry";
  * L'agent peut déclencher un export sans intervention manuelle de l'utilisateur.
  */
 export const exportProjectDocument: ToolHandler = async (args, context) => {
-  const { currentProject, stageContents, characters, locations, addToast, t } = context;
+  const { currentProject, stageContents, characters, locations, addToast } = context;
   const format = (getArgString(args, "format") ?? "markdown") as "markdown" | "json" | "txt";
   const stage = getArgString(args, "stage") as WorkflowStage | "all" ?? "all";
 
@@ -129,7 +129,7 @@ export const exportProjectDocument: ToolHandler = async (args, context) => {
  * accessibilité, niveau de sévérité du docteur, etc.) pour que l'agent
  * puisse adapter ses analyses en conséquence.
  */
-export const readUserPreferences: ToolHandler = async (args, context) => {
+export const readUserPreferences: ToolHandler = async (_args, _context) => {
   telemetryService.setStatus("read_user_preferences", "⚙️", "Reading user preferences...");
 
   try {
@@ -142,7 +142,9 @@ export const readUserPreferences: ToolHandler = async (args, context) => {
     try {
       const raw = localStorage.getItem("scenaria_accessibility");
       if (raw) accessibility = JSON.parse(raw);
-    } catch {}
+    } catch {
+      // Corrupted value in localStorage: keep the defaults.
+    }
 
     const preferences = {
       theme,
@@ -166,7 +168,7 @@ export const readUserPreferences: ToolHandler = async (args, context) => {
  * au sein du projet, pour les retrouver lors d'une session ultérieure.
  */
 export const updateAgentMemory: ToolHandler = async (args, context) => {
-  const { currentProject, addToast } = context;
+  const { currentProject } = context;
   const memory = getArgString(args, "memory") ?? "";
 
   telemetryService.setStatus("update_agent_memory", "🧠", "Updating agent scratchpad...");

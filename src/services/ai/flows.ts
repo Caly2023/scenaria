@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MessageData } from 'genkit';
-import { ai, gemini31Pro, gemini31FlashLite, gemini3Flash, gemini25Flash, gemini25FlashLite, geminiImageGen, geminiImageGen2, geminiImageGenPro } from '../../lib/genkit';
+import { ai, ALLOWED_TEXT_MODELS, gemini31Pro, gemini31FlashLite, gemini3Flash, gemini25Flash, gemini25FlashLite, geminiImageGen, geminiImageGen2, geminiImageGenPro } from '../../lib/genkit';
+import { ALLOWED_MEDIA_URL_PATTERN, assertAllowedMediaUrls, mediaUrlsIn } from '../../lib/server/requestGuards';
 import { retry, fallback } from 'genkit/model/middleware';
 import * as Prompts from './prompts';
 import { 
@@ -16,10 +17,17 @@ import {
 
 // ── Types & Schemas ──────────────────────────────────────────────────────────
 
+/**
+ * A media URL Gemini may fetch: inline images or the app's Cloudinary assets
+ * only. The pattern is enforced by Genkit's schema validation; flows also call
+ * assertAllowedMediaUrls(), which additionally checks the Cloudinary account.
+ */
+const MediaUrlSchema = z.string().regex(ALLOWED_MEDIA_URL_PATTERN);
+
 const PartSchema = z.object({
   text: z.string().optional(),
   media: z.object({
-    url: z.string(),
+    url: MediaUrlSchema,
     contentType: z.string().optional(),
   }).optional(),
   toolRequest: z.object({
@@ -57,6 +65,7 @@ const scriptDoctorFlow = ai.defineFlow(
   },
   async (input) => {
     const { messages, context, activeStage, idMapContext = '' } = input;
+    assertAllowedMediaUrls(mediaUrlsIn(messages));
 
     if (!messages || messages.length === 0) {
       throw new Error('Message history is empty. Please provide a prompt.');
@@ -265,7 +274,7 @@ const genericGeminiFlow = ai.defineFlow(
       prompt: z.string(),
       jsonMode: z.boolean().optional(),
       systemPrompt: z.string().optional(),
-      model: z.string().optional(),
+      model: z.enum(ALLOWED_TEXT_MODELS).optional(),
       structuredOutput: z.enum([
         'object', 'array', 'stageInsight', 'sequenceArray', 'shotList', 'metadata',
         'initialProject', 'brainstormDual', 'deepCharacter', 'threeActStructure', 'discoveryExtraction'
@@ -367,7 +376,7 @@ const genericGeminiFlow = ai.defineFlow(
     const structuredSchema = structuredOutput ? structuredSchemaMap[structuredOutput as string] : undefined;
 
     const response = await ai.generate({
-      model: (modelOverride || gemini31FlashLite) as typeof gemini31FlashLite,
+      model: (modelOverride as (typeof ALLOWED_TEXT_MODELS)[number] | undefined) ?? gemini31FlashLite,
       prompt: prompt as string,
       system: systemPrompt as string | undefined,
       output: structuredSchema
@@ -404,7 +413,7 @@ function isQuotaErr(e: unknown): boolean {
  */
 async function tryImageModel(model: string, messages: MessageData[]): Promise<string[]> {
   const response = await ai.generate({
-    model: model as any,
+    model,
     messages,
     config: { 
       responseModalities: ['TEXT', 'IMAGE'],
@@ -424,10 +433,11 @@ async function tryImageModel(model: string, messages: MessageData[]): Promise<st
 const generateCharacterImageFlow = ai.defineFlow(
   {
     name: 'generateCharacterImageFlow',
-    inputSchema: z.object({ prompt: z.string(), referenceImageUrl: z.string().optional() }),
+    inputSchema: z.object({ prompt: z.string(), referenceImageUrl: MediaUrlSchema.optional() }),
     outputSchema: z.array(z.string()),
   },
   async (input) => {
+    assertAllowedMediaUrls([input.referenceImageUrl]);
     const messages: MessageData[] = [
       {
         role: 'user',
@@ -503,6 +513,7 @@ export const flows = {
     outputSchema: z.unknown()
   }, async (input) => {
     const { messages, context } = input;
+    assertAllowedMediaUrls(mediaUrlsIn(messages));
     const systemPrompt = `Tu es le Directeur du Développement (Showrunner/Scénariste expert) de ScénarIA. 
 Ton but exclusif est de transformer la graine d'idée initiale de l'utilisateur en un concept de court-métrage au potentiel de chef-d'œuvre, d'une profondeur inouïe, capable de captiver intensément les téléspectateurs finaux et de viser un standard "Oscar/Palme d'Or". 
 
@@ -546,7 +557,7 @@ Contexte actuel (Idée Initiale) : ${context}`;
         productionNotes: z.string().describe('A comprehensive "Note d\'Intention" and Director\'s Vision (800+ words). Detailed visual style, camera logic, lighting, color palette, soundscape, thematic goals, metaphors, and cinematic references.')
       }),
       outputSchema: z.object({ success: z.boolean() })
-    }, async (input) => {
+    }, async () => {
       return { success: true };
     });
 

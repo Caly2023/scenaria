@@ -1,5 +1,6 @@
 import { withRetry } from "../../utils/retryUtils";
 import { classifyError } from "../../lib/errorClassifier";
+import { getAuthHeaders } from "./authHeaders";
 
 class FatalError extends Error {
   isFatal = true;
@@ -24,7 +25,7 @@ export async function callGenkitFlow<T>(flowName: string, input: unknown): Promi
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
       body: JSON.stringify(input),
     });
 

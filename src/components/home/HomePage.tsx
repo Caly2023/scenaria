@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { ProjectFormat, ExtractedData } from '../../types';
 import { getErrorMessage } from '../../lib/errorClassifier';
@@ -16,7 +15,6 @@ interface HomePageProps {
 
 
 export function HomePage({ onProjectCreate, userDisplayName }: HomePageProps) {
-  const { t } = useTranslation();
   const dispatch = useDispatch();
   const currentIdea = useSelector((state: RootState) => state.discovery.currentIdea);
   const [storyIdea, setStoryIdea] = useState('');

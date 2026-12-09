@@ -64,7 +64,7 @@ export const cloudinaryService = {
    * @param publicId Cloudinary public_id
    * @returns boolean
    */
-  async deleteImage(publicId: string): Promise<boolean> {
+  async deleteImage(_publicId: string): Promise<boolean> {
     throw new Error('Deleting images directly from the frontend is not supported without a backend endpoint and an API Secret.');
   },
 

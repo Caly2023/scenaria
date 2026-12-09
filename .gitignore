@@ -9,3 +9,16 @@ coverage/
 !.env.example
 
 .vercel
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+
+# Firebase emulator logs
+firestore-debug.log
+ui-debug.log
+firebase-debug.log
+
+# Local tool reports
+tsc_*.txt
+eslint-output.txt
+eslint-report.json

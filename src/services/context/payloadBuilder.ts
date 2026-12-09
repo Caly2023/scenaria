@@ -3,7 +3,7 @@ import { firebaseService } from "../firebaseService";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";
 import { PromptPayload } from "../../types/context";
-import { WorkflowStage, ContentPrimitive, Project, Sequence, Character, Location } from '../../types';
+import { WorkflowStage, ContentPrimitive, Project, Sequence, Character } from '../../types';
 import { buildCascadingContext } from "./cascadingContext";
 import { getStageStructure } from "./stageStructure";
 

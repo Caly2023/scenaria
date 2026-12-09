@@ -197,7 +197,8 @@ export function useScriptDoctor({
         const parsed = JSON.parse(content);
         if (parsed?.type === "apply_suggestion") {
           setDoctorMessages(prev => prev.map(m => m.id === parsed.msgId ? { ...m, status: "Applying..." } : m));
-          const referencedMsg = Array.isArray(doctorMessages) ? doctorMessages.find((m) => m.id === parsed.msgId) : undefined;
+          // Read the latest messages through the ref: the closure's doctorMessages may be stale.
+          const referencedMsg = messagesRef.current.find((m) => m.id === parsed.msgId);
           const extra = referencedMsg ? `\nContext: ${referencedMsg.content}` : "";
           resolvedContent = `Apply suggestion: ${parsed.action}${extra}. Use tools directly.`;
         }
@@ -318,7 +319,6 @@ export function useScriptDoctor({
     activeTool,
     aiStatus,
     pendingToolCall,
-    executeToolCall,
     handleDoctorMessage,
     handleConfirmTool,
     handleCancelTool

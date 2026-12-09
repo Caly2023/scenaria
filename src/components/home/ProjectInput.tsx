@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, ArrowUp, ChevronDown, Wand2, Sparkles } from 'lucide-react';
+import { Plus, ArrowUp, ChevronDown, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
@@ -25,7 +25,6 @@ export function ProjectInput({
   isFocused,
   setIsFocused,
   isCreating,
-  creationStatus,
   creationError,
   setCreationError,
   onSubmit,

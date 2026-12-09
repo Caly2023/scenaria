@@ -18,6 +18,7 @@ import { errorMessage } from "./utils/actionUtils";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { ContentPrimitive } from "./types/stageContract";
 import { stageRegistry } from "./config/stageRegistry";
+import { isStageUnlocked } from "./lib/stageContent";
 import { useAppSettings } from "./hooks/useAppSettings";
 
 export function AppContent() {
@@ -61,7 +62,8 @@ export function AppContent() {
     onStageChange: handleStageChange, 
     activeStage, 
     stages: stageRegistry.getAllIds(), 
-    onShowHelp: () => setIsHelpOpen(true)
+    onShowHelp: () => setIsHelpOpen(true),
+    isStageUnlocked: (stage) => !!currentProject && isStageUnlocked(currentProject, stage),
   });
 
   const handleProfileSave = useCallback(async (changes: { displayName: string; photoURL: string }) => {

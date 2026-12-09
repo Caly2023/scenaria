@@ -53,7 +53,7 @@ export function TextField({ label, error, maxCount, value, className, ...rest }:
         value={text}
         aria-invalid={!!error || undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn(fieldClass, '!h-[52px]', className)}
+        className={cn(fieldClass, 'h-[52px]', className)}
         {...rest}
       />
     </FieldFrame>

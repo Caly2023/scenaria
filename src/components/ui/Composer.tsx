@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { DictationButton } from './DictationButton';
+import { IconButton } from './IconButton';
+import { Spinner } from './Spinner';
 
 interface ComposerProps {
   value: string;
@@ -74,6 +76,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
       {onAttach && (
         <IconButton
           label={attachLabel ?? t('common.importText')}
+          size={40}
           disabled={disabled}
           onClick={() => {
             triggerHaptic('light');
@@ -115,7 +118,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
         )}
       >
         {isSending ? (
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-black/20 border-t-black" />
+          <Spinner size={20} />
         ) : (
           <ArrowUp className="h-5 w-5" strokeWidth={2.25} />
         )}
@@ -123,21 +126,6 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
     </div>
   );
 });
-
-function IconButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-none bg-transparent text-white/75 transition-colors active:bg-white/10 disabled:opacity-40 md:hover:bg-white/5 md:hover:text-white"
-    >
-      {children}
-    </button>
-  );
-}
 
 /**
  * Pins the composer to the bottom of the screen on phones, right above the

@@ -54,7 +54,7 @@ export function PrimitiveTitle({ title, eyebrow, onSave }: PrimitiveTitleProps) 
           enterKeyHint="done"
           aria-label={t('common.title')}
           placeholder={t('common.untitled')}
-          className={`!h-auto w-full truncate border-none bg-transparent !p-0 outline-none placeholder:text-white/30 ${titleClass}`}
+          className={`w-full truncate border-none bg-transparent p-0 outline-none placeholder:text-white/30 ${titleClass}`}
         />
       ) : (
         <h3 className={`truncate ${titleClass}`}>{title}</h3>

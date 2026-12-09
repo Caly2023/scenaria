@@ -203,6 +203,8 @@ npm test             # tests unitaires (Vitest)
 npm run test:rules   # tests des règles Firestore dans l’émulateur (npx firebase-tools)
 ```
 
+Pour travailler sans toucher la base de production, lancer les émulateurs Auth et Firestore dans un terminal (`npm run emulators`, qui demande la CLI Firebase : `npx firebase-tools`) puis l’app dans un autre avec `npm run dev:emulators`.
+
 ## Sécurité
 
 - **API IA** (`/api/genkit/[flowName]`) : chaque requête doit porter le jeton Firebase de l’utilisateur connecté (`Authorization: Bearer <ID token>`), vérifié côté serveur. Les requêtes sont limitées par utilisateur (30/min pour le texte, 10/min pour les images, par instance), la taille du corps est plafonnée à 2 Mo, seuls les modèles Gemini listés dans `src/lib/genkit.ts` sont acceptés, et les images transmises à Gemini doivent être des images en ligne (`data:`) ou des fichiers du compte Cloudinary de l’app.

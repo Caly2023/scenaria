@@ -49,69 +49,46 @@ export const triggerStageGenerationHandler: ToolHandler = async (args, context) 
  * Met à jour validatedStages + activeStage dans Firestore via le service RTK.
  */
 export const approveStage: ToolHandler = async (args, context) => {
-  const { currentProject, addToast, triggerStageGeneration: triggerFn, handleStageChange } = context;
+  const { currentProject, triggerStageGeneration: triggerFn, handleStageChange } = context;
   const stage = (args.stage as string | undefined) as WorkflowStage ?? "";
 
   if (!stage) return { success: false, error: "stage argument is required" };
 
   telemetryService.setStatus("approve_stage", "✅", `Approving stage: ${stage}...`);
 
-  const { store } = await import("../../store");
-  const { firebaseService } = await import("../firebaseService");
+  const { arrayUnion } = await import("firebase/firestore");
+  const { firebaseRepo } = await import("../firebaseService");
   const { stageRegistry } = await import("../../config/stageRegistry");
 
   try {
-    // 1. Update Stage State to 'good'
-    await store.dispatch(
-      firebaseService.endpoints.updateProjectField.initiate({
-        id: currentProject.id,
-        field: `stageStates.${stage}`,
-        content: "good",
-      })
-    ).unwrap();
-
-    // 2. Add to validatedStages (legacy support)
-    const newValidatedStages = Array.from(
-      new Set([...(currentProject.validatedStages || []), stage])
-    );
-    await store.dispatch(
-      firebaseService.endpoints.updateProjectField.initiate({
-        id: currentProject.id,
-        field: "validatedStages",
-        content: newValidatedStages,
-      })
-    ).unwrap();
-
-    // 3. Advance to the next stage
     const allStageIds = stageRegistry.getAllIds();
     const currentIndex = allStageIds.indexOf(stage);
-    
     if (currentIndex === -1) {
       return { success: false, error: `Invalid stage: ${stage}` };
     }
-
     const nextStage = allStageIds[currentIndex + 1] as WorkflowStage | undefined;
 
+    // One atomic write: state, validated list (arrayUnion) and next stage.
+    await firebaseRepo.updateProjectFields({
+      id: currentProject.id,
+      updates: {
+        [`stageStates.${stage}`]: "good",
+        validatedStages: arrayUnion(stage),
+        ...(nextStage ? { activeStage: nextStage } : {}),
+      },
+    });
+
     if (nextStage) {
-      await store.dispatch(
-        firebaseService.endpoints.updateProjectField.initiate({
-          id: currentProject.id,
-          field: "activeStage",
-          content: nextStage,
-        })
-      ).unwrap();
-      if (handleStageChange) {
-        handleStageChange(nextStage);
-      }
-      addToast(`✅ ${stage} approuvé. Passage à ${nextStage}.`, "success");
-      if (triggerFn) {
+      handleStageChange?.(nextStage);
+      // Never overwrite work already in the next stage.
+      const nextState = currentProject.stageStates?.[nextStage];
+      if (triggerFn && (!nextState || nextState === "empty")) {
         await triggerFn(nextStage);
       }
       telemetryService.setStatus("approve_stage", "✅", `${stage} → ${nextStage}`);
       return { success: true, approved_stage: stage, next_stage: nextStage };
     }
 
-    addToast(`✅ ${stage} approuvé. Projet finalisé !`, "success");
     telemetryService.setStatus("approve_stage", "✅", `${stage} is the final stage.`);
     return { success: true, approved_stage: stage, next_stage: null };
   } catch (error: unknown) {

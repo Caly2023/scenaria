@@ -56,14 +56,14 @@ export function isImageGenerationEnabled(): boolean {
 }
 
 /** Transient server errors: the whole chain is replayed once. 429 is never retried. */
-export const RETRY_STATUSES: StatusName[] = ['UNAVAILABLE', 'INTERNAL', 'DEADLINE_EXCEEDED'];
+const RETRY_STATUSES: StatusName[] = ['UNAVAILABLE', 'INTERNAL', 'DEADLINE_EXCEEDED'];
 
 /**
  * Errors that move on to the next model. UNKNOWN is included because the plugin maps a
  * generateContent 403/404 (retired or forbidden model) to UNKNOWN; PERMISSION_DENIED because
  * the Interactions API answers 403 for a model the key may not use.
  */
-export const FALLBACK_STATUSES: StatusName[] = [
+const FALLBACK_STATUSES: StatusName[] = [
   'RESOURCE_EXHAUSTED',
   'UNAVAILABLE',
   'DEADLINE_EXCEEDED',

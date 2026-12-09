@@ -168,9 +168,6 @@ class TelemetryStore {
     return formatIdMapContext(this.getIdMapSnapshot());
   }
 
-  /** Kept for the stage agents; metrics are not collected any more (nothing read them). */
-  trackAiOperation(_stageName: string, _durationMs: number, _isSuccess: boolean) {}
-
   /** Sign-out: forget everything about the previous account. */
   reset() {
     this.hydrated.clear();

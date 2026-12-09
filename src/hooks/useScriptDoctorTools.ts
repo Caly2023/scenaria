@@ -93,7 +93,7 @@ export function useScriptDoctorTools({
       console.error(`[ScriptDoctor] Tool ${name} failed:`, error);
       const { classifyError } = await import("../lib/errorClassifier");
       const classification = classifyError(error);
-      if (retryAttempt < 1 && (classification.action === "RESYNC_AND_RETRY" || classification.type === "NotFoundError")) {
+      if (retryAttempt < 1 && classification.type === "NotFoundError") {
         await contextAssembler.hydrateFullIdMap(currentProject.id);
         return run(call, retryAttempt + 1);
       }

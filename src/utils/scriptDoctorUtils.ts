@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatPart, ScriptDoctorMessage, ToolCall } from "../types/scriptDoctor";
+import { mapPrimitiveToDb, stripUndefined } from "./primitiveUtils";
 
 export function classifyComplexity(content: string): "simple" | "moderate" | "complex" {
   const lower = content.toLowerCase();
@@ -86,4 +87,23 @@ export function buildHistory(messages: ScriptDoctorMessage[]): ChatMessage[] {
   }
   while (history.length > 0 && history[0].role !== "user") history.shift();
   return history;
+}
+
+/** `title`, `content`, `name` and `description` must be strings (Firestore rules): coerce anything else. */
+function asText(value: unknown): string {
+  if (typeof value === "string") return value;
+  return typeof value === "object" ? JSON.stringify(value) : String(value as string | number | boolean);
+}
+
+/**
+ * The one way the Script Doctor turns primitive fields into a document: text
+ * fields are strings, `id` and timestamps are dropped, and the shape goes
+ * through `mapPrimitiveToDb` like every other writer.
+ */
+export function primitiveData(stage: string, fields: Record<string, unknown>): Record<string, unknown> {
+  const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = fields;
+  for (const key of ["title", "content", "name", "description"] as const) {
+    if (rest[key] !== undefined && rest[key] !== null) rest[key] = asText(rest[key]);
+  }
+  return stripUndefined(mapPrimitiveToDb(stage, rest));
 }

@@ -45,7 +45,7 @@ export function isAllowedMediaUrl(
 export const ALLOWED_MEDIA_URL_PATTERN =
   /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/res\.cloudinary\.com\/)/i;
 
-export class DisallowedMediaError extends Error {
+class DisallowedMediaError extends Error {
   readonly status = 'INVALID_ARGUMENT';
   constructor() {
     super('Media URL not allowed');
@@ -61,6 +61,6 @@ export function assertAllowedMediaUrls(urls: Iterable<string | undefined>): void
 }
 
 /** Collects every media URL found in a list of chat messages. */
-export function mediaUrlsIn(messages: { content: { media?: { url: string } }[] }[]): string[] {
+function mediaUrlsIn(messages: { content: { media?: { url: string } }[] }[]): string[] {
   return messages.flatMap((m) => m.content.map((part) => part.media?.url).filter((u): u is string => !!u));
 }

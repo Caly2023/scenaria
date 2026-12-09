@@ -33,4 +33,3 @@ export const flows = {
   characterImage,
 } satisfies Record<FlowName, unknown>;
 
-export { IMAGE_REQUIRES_BILLING } from './characterImage';

@@ -173,10 +173,10 @@ export const SCRIPT_DOCTOR_TOOLS = [
   },
 ] as const;
 
-export type ScriptDoctorTool = (typeof SCRIPT_DOCTOR_TOOLS)[number];
+type ScriptDoctorTool = (typeof SCRIPT_DOCTOR_TOOLS)[number];
 export type ScriptDoctorToolName = ScriptDoctorTool['name'];
 /** Validated arguments of one tool. */
-export type ToolInput<N extends ScriptDoctorToolName> = z.infer<Extract<ScriptDoctorTool, { name: N }>['input']>;
+type ToolInput<N extends ScriptDoctorToolName> = z.infer<Extract<ScriptDoctorTool, { name: N }>['input']>;
 
 const TOOLS_BY_NAME = new Map<string, ScriptDoctorTool>(SCRIPT_DOCTOR_TOOLS.map((tool) => [tool.name, tool]));
 

@@ -1,4 +1,4 @@
-import type { AgentOutput, ContentPrimitive, OrchestratorAction, OrchestratorDecision, ProjectContext } from '../../types/stageContract';
+import type { AgentOutput, ContentPrimitive, OrchestratorAction, ProjectContext } from '../../types/stageContract';
 import type { WorkflowStage } from '../../types';
 import { agentRegistry } from '../../agents/agentRegistry';
 
@@ -38,22 +38,4 @@ export async function runAgentAction(
     default:
       return { ...(await agent.evaluate(currentContent, context)), content: [] };
   }
-}
-
-/** Compatibility wrapper: same as runAgentAction with the decision's action and stage. */
-export function dispatchToAgent(
-  decision: OrchestratorDecision,
-  context: ProjectContext,
-  currentContent: ContentPrimitive[],
-): Promise<AgentOutput> {
-  return runAgentAction(
-    {
-      action: decision.action,
-      stage: decision.targetStage,
-      primitiveId: decision.targetPrimitiveId,
-      instruction: decision.instruction,
-    },
-    context,
-    currentContent,
-  );
 }

@@ -4,7 +4,7 @@ import { updateSubcollectionDoc } from '../../services/firebase/repo';
 import { mapPrimitiveToDb } from '../../utils/primitiveUtils';
 import { runAsyncAction } from '../../utils/actionUtils';
 import { useEvent } from '../useEvent';
-import { toText, type ActionDeps } from './types';
+import type { ActionDeps } from './types';
 
 const BIBLE = 'Story Bible';
 
@@ -17,7 +17,7 @@ export function useLocationActions({ projectId, stageContents, addToast, busy, s
       async () => {
         const briefText = (stageContents['Project Brief'] ?? []).map((p) => p.content).join('\n\n');
         const developed = await geminiService.deepDevelopLocation({ name: loc.title || '', description: loc.content || '' }, briefText);
-        const content = toText(developed);
+        const content = developed.trim();
         if (!content) return;
         await trackWrite(
           updateSubcollectionDoc({

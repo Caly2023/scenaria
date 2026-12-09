@@ -1,22 +1,42 @@
-import { serverTimestamp } from 'firebase/firestore';
-import { store } from '../../store';
-import { firebaseService } from '../firebaseService';
-import { AgentOutput, PersistResult } from '../../types/stageContract';
+import { firebaseRepo } from '../firebaseService';
+import type { AgentOutput, ContentPrimitive, PersistResult } from '../../types/stageContract';
 import { stageRegistry } from '../../config/stageRegistry';
 import { telemetryService } from '../telemetryService';
 import { stripUndefined, isTemporaryId, mapPrimitiveToDb } from '../../utils/primitiveUtils';
 
+/** The rules accept only strings in `title` and `content`: never write an object there. */
+function asText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value === undefined || value === null) return '';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value as string | number | boolean);
+}
+
+function toDoc(projectId: string, stageName: string, prim: ContentPrimitive, index: number): Record<string, unknown> {
+  return stripUndefined(mapPrimitiveToDb(stageName, {
+    title: asText(prim.title),
+    content: asText(prim.content),
+    order: typeof prim.order === 'number' ? prim.order : index,
+    primitiveType: prim.primitiveType,
+    projectId,
+    agentGenerated: prim.agentGenerated ?? true,
+    agentVersion: prim.agentVersion ?? '3.0',
+    visualPrompt: prim.visualPrompt,
+    referencePrompts: prim.referencePrompts,
+    // Extras are written at the root by mapPrimitiveToDb; core fields above always win.
+    metadata: prim.metadata,
+  }));
+}
+
 /**
- * Persists an AgentOutput to Firestore in strict order:
- * 1. Write Analysis
- * 2. Write Content (subcollection primitives)
- * 3. Write State
+ * Persists an AgentOutput in order: analysis, then content, then state.
  *
- * NEVER skips or reorders these steps.
- *
- * `analysisOnly` writes the analysis and the state and never touches the
- * primitives (an evaluation must not overwrite edits made meanwhile).
- * `replaceAll` clears the stage only when there is new content to write.
+ * - `analysisOnly` writes the analysis and the state and never touches the
+ *   primitives (an evaluation must not overwrite edits made meanwhile).
+ * - `replaceAll` replaces the stage in one pass: the new documents are written
+ *   first and the old ones deleted after, so a failure never empties the stage.
+ *   With no new content nothing is replaced.
+ * - Otherwise primitives with a real id are created or merged (upsert), the
+ *   others are added.
  */
 export async function persistAgentOutput(
   projectId: string,
@@ -27,86 +47,38 @@ export async function persistAgentOutput(
   const primitiveIds: string[] = [];
 
   try {
-    // ── STEP 1: Write Analysis ────────────────────────────────────────────────
     telemetryService.setStatus('persist_analysis', '📊', `Writing analysis for ${stageName}...`);
-    await store.dispatch(firebaseService.endpoints.updateProjectField.initiate({
+    await firebaseRepo.updateProjectField({
       id: projectId,
       field: `stageAnalyses.${stageName}`,
-      content: { ...output.analysis, updatedAt: output.analysis.updatedAt || Date.now() }
-    })).unwrap();
+      content: { ...output.analysis, updatedAt: output.analysis.updatedAt || Date.now() },
+    });
 
-    // ── STEP 2: Write Content (subcollection) ─────────────────────────────────
-    telemetryService.setStatus('persist_content', '📡', `Writing content for ${stageName}...`);
-    let stageDef;
-    try {
-      stageDef = stageRegistry.get(stageName);
-    } catch {
-      // Unknown stage — skip subcollection write
-      telemetryService.setStatus('persist_content', '⚠️', `Unknown stage ${stageName} — skipping subcollection write`);
-    }
-
+    const stageDef = stageRegistry.has(stageName) ? stageRegistry.get(stageName) : undefined;
     if (stageDef && output.content.length > 0 && !options.analysisOnly) {
+      telemetryService.setStatus('persist_content', '📡', `Writing content for ${stageName}...`);
+      const { collectionName } = stageDef;
+      const docs = output.content.map((prim, i) => toDoc(projectId, stageName, prim, i));
+
       if (options.replaceAll) {
-        // Delete existing before writing new ones
-        await store.dispatch(firebaseService.endpoints.clearSubcollection.initiate({ projectId, collectionName: stageDef.collectionName })).unwrap();
-      }
-
-      // Write all content primitives in parallel
-      const writeResults = await Promise.all(
-        output.content.map(async (prim, i) => {
-          const data = stripUndefined(mapPrimitiveToDb(stageName, {
-            title: prim.title,
-            content: prim.content,
-            order: prim.order ?? i,
-            primitiveType: prim.primitiveType,
-            agentGenerated: prim.agentGenerated ?? true,
-            agentVersion: prim.agentVersion ?? '2.0',
-            projectId,
-            updatedAt: serverTimestamp(),
-            visualPrompt: prim.visualPrompt,
-            referencePrompts: prim.referencePrompts,
-            ...(prim.metadata || {})
-          }));
-          
-          // If primitive has a real Firestore ID (not a temp one) → update
-          if (prim.id && !isTemporaryId(prim.id)) {
-            // Real Firestore ID — update existing document
-            try {
-              await store.dispatch(firebaseService.endpoints.updateSubcollectionDoc.initiate({
-                projectId,
-                collectionName: stageDef.collectionName,
-                docId: prim.id,
-                data
-              })).unwrap();
+        primitiveIds.push(...(await firebaseRepo.replaceSubcollection({ projectId, collectionName, docs })));
+      } else {
+        const ids = await Promise.all(
+          output.content.map(async (prim, i) => {
+            if (prim.id && !isTemporaryId(prim.id)) {
+              await firebaseRepo.updateSubcollectionDoc({ projectId, collectionName, docId: prim.id, data: docs[i], upsert: true });
               return prim.id;
-            } catch {
-              // Doc might not exist yet — fall through to addDoc
             }
-          }
-
-          // Create new document
-          const newRefId = await store.dispatch(firebaseService.endpoints.addSubcollectionDoc.initiate({
-            projectId,
-            collectionName: stageDef.collectionName,
-            data
-          })).unwrap();
-          return newRefId;
-        })
-      );
-
-      primitiveIds.push(...writeResults);
+            return firebaseRepo.addSubcollectionDoc({ projectId, collectionName, data: docs[i] });
+          }),
+        );
+        primitiveIds.push(...ids);
+      }
       telemetryService.invalidateStage(stageName);
     }
 
-    // ── STEP 3: Write State ───────────────────────────────────────────────────
     telemetryService.setStatus('persist_state', '✅', `State: ${output.state} for ${stageName}`);
-    await store.dispatch(firebaseService.endpoints.updateProjectField.initiate({
-      id: projectId,
-      field: `stageStates.${stageName}`,
-      content: output.state
-    })).unwrap();
-
-    telemetryService.setStatus('Confirmed', '✅', `${stageName} persisted (Analysis→Content→State)`);
+    await firebaseRepo.updateProjectField({ id: projectId, field: `stageStates.${stageName}`, content: output.state });
 
     return { success: true, primitiveIds };
   } catch (error: unknown) {

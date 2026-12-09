@@ -1,19 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { AgentOutput, ProjectContext } from '../../types/stageContract';
 
-// Firestore writes go through RTK endpoints: record them instead.
+// Firestore writes go through firebaseRepo: record them instead.
 const writes: { endpoint: string; args: Record<string, unknown> }[] = [];
-vi.mock('../../store', () => ({
-  store: {
-    dispatch: (action: { endpoint: string; args: Record<string, unknown> }) => {
-      writes.push(action);
-      return { unwrap: async () => (action.endpoint === 'addSubcollectionDoc' ? `doc-${writes.length}` : null) };
-    },
-  },
-}));
+const record = (endpoint: string, result: unknown = null) => async (args: Record<string, unknown>) => {
+  writes.push({ endpoint, args });
+  return typeof result === 'function' ? (result as () => unknown)() : result;
+};
 vi.mock('../firebaseService', () => ({
-  firebaseService: {
-    endpoints: new Proxy({}, { get: (_t, endpoint: string) => ({ initiate: (args: Record<string, unknown>) => ({ endpoint, args }) }) }),
+  firebaseRepo: {
+    updateProjectField: record('updateProjectField'),
+    updateSubcollectionDoc: record('updateSubcollectionDoc'),
+    addSubcollectionDoc: record('addSubcollectionDoc', () => `doc-${writes.length}`),
+    replaceSubcollection: async (args: { docs: unknown[] }) => {
+      writes.push({ endpoint: 'replaceSubcollection', args });
+      return args.docs.map((_, i) => `new-${i}`);
+    },
   },
 }));
 vi.mock('../telemetryService', () => ({ telemetryService: { setStatus: vi.fn(), invalidateStage: vi.fn() } }));
@@ -43,9 +45,22 @@ describe('persistAgentOutput', () => {
     expect(writes.map((w) => w.endpoint)).toEqual(['updateProjectField', 'updateProjectField']);
   });
 
-  it('with replaceAll clears the stage only when there is new content', async () => {
+  it('with replaceAll replaces the stage only when there is new content', async () => {
     await persistAgentOutput('p1', 'Treatment', { analysis, state: 'empty', content: [] }, { replaceAll: true });
-    expect(writes.some((w) => w.endpoint === 'clearSubcollection')).toBe(false);
+    expect(writes.some((w) => w.endpoint === 'replaceSubcollection')).toBe(false);
+  });
+
+  it('never writes an object into content', async () => {
+    const odd = { ...primitive('a'), content: { beats: ['x'] } as unknown as string };
+    await persistAgentOutput('p1', 'Treatment', { analysis, state: 'good', content: [odd] });
+    const added = writes.find((w) => w.endpoint === 'addSubcollectionDoc');
+    expect(typeof (added?.args.data as Record<string, unknown>).content).toBe('string');
+  });
+
+  it('merges a primitive that has a real id (upsert)', async () => {
+    await persistAgentOutput('p1', 'Treatment', { analysis, state: 'good', content: [primitive('AbCdEfGhIjKlMnOpQrSt')] });
+    const updated = writes.find((w) => w.endpoint === 'updateSubcollectionDoc');
+    expect(updated?.args).toMatchObject({ docId: 'AbCdEfGhIjKlMnOpQrSt', upsert: true });
   });
 });
 
@@ -75,12 +90,10 @@ describe('generateStage', () => {
     expect(writes).toEqual([]);
   });
 
-  it('generates first, then replaces', async () => {
+  it('generates first, then replaces the stage in one pass', async () => {
     generate.mockResolvedValue({ analysis, state: 'good', content: [primitive('tmp_1')] });
     await generateStage({ projectId: 'p1', stage: 'Treatment', context, replace: true });
-    const order = writes.map((w) => w.endpoint);
-    expect(order.indexOf('clearSubcollection')).toBeGreaterThan(-1);
-    expect(order.indexOf('clearSubcollection')).toBeLessThan(order.indexOf('addSubcollectionDoc'));
+    expect(writes.map((w) => w.endpoint)).toEqual(['updateProjectField', 'replaceSubcollection', 'updateProjectField']);
   });
 
   it('runs one generation per project and stage at a time', async () => {

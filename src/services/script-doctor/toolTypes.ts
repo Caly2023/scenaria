@@ -5,7 +5,7 @@ import { ScriptDoctorMessage, ToolResult } from "../../types/scriptDoctor";
 import { ContentPrimitive } from "../../types/stageContract";
 import { Project } from "../../types";
 
-export interface ScriptDoctorToolContext {
+interface ScriptDoctorToolContext {
   currentProject: Project;
   stageContents: Record<string, ContentPrimitive[]>;
   characters: ContentPrimitive[];

@@ -3,16 +3,22 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
+    "dev:emulators": "NEXT_PUBLIC_FIREBASE_EMULATORS=true next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
+    "test:coverage": "vitest run --project unit --coverage",
     "test:rules": "firebase emulators:exec --only firestore --project demo-scenaria-rules \"vitest run --project rules\"",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "dev:emulators": "NEXT_PUBLIC_FIREBASE_EMULATORS=true next dev --turbopack",
-    "test:coverage": "vitest run --project unit --coverage"
+    "knip": "knip",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.45.0",
@@ -51,7 +57,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.5.1",
-    "eslint-plugin-react-hooks": "^7.0.1",
     "firebase-tools": "^15.38.1",
     "globals": "^17.15.0",
     "knip": "^6.54.0",

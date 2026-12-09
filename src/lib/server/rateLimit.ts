@@ -1,3 +1,4 @@
+import 'server-only';
 
 /**
  * Small fixed-window rate limiter kept in memory.

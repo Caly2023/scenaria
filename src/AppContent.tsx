@@ -11,7 +11,7 @@ import { ScriptDoctor as ScriptDoctorComponent } from "./components/script-docto
 import { ttsService } from "./services/ttsService";
 import { PWAInstallPrompt } from "./components/ui/PWAInstallPrompt";
 import { LoginPage } from "./components/auth/LoginPage";
-import { useProject } from "./contexts/ProjectContext";
+import { useDoctor, useProjectActions, useProjectData, useProjectUi } from "./contexts/ProjectContext";
 import { useAuth } from "./contexts/AuthContext";
 import { useToast, useToasts } from "./contexts/ToastContext";
 import { errorMessage } from "./utils/actionUtils";
@@ -27,16 +27,10 @@ export function AppContent() {
   const connectionError = isAuthReady && !user && isOffline;
   const { addToast, setToasts } = useToast();
   const toasts = useToasts();
-  const project = useProject();
-  const { 
-    currentProject, activeStage, isProjectLoading, isProjectNotFound,
-    handleProjectExit, handleProjectCreate,
-    handleStageChange, handleSubcollectionUpdate,
-    stageContents,
-    handleAiMagic,
-    handleToggleDoctor,
-    isFocusMode, handleCloseFocus, focusedPrimitiveId, focusedStageId
-  } = project;
+  const { currentProject, activeStage, isProjectLoading, isProjectNotFound, stageContents } = useProjectData();
+  const { handleProjectExit, handleProjectCreate, handleStageChange, handleSubcollectionUpdate, handleAiMagic } = useProjectActions();
+  const { handleToggleDoctor } = useDoctor();
+  const { isFocusMode, handleCloseFocus, focusedPrimitiveId, focusedStageId } = useProjectUi();
 
   const {
     theme, language, accessibilitySettings, setAccessibilitySettings,

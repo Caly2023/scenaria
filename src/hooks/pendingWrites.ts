@@ -31,11 +31,19 @@ export class PendingWrites {
   private listeners = new Set<() => void>();
   private status: SyncStatus = 'synced';
 
+  private readonly writer: (write: PendingWrite) => Promise<unknown>;
+  private readonly onError: (write: PendingWrite, error: unknown) => void;
+  private readonly delayMs: number;
+
   constructor(
-    private readonly writer: (write: PendingWrite) => Promise<unknown>,
-    private readonly onError: (write: PendingWrite, error: unknown) => void,
-    private readonly delayMs = 500,
-  ) {}
+    writer: (write: PendingWrite) => Promise<unknown>,
+    onError: (write: PendingWrite, error: unknown) => void,
+    delayMs = 500,
+  ) {
+    this.writer = writer;
+    this.onError = onError;
+    this.delayMs = delayMs;
+  }
 
   schedule(write: PendingWrite): void {
     const key = keyOf(write);

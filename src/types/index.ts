@@ -1,4 +1,5 @@
-export type ProjectFormat = 'Short Film' | 'Feature' | 'Series';
+/** 'Auto' lets the AI pick the format from the idea (the value stored by project creation). */
+export type ProjectFormat = 'Short Film' | 'Feature' | 'Series' | 'Auto';
 
 // Re-export from stageContract for convenience
 export type { ContentPrimitive } from './stageContract';
@@ -25,6 +26,10 @@ export interface StageInsight extends StageAnalysis {
 }
 
 
+/**
+ * @deprecated Legacy view of a Story Bible character document. Read stored primitives as `PrimitiveDoc` and map
+ * them with `fromDoc` (lib/stageContent.ts); the UI and agents work with `ContentPrimitive`.
+ */
 export interface Character {
   id: string;
   name: string;
@@ -53,6 +58,7 @@ export interface Character {
   primitiveType?: string;
 }
 
+/** @deprecated Legacy view of a Story Bible location document (see `Character`). */
 export interface Location {
   id: string;
   name: string;
@@ -80,6 +86,8 @@ export interface ProjectMetadata {
 
 export interface Project {
   id: string;
+  /** Creator; only the owner may delete the project or change its collaborators (firestore.rules). */
+  ownerId?: string;
   metadata: ProjectMetadata;
   // ── Legacy fields removed in Phase 4 ──
   validatedStages: WorkflowStage[];
@@ -90,11 +98,14 @@ export interface Project {
   stageAnalyses?: Record<string, import('./stageContract').StageAnalysis>;
   // ── End new fields ────────────────────────────────────────────────────────
   collaborators: string[];
+  /** Last stage validated (written on validate). The UI's current stage comes from the URL. */
   activeStage: WorkflowStage;
+  /** Milliseconds; a pending server timestamp is read as the local estimate, never `null`. */
   createdAt: number;
   updatedAt: number;
 }
 
+/** @deprecated Legacy view of a stage document (see `Character`). */
 export interface Sequence {
   id: string;
   title: string;
@@ -140,9 +151,53 @@ export interface HydrationState {
 
 
 
+/** `success` is accepted for older callers but never shown (product rule: only real errors are toasted). */
+export type ToastType = "success" | "error" | "info";
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface Toast {
   id: string;
   message: string;
-  type: "success" | "error" | "info";
-  action?: { label: string; onClick: () => void };
+  type: ToastType;
+  action?: ToastAction;
+}
+
+/** The one toast signature (contexts/ToastContext.tsx). An `action` renders a button, e.g. « Réessayer ». */
+export type ToastFn = (message: string, type: ToastType, action?: ToastAction) => void;
+
+/** Header sync indicator: writes waiting or in flight → `syncing`; a failed write → `error`. */
+export type SyncStatus = 'synced' | 'syncing' | 'error';
+
+/**
+ * A stage primitive as stored in `projects/{id}/{stage collection}/{docId}`. Every writer goes through
+ * `mapPrimitiveToDb` (utils/primitiveUtils.ts) and every reader through `fromDoc` (lib/stageContent.ts).
+ *
+ * - `title`/`content` are canonical. Story Bible documents also carry `name`/`description` (same values) for
+ *   older readers; when both exist, `name`/`description` win (old renames wrote stray partial `title`s).
+ * - Stage-specific extras (role, tier, views, deepDevelopment, atmosphere, shot fields...) are stored at the
+ *   ROOT, as the AI persister writes them; `fromDoc` gathers them into `ContentPrimitive.metadata`.
+ * - `metadata` (nested map) holds `images` (validated cinematic images, by slot) and free-form maps such as the
+ *   Script Doctor's insight scores. For keys present at both levels, the root wins, except `images`.
+ */
+export interface PrimitiveDoc {
+  id: string;
+  title?: string;
+  content?: string;
+  name?: string;
+  description?: string;
+  order?: number;
+  primitiveType?: string;
+  projectId?: string;
+  agentGenerated?: boolean;
+  agentVersion?: string;
+  visualPrompt?: string;
+  referencePrompts?: { prompt: string; description: string }[];
+  metadata?: Record<string, unknown> & { images?: string[] };
+  createdAt?: number;
+  updatedAt?: number;
+  [extra: string]: unknown;
 }

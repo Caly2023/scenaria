@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { stageRegistry } from "../config/stageRegistry";
 import { contextAssembler } from "../services/context";
@@ -38,17 +38,24 @@ export function useScriptDoctorTools({
   triggerStageGeneration,
 }: UseScriptDoctorToolsProps) {
   const { t } = useTranslation();
-  const subcollectionMap = stageRegistry.getSubcollectionMap();
-  
-  const storyBiblePrims = stageContents["Story Bible"] || [];
-  const characters = storyBiblePrims.filter(p => p.primitiveType === "character");
-  const locations = storyBiblePrims.filter(p => p.primitiveType === "location");
+  // The stage registry is static, so the map is computed once.
+  const subcollectionMap = useMemo(() => stageRegistry.getSubcollectionMap(), []);
+
+  // Memoized so that executeToolCall keeps a stable identity between renders.
+  const { characters, locations } = useMemo(() => {
+    const storyBiblePrims = stageContents["Story Bible"] || [];
+    return {
+      characters: storyBiblePrims.filter(p => p.primitiveType === "character"),
+      locations: storyBiblePrims.filter(p => p.primitiveType === "location"),
+    };
+  }, [stageContents]);
 
   const executeToolCall = useCallback(async (
-    call: ToolCall,
-    retryAttempt: number = 0,
+    initialCall: ToolCall,
+    initialRetryAttempt: number = 0,
     botMsgId?: string | null,
   ): Promise<ToolResult> => {
+   const run = async (call: ToolCall, retryAttempt: number): Promise<ToolResult> => {
     const { name, args = {} } = call;
     setActiveTool(name);
 
@@ -88,14 +95,16 @@ export function useScriptDoctorTools({
       const classification = classifyError(error);
       if (retryAttempt < 1 && (classification.action === "RESYNC_AND_RETRY" || classification.type === "NotFoundError")) {
         await contextAssembler.hydrateFullIdMap(currentProject.id);
-        return executeToolCall(call, retryAttempt + 1, botMsgId);
+        return run(call, retryAttempt + 1);
       }
       return { success: false, error: classification.userMessage, error_code: 0 };
     }
+   };
+   return run(initialCall, initialRetryAttempt);
   }, [
     currentProject, stageContents, characters, locations, subcollectionMap,
     addToast, setRefiningBlockId, setLastUpdatedPrimitiveId, handleStageAnalyze,
-    setAiStatus, setDoctorMessages, t, handleStageChange, triggerStageGeneration
+    setActiveTool, setAiStatus, setDoctorMessages, t, handleStageChange, triggerStageGeneration
   ]);
 
   return { executeToolCall };

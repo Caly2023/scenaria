@@ -103,7 +103,7 @@ export class SequencerAgent extends BaseStageAgent {
         raw.suggestedPrompt
       );
       return { analysis, state: this.computeState(analysis) };
-    } catch (err) {
+    } catch {
       return { analysis: this.buildAnalysis('Sequencer ready.'), state: 'good' };
     }
   }

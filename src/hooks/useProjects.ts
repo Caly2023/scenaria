@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { User } from 'firebase/auth';
 import { Project, WorkflowStage } from '../types';
 import { useProjectData } from './useProjectData';
@@ -145,11 +145,6 @@ export function useProjects(user: User | null, addToast: (msg: string, type: 'er
       setIsTyping(false);
     }
   }, [currentProject, stageContents, addToast, setIsTyping, getProjectContext]);
-
-  // Ref holds the latest merged metadata so we always write a complete object,
-  // even when multiple fields are changed in rapid succession before the timer fires.
-  const pendingMetadataRef = useRef<Project['metadata'] | null>(null);
-  const metadataDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   const [updateProjectFields] = useUpdateProjectFieldsMutation();
 

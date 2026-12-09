@@ -1,7 +1,7 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
-import { getArgString, getArgRecord, getArgArray, getArgNumber } from "../../utils/scriptDoctorUtils";
+import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
 import { mapPrimitiveToDb, stripUndefined } from "../../utils/primitiveUtils";
 import { WorkflowStage } from "../../types";
 import { registerUndoableAction } from "./safetyTools";
@@ -64,7 +64,7 @@ export const updatePrimitives: ToolHandler = async (args, context) => {
 };
 
 export const executeMultiStageFix: ToolHandler = async (args, context) => {
-  const { currentProject, subcollectionMap, stageContents, handleStageAnalyze, addToast, t } = context;
+  const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
   const fixes = getArgArray(args, "fixes") ?? [];
   telemetryService.setStatus("execute_multi_stage_fix", "🔗", `Coordinating multi-stage architectural fix...`);
   
@@ -100,7 +100,7 @@ export const executeMultiStageFix: ToolHandler = async (args, context) => {
 };
 
 export const addPrimitives: ToolHandler = async (args, context) => {
-  const { currentProject, subcollectionMap, stageContents, handleStageAnalyze, addToast, t } = context;
+  const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
   const stage = getArgString(args, "stage") ?? "";
   const primitivesArray = getArgArray(args, "primitives") ?? [];
   

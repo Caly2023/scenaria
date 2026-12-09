@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Copy, Check, X, Loader2, RefreshCw, Trash2, Image as ImageIcon } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { ContentPrimitive } from '@/types';
 
@@ -22,7 +21,6 @@ export const CinematicImageModal: React.FC<CinematicImageModalProps> = ({
   onValidate,
   onDelete
 }) => {
-  const { t } = useTranslation();
   const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   

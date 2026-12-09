@@ -6,7 +6,7 @@ import { stageRegistry } from "../../config/stageRegistry";
 import { stripUndefined } from "../../utils/primitiveUtils";
 
 export const fetchProjectState: ToolHandler = async (args, context) => {
-  const { currentProject, stageContents, characters, locations } = context;
+  const { currentProject, stageContents } = context;
   telemetryService.setStatus("fetch_project_state", "🧠", "Loading full project state...");
   const idMapSnapshot = telemetryService.getIdMapSnapshot();
   
@@ -203,7 +203,7 @@ export const updateStageInsight: ToolHandler = async (args, context) => {
  * run_project_diagnostics
  */
 export const runProjectDiagnostics: ToolHandler = async (args, context) => {
-  const { currentProject, stageContents, characters, locations } = context;
+  const { currentProject, stageContents } = context;
   telemetryService.setStatus("run_project_diagnostics", "🔍", "Running deep project diagnostics...");
 
   const issues: string[] = [];

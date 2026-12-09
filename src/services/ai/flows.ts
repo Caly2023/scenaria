@@ -413,7 +413,7 @@ function isQuotaErr(e: unknown): boolean {
  */
 async function tryImageModel(model: string, messages: MessageData[]): Promise<string[]> {
   const response = await ai.generate({
-    model: model as any,
+    model,
     messages,
     config: { 
       responseModalities: ['TEXT', 'IMAGE'],
@@ -557,7 +557,7 @@ Contexte actuel (Idée Initiale) : ${context}`;
         productionNotes: z.string().describe('A comprehensive "Note d\'Intention" and Director\'s Vision (800+ words). Detailed visual style, camera logic, lighting, color palette, soundscape, thematic goals, metaphors, and cinematic references.')
       }),
       outputSchema: z.object({ success: z.boolean() })
-    }, async (input) => {
+    }, async () => {
       return { success: true };
     });
 

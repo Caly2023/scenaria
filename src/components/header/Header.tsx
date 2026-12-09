@@ -1,11 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { 
   ChevronRight, 
   RefreshCw,
-  Info,
-  Accessibility,
-  Search,
-  Users,
   Sparkles,
   Check,
   ShieldCheck,
@@ -13,13 +9,10 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'motion/react';
 import { useProject } from '@/contexts/ProjectContext';
 import { triggerHaptic } from '@/lib/haptics';
 
 // Sub-components
-import { AccessibilityMenu } from './AccessibilityMenu';
-import { ProjectHistorySidebar } from './ProjectHistorySidebar';
 import { ConfirmationModal } from '../ui/ConfirmationModal';
 
 interface HeaderProps {
@@ -40,30 +33,18 @@ interface HeaderProps {
 
 export function Header({ 
   isCompact,
-  accessibilitySettings,
-  onAccessibilityChange,
   onSettingsClick,
-  onInfoClick,
   onTitleClick,
   isTitleOpen,
-  isHistoryOpen,
   setIsHistoryOpen,
   user
 }: HeaderProps) {
   const project = useProject();
-  const { 
-    currentProject, 
-    projects: projectHistory, 
-    handleProjectSelect: onProjectSelect, 
-    handleProjectExit: onNewStory,
-    syncStatus 
-  } = project;
+  const { currentProject, syncStatus } = project;
 
   const projectName = currentProject?.metadata?.title || "Untitled";
-  const currentProjectId = currentProject?.id || "";
   const { t } = useTranslation();
   
-  const [isAccessOpen, setIsAccessOpen] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
@@ -77,7 +58,7 @@ export function Header({
 
   const insight = currentProject?.stageAnalyses?.[activeStage];
   const isReady = insight
-    ? ('isReady' in insight ? (insight as any).isReady : (('issues' in insight && (insight as any).issues) ? (insight as any).issues.length === 0 : false))
+    ? ('isReady' in insight ? !!insight.isReady : (insight.issues ? insight.issues.length === 0 : false))
     : false;
 
   const isGenerating = isTyping || (hydrationState.isHydrating && hydrationState.hydratingStage === activeStage);
@@ -96,13 +77,6 @@ export function Header({
     triggerHaptic('medium');
     setShowConfirmModal(true);
   };
-
-  const toggleAccess = useCallback((key: keyof typeof accessibilitySettings) => {
-    onAccessibilityChange({
-      ...accessibilitySettings,
-      [key]: !accessibilitySettings[key]
-    });
-  }, [accessibilitySettings, onAccessibilityChange]);
 
   return (
     <>

@@ -9,7 +9,7 @@ import { WorkflowStage } from "../../types";
  * Permet à l'agent de "diriger l'écran" pendant qu'il explique son analyse dans le chat.
  */
 export const navigateToStage: ToolHandler = async (args, context) => {
-  const { handleStageChange, addToast, t } = context;
+  const { handleStageChange, addToast } = context;
   const stage = getArgString(args, "stage") as WorkflowStage ?? "";
 
   if (!stage) return { success: false, error: "stage argument is required" };
@@ -83,7 +83,7 @@ export const focusElement: ToolHandler = async (args, context) => {
  * Permet à l'agent de manipuler l'interface utilisateur en ouvrant ou fermant
  * des panneaux spécifiques (chat, settings, sidebar, help).
  */
-export const toggleUiPanel: ToolHandler = async (args, context) => {
+export const toggleUiPanel: ToolHandler = async (args, _context) => {
   const panel = getArgString(args, "panel") ?? "";
   const state = getArgString(args, "state") ?? "toggle"; // "open" | "close" | "toggle"
 

@@ -126,7 +126,7 @@ class ScriptDoctorAgent {
 
         // Inject explicit STOP signal for successful mutations
         let finalToolResult = toolResult;
-        if (mutationTools.includes(call.name) && (toolResult as any)?.success !== false) {
+        if (mutationTools.includes(call.name) && (toolResult as { success?: unknown } | null | undefined)?.success !== false) {
            finalToolResult = {
                ...(typeof toolResult === "object" && toolResult !== null ? toolResult : { result: toolResult }),
                _SYSTEM_DIRECTIVE_: "ACTION SUCCESSFUL. DO NOT CALL ANY MORE TOOLS. Provide your final markdown response to the user and stop."

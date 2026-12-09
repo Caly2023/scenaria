@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Bot, User, Check, ArrowUp, ChevronDown, MessageSquare, Plus, Wand2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ProjectMetadata, ExtractedData } from '../../types';
+import { ExtractedData } from '../../types';
 import { cn } from '@/lib/utils';
 import { DictationButton } from '../ui/DictationButton';
 import { useAppAuth } from '../../hooks/useAppAuth';
@@ -29,7 +28,6 @@ interface DiscoveryFlowProps {
 }
 
 export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClearError }: DiscoveryFlowProps) {
-  const { t } = useTranslation();
   const { user } = useAppAuth();
   const isOnline = useOnlineStatus();
   const dispatch = useDispatch();
@@ -43,7 +41,6 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
   const [extractedData, setExtractedData] = useState<ExtractedData | null>(persistedSession?.extractedData || null);
   const [isSaving, setIsSaving] = useState(false);
   const [isHistoryCollapsed, setIsHistoryCollapsed] = useState(false);
-  const [isEditingExtracted, setIsEditingExtracted] = useState(false);
   const [editableExtractedData, setEditableExtractedData] = useState<ExtractedData | null>(persistedSession?.extractedData || null);
 
   const chatStartedRef = useRef(false);
@@ -543,7 +540,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
   );
 }
 
-function UserMessageContent({ content, isInitial }: { content: string; isInitial: boolean }) {
+function UserMessageContent({ content }: { content: string; isInitial?: boolean }) {
   const [isCollapsed, setIsCollapsed] = useState(content.length > 300);
 
   if (!isCollapsed) {

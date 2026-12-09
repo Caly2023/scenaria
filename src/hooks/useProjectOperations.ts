@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { User } from 'firebase/auth';
 import { collection, doc } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { geminiService } from '../services/geminiService';
 import { classifyError } from '../lib/errorClassifier';
 import { 
   useDeleteProjectMutation,
@@ -12,7 +10,6 @@ import {
 import { 
   Project, 
   WorkflowStage, 
-  ProjectMetadata, 
   ProjectFormat,
   ExtractedData
 } from '../types';

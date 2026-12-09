@@ -1,6 +1,5 @@
 import React, { Suspense } from 'react';
 import { useProject } from '../../contexts/ProjectContext';
-import { useTranslation } from 'react-i18next';
 import { stageRegistry } from '../../config/stageRegistry';
 import { UnifiedStage } from './UnifiedStage';
 import { StageSkeleton } from './StageSkeleton';
@@ -20,7 +19,6 @@ interface StageRendererProps {
 const StageRendererComponent = ({ CanvasErrorBoundary = DefaultBoundary }: StageRendererProps) => {
   const project = useProject();
   const { activeStage } = project;
-  const { t } = useTranslation();
 
   const definition = stageRegistry.get(activeStage);
 

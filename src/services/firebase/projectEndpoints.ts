@@ -69,7 +69,9 @@ export const projectApi = baseApi.injectEndpoints({
               );
             updateCachedData(() => serializeData<Project[]>(projs));
           });
-        } catch {}
+        } catch {
+          // cacheDataLoaded rejects when the entry is removed before loading: nothing to listen to.
+        }
         await cacheEntryRemoved;
         unsubscribe();
       },
@@ -112,7 +114,9 @@ export const projectApi = baseApi.injectEndpoints({
               }
             },
           );
-        } catch {}
+        } catch {
+          // cacheDataLoaded rejects when the entry is removed before loading: nothing to listen to.
+        }
         await cacheEntryRemoved;
         unsubscribe();
       },

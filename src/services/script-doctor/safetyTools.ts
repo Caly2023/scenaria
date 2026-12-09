@@ -1,6 +1,6 @@
 import { ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
-import { getArgString, getArgRecord, getArgArray } from "../../utils/scriptDoctorUtils";
+import { getArgString } from "../../utils/scriptDoctorUtils";
 
 /**
  * undo_last_action

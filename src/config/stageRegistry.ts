@@ -34,22 +34,12 @@ export interface StageDefinition {
 }
 
 import { 
-  Zap, 
-  LayoutGrid, 
   BookOpen, 
   FileText, 
   ListOrdered, 
   PenTool, 
-  ImageIcon,
-  Info,
-  Edit3,
   Layers,
-  MapPin,
-  Bot,
   Cpu,
-  Film,
-  Share,
-  Lightbulb
 } from 'lucide-react';
 
 const STAGES: StageDefinition[] = [

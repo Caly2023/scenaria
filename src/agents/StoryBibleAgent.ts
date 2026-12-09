@@ -196,7 +196,7 @@ ${unifiedCtx}`;
         raw.suggestedPrompt
       );
       return { analysis, state: this.computeState(analysis) };
-    } catch (err) {
+    } catch {
       return { 
         analysis: this.buildAnalysis('Story Bible analysis complete.'),
         state: 'good'

@@ -27,7 +27,6 @@ export function useAppCallbacks({
   currentProject,
   addToast,
   handleSubcollectionUpdate,
-  handleContentUpdate,
   handleStageValidate,
   stageContents,
 }: UseAppCallbacksProps) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, LayoutGrid, Check, Lock, ChevronUp } from 'lucide-react';
+import { Bot, LayoutGrid, Check, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';

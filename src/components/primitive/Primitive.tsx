@@ -14,7 +14,6 @@ import { MarkdownDisplay } from '@/components/ui/MarkdownDisplay';
 import { ttsService } from '@/services/ttsService';
 import { PrimitiveHeader } from './PrimitiveHeader';
 import { PrimitiveEmptyState } from './PrimitiveEmptyState';
-import { ContentPrimitive } from '@/types';
 
 export type PrimitiveType =
   | 'text'

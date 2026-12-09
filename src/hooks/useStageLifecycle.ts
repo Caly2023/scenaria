@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Project, WorkflowStage } from '../types';
 import { 
-  useUpdateProjectFieldMutation, 
   useUpdateProjectFieldsMutation,
   useClearSubcollectionMutation 
 } from '../services/firebaseService';
@@ -40,7 +39,6 @@ export function useStageLifecycle({
   hydrationState
 }: UseStageLifecycleProps) {
   const { t } = useTranslation();
-  const [updateField] = useUpdateProjectFieldMutation();
   const [updateFields] = useUpdateProjectFieldsMutation();
   const [clearSubcol] = useClearSubcollectionMutation();
 

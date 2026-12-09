@@ -45,7 +45,7 @@ export const researchContext: ToolHandler = async (args, context) => {
     } else {
       items = await contextAssembler.getStageStructure(currentProject.id, stageName);
     }
-  } catch (error) {
+  } catch {
     console.warn(`[research_context] Stage not found or inaccessible: ${stageName}`);
     return { success: false, error: `Stage context not found: ${stageName}` };
   }

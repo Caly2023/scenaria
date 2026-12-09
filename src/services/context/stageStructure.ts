@@ -1,5 +1,5 @@
 import { store } from "../../store";
-import { WorkflowStage, ContentPrimitive } from "../../types";
+import { ContentPrimitive } from "../../types";
 import { firebaseService } from "../firebaseService";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";

@@ -10,6 +10,7 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { setSession, clearSession as clearReduxSession } from '../../store/discoverySlice';
+import { getAuthHeaders } from '../../services/ai/authHeaders';
 
 interface Message {
   id: string;
@@ -90,7 +91,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error, onClea
         try {
           const res = await fetch('/api/genkit/discoveryChat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
             body: JSON.stringify({ messages: genkitMessages, context }),
           });
 

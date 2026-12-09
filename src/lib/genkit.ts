@@ -27,17 +27,46 @@ export const geminiImageGen2 = 'googleai/gemini-3.1-flash-image-preview';
 export const geminiImageGenPro = 'googleai/gemini-3-pro-image-preview';
 
 /**
+ * Text models a client may explicitly request through genericGeminiFlow.
+ * Anything else is rejected, so a caller cannot pick an arbitrary (or more
+ * expensive) model.
+ */
+export const ALLOWED_TEXT_MODELS = [
+  gemini31Pro,
+  gemini31FlashLite,
+  gemini3Flash,
+  gemini25Flash,
+  gemini25FlashLite,
+] as const;
+
+/**
+ * The Gemini key is read on the server only. GEMINI_API_KEY is the expected
+ * name; NEXT_PUBLIC_GEMINI_API_KEY is still accepted so an existing Vercel
+ * setup keeps working, but it should be renamed: variables starting with
+ * NEXT_PUBLIC_ are meant for the browser.
+ */
+function resolveGeminiApiKey(): string | undefined {
+  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
+  if (process.env.GOOGLE_GENAI_API_KEY) return process.env.GOOGLE_GENAI_API_KEY;
+  if (process.env.NEXT_PUBLIC_GEMINI_API_KEY) {
+    console.warn(
+      '[Genkit] Using NEXT_PUBLIC_GEMINI_API_KEY. Rename it to GEMINI_API_KEY in your Vercel project settings.',
+    );
+    return process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+  }
+  return undefined;
+}
+
+/**
  * GENKIT CONFIGURATION
- * Initializing Genkit with the Google AI plugin and global retry logic.
+ * Initializing Genkit with the Google AI plugin.
  */
 export const ai = genkit({
   plugins: [
     googleAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: resolveGeminiApiKey(),
     }),
   ],
   model: gemini31FlashLite, // Default model for the suite
 });
 
-// Export all models for use in flows
-export { };

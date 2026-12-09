@@ -1,56 +1,32 @@
-import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertCircle, RotateCcw } from 'lucide-react';
-
-interface Props {
-  children: ReactNode;
-}
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import i18n from 'i18next';
+import { Button } from './Button';
 
 interface State {
   hasError: boolean;
-  error: Error | null;
 }
 
-export class FormErrorBoundary extends Component<Props, State> {
-  public state: State = { hasError: false, error: null };
+/** Keeps a broken form from taking the whole screen down; offers to start it again. */
+export class FormErrorBoundary extends Component<{ children: ReactNode }, State> {
+  public state: State = { hasError: false };
 
-  public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+  public static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.group('Form Error');
-    console.error('Message:', error.message);
-    console.error('Stack:', error.stack);
-    console.error('Component Stack:', errorInfo.componentStack);
-    console.groupEnd();
+    console.error('Form error:', error, errorInfo.componentStack);
   }
 
-  private handleReset = () => {
-    this.setState({ hasError: false, error: null });
-  };
-
   public render() {
-    if (this.state.hasError) {
-      return (
-        <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-[#1a1a1a] text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-orange-500/10 flex items-center justify-center">
-            <AlertCircle className="w-6 h-6 text-orange-500" />
-          </div>
-          <h3 className="text-lg font-bold text-white tracking-tight">Form Encountered an Error</h3>
-          <p className="text-white/40 text-sm">
-            Something went wrong while rendering the settings.
-          </p>
-          <button 
-            onClick={this.handleReset} 
-            className="px-5 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 rounded-xl font-bold tracking-tight text-white transition-all flex items-center gap-2 mt-4"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset Form
-          </button>
-        </div>
-      );
-    }
-
-    return this.props.children;
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div role="alert" className="fixed inset-x-4 bottom-6 z-[5100] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#1c1c1c] p-4 shadow-2xl">
+        <p className="flex-1 text-subhead text-white/80">{i18n.t('errors.form.message')}</p>
+        <Button size="sm" variant="secondary" onClick={() => this.setState({ hasError: false })}>
+          {i18n.t('common.retry')}
+        </Button>
+      </div>
+    );
   }
 }

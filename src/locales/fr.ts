@@ -196,6 +196,17 @@ export const fr = {
       working: 'L’IA écrit…',
     },
     project: {
+      fields: {
+        title: 'Titre',
+        logline: 'Logline',
+        synopsis: 'Synopsis',
+        productionNotes: 'Notes de production',
+        format: 'Format',
+        genre: 'Genre',
+        tone: 'Ton',
+        targetDuration: 'Durée cible',
+        languages: 'Langues',
+      },
       deleteTitle: 'Supprimer le projet ?',
       deleteBody: 'Le projet et tout son contenu seront supprimés définitivement.',
     },
@@ -299,6 +310,31 @@ export const fr = {
         synopsis: 'Synopsis',
       },
     },
+    settings: {
+      profile: 'Profil',
+      profileHint: 'Nom et photo',
+      language: 'Langue',
+      accessibility: 'Accessibilité',
+      accessibilityHint: 'Contraste, texte et animations',
+      logout: 'Se déconnecter',
+      logoutTitle: 'Se déconnecter ?',
+      logoutBody: 'Vos projets restent enregistrés sur votre compte.',
+      name: 'Nom',
+      photo: 'Lien de la photo',
+      noName: 'Sans nom',
+      noPhoto: 'Aucune',
+      email: 'E-mail',
+      signIn: 'Connexion',
+      notSet: 'Non renseigné',
+      a11y: {
+        highContrast: 'Contraste élevé',
+        largeText: 'Texte agrandi',
+        reducedMotion: 'Animations réduites',
+      },
+    },
+    login: {
+      failed: 'La connexion a échoué. Vérifiez votre connexion et réessayez.',
+    },
     stages: {
 
       'Project Brief': {
@@ -345,6 +381,23 @@ export const fr = {
       }
     },
     errors: {
+      notFound: {
+        title: 'Projet introuvable',
+        message: 'Ce projet a peut-être été supprimé, ou le lien est incorrect.',
+        action: 'Retour à l’accueil',
+      },
+      connection: {
+        title: 'Connexion impossible',
+        message: 'Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.',
+      },
+      bug: {
+        title: 'Quelque chose s’est mal passé',
+        message: 'L’application a rencontré une erreur. Votre travail est enregistré au fil de l’eau.',
+        action: 'Recharger',
+      },
+      form: {
+        message: 'Ce formulaire a rencontré une erreur.',
+      },
       ai: {
         RATE_LIMITED: 'Trop de demandes en peu de temps. Patientez un instant.',
         AI_QUOTA: 'Le quota gratuit de Gemini est atteint. Réessayez dans quelques minutes.',

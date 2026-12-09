@@ -47,10 +47,11 @@ interface MainLayoutProps {
   setAccessibilitySettings: (s: AccessibilitySettings) => void;
   setIsHelpOpen: (v: boolean) => void;
   handleLanguageChange: (language: string) => void;
-  handleThemeChange: (theme: 'dark' | 'light' | 'system') => void;
+  /** The light theme was removed; kept so callers still compile. */
+  handleThemeChange?: (theme: 'dark' | 'light' | 'system') => void;
   handleProfileSave: (profile: { displayName: string; photoURL: string }) => Promise<void>;
   handleLogout: () => Promise<void>;
-  theme: 'dark' | 'light' | 'system';
+  theme?: 'dark' | 'light' | 'system';
   language: string;
   renderStage: () => React.ReactNode;
   ScriptDoctor: React.ComponentType<Record<string, unknown>>;
@@ -65,7 +66,7 @@ interface MainLayoutProps {
 export function MainLayout({
   user, isMobile, isProjectDrawerOpen, isSettingsDrawerOpen, isHelpOpen, toasts, accessibilitySettings,
   handleOpenDrawer, handleCloseDrawer, handleOpenSettings, handleCloseSettings, setAccessibilitySettings, setIsHelpOpen,
-  handleLanguageChange, handleThemeChange, handleProfileSave, handleLogout, theme, language,
+  handleLanguageChange, handleProfileSave, handleLogout, language,
   renderStage, ScriptDoctor, isHistoryOpen, setIsHistoryOpen,
 }: MainLayoutProps) {
   const { t } = useTranslation();
@@ -167,10 +168,8 @@ export function MainLayout({
           isOpen={isSettingsDrawerOpen}
           onClose={handleCloseSettings}
           user={user}
-          theme={theme}
           language={language}
           accessibilitySettings={accessibilitySettings}
-          onThemeChange={handleThemeChange}
           onLanguageChange={handleLanguageChange}
           onAccessibilityChange={setAccessibilitySettings}
           onSaveProfile={handleProfileSave}

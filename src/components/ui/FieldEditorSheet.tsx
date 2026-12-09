@@ -16,6 +16,8 @@ export interface EditableField {
   /** A choice list instead of a text field: saved as soon as a choice is tapped. */
   options?: { value: string; label: string }[];
   maxLength?: number;
+  /** Cannot be saved empty. */
+  required?: boolean;
 }
 
 interface FieldEditorSheetProps {
@@ -50,8 +52,9 @@ function FieldEditor({ field, onClose, onSave }: { field: EditableField; onClose
   };
 
   const tooLong = !!field.maxLength && draft.length > field.maxLength;
+  const isInvalid = tooLong || (!!field.required && !draft.trim());
   const footer = field.options ? undefined : (
-    <Button size="lg" fullWidth isLoading={isSaving} disabled={draft.trim() === field.value.trim() || tooLong} onClick={() => save(draft)}>
+    <Button size="lg" fullWidth isLoading={isSaving} disabled={draft.trim() === field.value.trim() || isInvalid} onClick={() => save(draft)}>
       {t('common.save')}
     </Button>
   );
@@ -85,7 +88,7 @@ function FieldEditor({ field, onClose, onSave }: { field: EditableField; onClose
             autoFocus
             enterKeyHint="done"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !tooLong && draft.trim() !== field.value.trim()) save(draft);
+              if (e.key === 'Enter' && !isInvalid && draft.trim() !== field.value.trim()) save(draft);
             }}
           />
         )}

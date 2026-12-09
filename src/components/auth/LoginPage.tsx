@@ -1,72 +1,49 @@
-import { motion } from 'motion/react';
-import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { LogIn } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { signInWithGoogle } from '@/lib/firebase';
-import { cn } from '@/lib/utils';
+import { Button } from '../ui/Button';
+import { InlineAlert } from '../ui/InlineAlert';
+import { Wordmark } from '../ui/Wordmark';
+
+const errorCode = (error: unknown) => (typeof error === 'object' && error && 'code' in error ? String((error as { code: unknown }).code) : '');
 
 export function LoginPage() {
   const { t } = useTranslation();
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const signIn = async () => {
+    setIsSigningIn(true);
+    setHasError(false);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      // Closing the Google window is a choice, not an error.
+      if (errorCode(error) !== 'auth/popup-closed-by-user' && errorCode(error) !== 'auth/cancelled-popup-request') {
+        console.error('Sign-in failed:', error);
+        setHasError(true);
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
 
   return (
-    <div className="h-dvh w-full bg-[#050505] text-white flex flex-col items-center justify-center px-4 md:px-6 relative overflow-hidden">
-      
-      {/* Premium Background — Animated Mesh Gradients */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-white/[0.03] rounded-full blur-[120px] animate-[mesh-gradient_20s_infinite_alternate]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-white/[0.02] rounded-full blur-[100px] animate-[mesh-gradient_25s_infinite_alternate_reverse]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.02)_0%,transparent_70%)]" />
+    <main className="flex min-h-dvh w-full flex-col items-center justify-center bg-background px-6">
+      <div className="flex w-full max-w-sm flex-col items-center gap-10 text-center">
+        <div className="flex flex-col items-center gap-5">
+          <img src="/logo.png" alt="" className="h-20 w-20 object-contain" />
+          <Wordmark className="text-title2" />
+          <p className="max-w-xs text-subhead leading-relaxed text-white/60">{t('common.signIn')}</p>
+        </div>
+        <div className="w-full space-y-3">
+          {hasError && <InlineAlert message={t('login.failed')} onDismiss={() => setHasError(false)} />}
+          <Button size="lg" fullWidth icon={LogIn} isLoading={isSigningIn} onClick={signIn}>
+            {t('common.signInWithGoogle')}
+          </Button>
+        </div>
       </div>
-
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1, ease: [0.23, 1, 0.32, 1] }}
-        className="relative z-10 flex flex-col items-center max-w-md w-full text-center space-y-12"
-      >
-        {/* Logo & Branding */}
-        <div className="flex flex-col items-center gap-6">
-          <div className="relative group">
-            <div className="absolute inset-0 bg-white/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000 scale-150 pointer-events-none" />
-            <img 
-              src="/logo.png" 
-              alt="ScénarIA" 
-              className="w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-[0_0_30px_rgba(255,255,255,0.1)] relative z-10" 
-            />
-          </div>
-          <div className="flex flex-col items-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-[0.2em] opacity-95 leading-none">
-              S C E N A R I A
-            </h1>
-            <p className="mt-6 text-sm md:text-base text-white/60 leading-relaxed font-light tracking-wide italic max-w-xs">
-              {t('common.signIn')}
-            </p>
-          </div>
-        </div>
-
-        {/* Login Action */}
-        <div className="w-full">
-          <button 
-            onClick={() => signInWithGoogle()}
-            className={cn(
-              "w-full h-14 rounded-full flex items-center justify-center gap-4 transition-all duration-500",
-              "bg-white text-black hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.1)]"
-            )}
-          >
-            <LogIn className="w-5 h-5" />
-            <span className="text-xs font-black uppercase tracking-[0.2em]">
-              {t('common.signInWithGoogle')}
-            </span>
-          </button>
-        </div>
-
-        {/* Footer info */}
-        <div className="flex flex-col items-center gap-4 pt-8">
-          <div className="w-8 h-[1px] bg-white/10" />
-          <p className="text-caption uppercase tracking-[0.2em] text-white/40 font-semibold">
-            Professional AI Screenwriting Studio
-          </p>
-        </div>
-      </motion.div>
-    </div>
+    </main>
   );
 }

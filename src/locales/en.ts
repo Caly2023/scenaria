@@ -196,6 +196,17 @@ export const en = {
       working: 'The AI is writing…',
     },
     project: {
+      fields: {
+        title: 'Title',
+        logline: 'Logline',
+        synopsis: 'Synopsis',
+        productionNotes: 'Production notes',
+        format: 'Format',
+        genre: 'Genre',
+        tone: 'Tone',
+        targetDuration: 'Target length',
+        languages: 'Languages',
+      },
       deleteTitle: 'Delete the project?',
       deleteBody: 'The project and all its content will be permanently deleted.',
     },
@@ -299,6 +310,31 @@ export const en = {
         synopsis: 'Synopsis',
       },
     },
+    settings: {
+      profile: 'Profile',
+      profileHint: 'Name and photo',
+      language: 'Language',
+      accessibility: 'Accessibility',
+      accessibilityHint: 'Contrast, text and motion',
+      logout: 'Sign out',
+      logoutTitle: 'Sign out?',
+      logoutBody: 'Your projects stay saved in your account.',
+      name: 'Name',
+      photo: 'Photo link',
+      noName: 'No name',
+      noPhoto: 'None',
+      email: 'Email',
+      signIn: 'Sign-in',
+      notSet: 'Not set',
+      a11y: {
+        highContrast: 'High contrast',
+        largeText: 'Larger text',
+        reducedMotion: 'Reduced motion',
+      },
+    },
+    login: {
+      failed: 'Sign-in failed. Check your connection and try again.',
+    },
     stages: {
 
       'Project Brief': {
@@ -345,6 +381,23 @@ export const en = {
       }
     },
     errors: {
+      notFound: {
+        title: 'Project not found',
+        message: 'This project may have been deleted, or the link is wrong.',
+        action: 'Back to home',
+      },
+      connection: {
+        title: 'Cannot connect',
+        message: 'The server is not answering. Check your connection and try again.',
+      },
+      bug: {
+        title: 'Something went wrong',
+        message: 'The app ran into an error. Your work is saved as you go.',
+        action: 'Reload',
+      },
+      form: {
+        message: 'This form ran into an error.',
+      },
       ai: {
         RATE_LIMITED: 'Too many requests in a short time. Please wait a moment.',
         AI_QUOTA: 'The Gemini free quota is used up. Try again in a few minutes.',

@@ -1,6 +1,9 @@
 export const fr = {
   translation: {
     common: {
+      save: 'Enregistrer',
+      saveFailed: 'L’enregistrement a échoué. Vérifiez votre connexion et réessayez.',
+      importFailed: 'Ce fichier n’a pas pu être lu.',
       collapse: 'Réduire',
       expand: 'Développer',
       copied: 'Copié',
@@ -284,6 +287,18 @@ export const fr = {
       later: 'Plus tard',
       iosHint: 'Touchez « Partager », puis « Sur l’écran d’accueil ».',
     },
+    discovery: {
+      typing: 'L’assistant écrit…',
+      empty: 'Non renseigné',
+      synthesisRequest: 'Fais la synthèse du projet maintenant avec ce que tu sais. Je suis prêt à passer à la suite.',
+      fields: {
+        format: 'Format',
+        genre: 'Genre',
+        tone: 'Ton',
+        logline: 'Logline',
+        synopsis: 'Synopsis',
+      },
+    },
     stages: {
 
       'Project Brief': {
@@ -346,9 +361,9 @@ export const fr = {
     notifications: {
     },
     formats: {
-      'Short Film': 'court métrage',
-      'Feature': 'long métrage',
-      'Series': 'série'
+      'Short Film': 'Court métrage',
+      'Feature': 'Long métrage',
+      'Series': 'Série'
     }
   }
 };

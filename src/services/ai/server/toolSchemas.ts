@@ -11,7 +11,7 @@
  */
 import 'server-only';
 import { z } from 'genkit';
-import { STAGE_NAMES, StageInsightSchema, StageNameSchema } from '../ai/contracts';
+import { STAGE_NAMES, StageInsightSchema, StageNameSchema } from './contracts';
 
 const id = () => z.string().min(1).max(256).describe('primitive_id exact, tiré de la carte des IDs');
 const text = (max = 100_000) => z.string().max(max);

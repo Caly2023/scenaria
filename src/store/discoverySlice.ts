@@ -1,19 +1,22 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { ExtractedData } from '../types';
+import type { ExtractedData } from '../types';
 
-interface Message {
+/** One message of the discovery chat (HomePage → DiscoveryFlow). */
+export interface DiscoveryMessage {
   id: string;
   role: 'user' | 'model';
   content: string;
 }
 
-interface DiscoveryState {
-  sessions: Record<string, {
-    messages: Message[];
-    extractedData: ExtractedData | null;
-    lastIdea: string;
-    updatedAt: number;
-  }>;
+export interface DiscoverySession {
+  messages: DiscoveryMessage[];
+  extractedData: ExtractedData | null;
+  lastIdea: string;
+  updatedAt: number;
+}
+
+export interface DiscoveryState {
+  sessions: Record<string, DiscoverySession>;
   currentIdea: string | null;
 }
 
@@ -22,14 +25,19 @@ const initialState: DiscoveryState = {
   currentIdea: null,
 };
 
+/**
+ * Key of a discovery session. DiscoveryFlow still reads `sessions[idea.substring(0, 50)]` directly, so the key
+ * stays the 50-character prefix until it reads through `selectDiscoverySession`.
+ */
+export const discoverySessionKey = (idea: string): string => idea.substring(0, 50);
+
 const discoverySlice = createSlice({
   name: 'discovery',
   initialState,
   reducers: {
-    setSession: (state, action: PayloadAction<{ idea: string; messages: Message[]; extractedData: ExtractedData | null }>) => {
+    setSession: (state, action: PayloadAction<{ idea: string; messages: DiscoveryMessage[]; extractedData: ExtractedData | null }>) => {
       const { idea, messages, extractedData } = action.payload;
-      const key = idea.substring(0, 50);
-      state.sessions[key] = {
+      state.sessions[discoverySessionKey(idea)] = {
         messages,
         extractedData,
         lastIdea: idea,
@@ -40,15 +48,17 @@ const discoverySlice = createSlice({
       state.currentIdea = action.payload;
     },
     clearSession: (state, action: PayloadAction<string>) => {
-      const key = action.payload.substring(0, 50);
-      delete state.sessions[key];
+      delete state.sessions[discoverySessionKey(action.payload)];
     },
-    resetDiscovery: (state) => {
-      state.sessions = {};
-      state.currentIdea = null;
-    }
+    resetDiscovery: () => initialState,
+    /** Restores the signed-in user's saved discovery state (store/discoveryPersistence.ts). */
+    hydrateDiscovery: (_state, action: PayloadAction<DiscoveryState>) => action.payload,
   },
 });
 
-export const { setSession, setCurrentIdea, clearSession, resetDiscovery } = discoverySlice.actions;
+export const { setSession, setCurrentIdea, clearSession, resetDiscovery, hydrateDiscovery } = discoverySlice.actions;
 export default discoverySlice.reducer;
+
+export const selectCurrentIdea = (state: { discovery: DiscoveryState }) => state.discovery.currentIdea;
+export const selectDiscoverySession = (state: { discovery: DiscoveryState }, idea: string): DiscoverySession | undefined =>
+  state.discovery.sessions[discoverySessionKey(idea)];

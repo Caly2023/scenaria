@@ -17,6 +17,8 @@ let env: RulesTestEnvironment;
 const OWNER = 'owner-uid';
 const COLLAB = 'collab-uid';
 const STRANGER = 'stranger-uid';
+/** Admin through the users/{uid} role (the e-mail branch of isAdmin() is not exercised here). */
+const ADMIN = 'admin-uid';
 
 const db = (uid: string | null) =>
   (uid ? env.authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true }) : env.unauthenticatedContext()).firestore();
@@ -40,11 +42,13 @@ beforeEach(async () => {
       metadata: { title: 'Mon film' },
       ownerId: OWNER,
       collaborators: [OWNER, COLLAB],
+      createdAt: 1,
       updatedAt: 1,
     });
     await setDoc(doc(admin, 'projects/p1/characters/c1'), { name: 'Awa', projectId: 'p1' });
     await setDoc(doc(admin, 'projects/p1/brief_primitives/b1'), { title: 'Logline', projectId: 'p1' });
     await setDoc(doc(admin, 'users/' + STRANGER), { role: 'user' });
+    await setDoc(doc(admin, 'users/' + ADMIN), { role: 'admin' });
   });
 });
 
@@ -62,9 +66,33 @@ describe('projects', () => {
   });
 
   it('a project must be created with its creator as owner and collaborator', async () => {
-    await assertSucceeds(setDoc(doc(db(STRANGER), 'projects/p2'), { ownerId: STRANGER, collaborators: [STRANGER] }));
-    await assertFails(setDoc(doc(db(STRANGER), 'projects/p3'), { ownerId: OWNER, collaborators: [OWNER, STRANGER] }));
-    await assertFails(setDoc(doc(db(STRANGER), 'projects/p4'), { ownerId: STRANGER, collaborators: [] }));
+    const meta = { title: 'Mon film' };
+    await assertSucceeds(setDoc(doc(db(STRANGER), 'projects/p2'), { ownerId: STRANGER, collaborators: [STRANGER], metadata: meta }));
+    await assertFails(setDoc(doc(db(STRANGER), 'projects/p3'), { ownerId: OWNER, collaborators: [OWNER, STRANGER], metadata: meta }));
+    await assertFails(setDoc(doc(db(STRANGER), 'projects/p4'), { ownerId: STRANGER, collaborators: [], metadata: meta }));
+  });
+
+  it('a new project cannot list anyone else as collaborator (F-03)', async () => {
+    await assertFails(
+      setDoc(doc(db(STRANGER), 'projects/p5'), { ownerId: STRANGER, collaborators: [STRANGER, OWNER], metadata: { title: 'T' } }),
+    );
+    await assertFails(
+      setDoc(doc(db(STRANGER), 'projects/p6'), { ownerId: STRANGER, collaborators: [OWNER, STRANGER], metadata: { title: 'T' } }),
+    );
+  });
+
+  it('a new project needs a string title of at most 200 characters', async () => {
+    const base = { ownerId: STRANGER, collaborators: [STRANGER] };
+    await assertFails(setDoc(doc(db(STRANGER), 'projects/t1'), base));
+    await assertFails(setDoc(doc(db(STRANGER), 'projects/t2'), { ...base, metadata: { title: 42 } }));
+    await assertFails(setDoc(doc(db(STRANGER), 'projects/t3'), { ...base, metadata: { title: 'x'.repeat(201) } }));
+    await assertSucceeds(setDoc(doc(db(STRANGER), 'projects/t4'), { ...base, metadata: { title: 'x'.repeat(200) } }));
+  });
+
+  it('createdAt cannot be changed, even by the owner', async () => {
+    await assertFails(updateDoc(doc(db(OWNER), 'projects/p1'), { createdAt: 2 }));
+    await assertFails(updateDoc(doc(db(COLLAB), 'projects/p1'), { createdAt: 2 }));
+    await assertSucceeds(updateDoc(doc(db(OWNER), 'projects/p1'), { updatedAt: 2 }));
   });
 
   it('collaborators can edit content but not ownership', async () => {
@@ -79,6 +107,13 @@ describe('projects', () => {
     await assertFails(deleteDoc(doc(db(COLLAB), 'projects/p1')));
     await assertFails(deleteDoc(doc(db(STRANGER), 'projects/p1')));
     await assertSucceeds(deleteDoc(doc(db(OWNER), 'projects/p1')));
+  });
+
+  it('an admin (users/{uid} role) can read, edit and delete any project', async () => {
+    await assertSucceeds(getDoc(doc(db(ADMIN), 'projects/p1')));
+    await assertSucceeds(getDoc(doc(db(ADMIN), 'projects/p1/brief_primitives/b1')));
+    await assertSucceeds(updateDoc(doc(db(ADMIN), 'projects/p1'), { 'metadata.title': 'Revu' }));
+    await assertSucceeds(deleteDoc(doc(db(ADMIN), 'projects/p1')));
   });
 });
 
@@ -103,6 +138,24 @@ describe('project subcollections', () => {
   it('the catch-all subcollection rule also checks membership', async () => {
     await assertSucceeds(setDoc(doc(db(OWNER), 'projects/p1/some_future_stage/x'), { projectId: 'p1' }));
     await assertFails(getDoc(doc(db(STRANGER), 'projects/p1/some_future_stage/x')));
+  });
+
+  it('a collaborator can delete a primitive but not the project (F-06)', async () => {
+    await assertSucceeds(deleteDoc(doc(db(COLLAB), 'projects/p1/characters/c1')));
+    await assertFails(deleteDoc(doc(db(COLLAB), 'projects/p1')));
+  });
+
+  it('primitive fields are type-checked', async () => {
+    const owner = db(OWNER);
+    await assertSucceeds(
+      setDoc(doc(owner, 'projects/p1/bible_primitives/ok'), { title: 'Awa', content: 'Héroïne', primitiveType: 'character', order: 1 }),
+    );
+    await assertFails(setDoc(doc(owner, 'projects/p1/bible_primitives/bad1'), { title: 42 }));
+    await assertFails(setDoc(doc(owner, 'projects/p1/bible_primitives/bad2'), { content: { text: 'x' } }));
+    await assertFails(setDoc(doc(owner, 'projects/p1/bible_primitives/bad3'), { order: '1' }));
+    await assertFails(setDoc(doc(owner, 'projects/p1/bible_primitives/bad4'), { primitiveType: 7 }));
+    await assertFails(updateDoc(doc(owner, 'projects/p1/brief_primitives/b1'), { title: null }));
+    await assertSucceeds(updateDoc(doc(owner, 'projects/p1/brief_primitives/b1'), { title: 'Logline', order: 2 }));
   });
 
   it('primitives cannot be created under a project that does not exist', async () => {

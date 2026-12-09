@@ -1,31 +1,25 @@
-import { useState, useCallback } from "react";
-import { useAppAuth as useAuth } from "./hooks/useAppAuth";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { ToastProvider, useToast } from "./contexts/ToastContext";
 import { ProjectProvider } from "./contexts/ProjectContext";
 import { AppContent } from "./AppContent";
-import type { Toast } from "./types";
 
-export default function App() {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const addToast = useCallback((message: string, type: 'error' | 'info' | 'success') => {
-    const id = Math.random().toString(36).substring(2, 11);
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 5000);
-  }, []);
-
-  const { user, isAuthReady, isOffline, connectionError } = useAuth();
-  
+function AppWithProviders() {
+  const { user } = useAuth();
+  const { addToast } = useToast();
+  // Keyed by account: signing in as someone else never sees the previous account's state (data.md D-09).
   return (
-    <ProjectProvider user={user} addToast={addToast}>
-      <AppContent 
-        user={user} 
-        isAuthReady={isAuthReady} 
-        isOffline={isOffline} 
-        connectionError={connectionError} 
-        toasts={toasts}
-        setToasts={setToasts}
-        addToast={addToast}
-      />
+    <ProjectProvider key={user?.uid ?? "anon"} user={user} addToast={addToast}>
+      <AppContent />
     </ProjectProvider>
   );
 }
 
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <AppWithProviders />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}

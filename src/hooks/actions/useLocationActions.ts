@@ -1,62 +1,36 @@
-import { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Project, ContentPrimitive } from '../../types';
 import { geminiService } from '../../services/geminiService';
 import { stageRegistry } from '../../config/stageRegistry';
-import { useUpdateSubcollectionDocMutation } from '../../services/firebaseService';
-import { runAsyncAction } from '@/utils/actionUtils';
+import { updateSubcollectionDoc } from '../../services/firebase/repo';
+import { mapPrimitiveToDb } from '../../utils/primitiveUtils';
+import { runAsyncAction } from '../../utils/actionUtils';
+import { useEvent } from '../useEvent';
+import { toText, type ActionDeps } from './types';
 
-interface UseLocationActionsProps {
-  currentProject: Project | null;
-  setIsTyping: (val: boolean) => void;
-  setRefiningBlockId: (id: string | null) => void;
-  addToast: (msg: string, type: 'error' | 'info' | 'success') => void;
-  stageContents: Record<string, ContentPrimitive[]>;
-}
+const BIBLE = 'Story Bible';
 
-export function useLocationActions({
-  currentProject,
-  setIsTyping,
-  setRefiningBlockId,
-  addToast,
-  stageContents,
-}: UseLocationActionsProps) {
-  const { t } = useTranslation();
-  const [updateSubcol] = useUpdateSubcollectionDocMutation();
-
-  const handleLocationDeepDevelop = useCallback(async (id: string) => {
-    if (!currentProject) return;
-    const bible = stageContents['Story Bible'] || [];
-    const loc = bible.find(l => l.id === id && l.primitiveType === 'location');
-    if (!loc) return;
+export function useLocationActions({ projectId, stageContents, addToast, busy, setRefiningBlockId, trackWrite }: ActionDeps) {
+  const handleLocationDeepDevelop = useEvent(async (id: string) => {
+    const loc = (stageContents[BIBLE] ?? []).find((l) => l.id === id && l.primitiveType === 'location');
+    if (!projectId || !loc) return;
 
     await runAsyncAction(
       async () => {
-        const brief = stageContents['Project Brief'] || [];
-        const briefText = brief.map(p => p.content).join('\n\n');
-        const developed = await geminiService.deepDevelopLocation(
-          { name: loc.title || "", description: loc.content || "" }, 
-          briefText
+        const briefText = (stageContents['Project Brief'] ?? []).map((p) => p.content).join('\n\n');
+        const developed = await geminiService.deepDevelopLocation({ name: loc.title || '', description: loc.content || '' }, briefText);
+        const content = toText(developed);
+        if (!content) return;
+        await trackWrite(
+          updateSubcollectionDoc({
+            projectId,
+            collectionName: stageRegistry.getCollectionName(BIBLE),
+            docId: id,
+            data: mapPrimitiveToDb(BIBLE, { content }),
+          }),
         );
-        const collectionName = stageRegistry.getCollectionName('Story Bible');
-        await updateSubcol({
-          projectId: currentProject.id,
-          collectionName,
-          docId: id,
-          data: { description: developed }
-        }).unwrap();
       },
-      {
-        setIsTyping,
-        setRefiningId: setRefiningBlockId,
-        refiningId: id,
-        addToast,
-        successMessage: t('common.locationDeveloped', { defaultValue: 'Location developed!' })
-      }
+      { addToast, setBusy: busy.flag(`develop:${id}`), setRefiningId: setRefiningBlockId, refiningId: id },
     );
-  }, [currentProject, stageContents, setIsTyping, setRefiningBlockId, addToast, t, updateSubcol]);
+  });
 
-  return useMemo(() => ({
-    handleLocationDeepDevelop
-  }), [handleLocationDeepDevelop]);
+  return { handleLocationDeepDevelop };
 }

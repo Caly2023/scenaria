@@ -18,11 +18,8 @@ export interface StageDefinition {
   description: string;
   /** Lucide icon component */
   icon: React.ElementType;
-  /** Estimated time to complete (e.g. '5m', '1h') */
-  estTime: string;
   hydrationLabel?: string;
   requires: WorkflowStage[];
-  triggers?: WorkflowStage;
   orderField: string;
   isCustom?: boolean;
   displayMode?: 'list' | 'gallery' | 'canvas';
@@ -52,10 +49,8 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['metadata', 'logline', 'synopsis', 'production_notes'],
     description: 'The canonical source of truth for your project.',
     icon: FileText,
-    estTime: '10m',
     hydrationLabel: 'Synthesizing Project Brief...',
     requires: [],
-    triggers: 'Story Bible',
     orderField: 'order',
     prompts: {
       magic: 'Sharpen the project brief, ensuring consistency between logline, synopsis, and intent.',
@@ -71,10 +66,8 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['character', 'location'],
     description: 'Characters, locations, and the world of your story.',
     icon: BookOpen,
-    estTime: '1h',
     hydrationLabel: 'Architecting the Story Bible...',
     requires: ['Project Brief'],
-    triggers: 'Treatment',
     orderField: 'order',
     displayMode: 'gallery',
     prompts: {
@@ -91,10 +84,8 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['treatment'],
     description: 'A detailed narrative version of your screenplay.',
     icon: PenTool,
-    estTime: '2h',
     hydrationLabel: 'Generating Cinematic Treatment...',
     requires: ['Story Bible'],
-    triggers: 'Sequencer',
     orderField: 'order',
     prompts: {
       magic: 'Refine the cinematic prose to better capture the tone and emotional flow.',
@@ -110,10 +101,8 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['sequence'],
     description: 'Scene-by-scene breakdown of your story.',
     icon: ListOrdered,
-    estTime: '2h',
     hydrationLabel: 'Sequencing the narrative...',
     requires: ['Treatment'],
-    triggers: 'Dialogue Continuity',
     orderField: 'order',
     displayMode: 'canvas',
     prompts: {
@@ -129,10 +118,8 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['script_scene'],
     description: 'Full script with dialogues and formatting.',
     icon: Layers,
-    estTime: 'Days',
     hydrationLabel: 'Writing Dialogue Continuity...',
     requires: ['Sequencer'],
-    triggers: 'Technical Breakdown',
     orderField: 'order',
     prompts: {
       magic: 'Polish the dialogue, pacing, and subtext to achieve professional standards.',
@@ -148,7 +135,6 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['shot'],
     description: 'Découpage technique : décomposition en plans individuels (cadrage, axe, mouvement, focale, son, lumière).',
     icon: Cpu,
-    estTime: '3h',
     hydrationLabel: 'Génération du découpage technique...',
     requires: ['Dialogue Continuity'],
     orderField: 'order',
@@ -189,7 +175,6 @@ class StageRegistry {
       else if (normalized.includes('sequencer') || normalized.includes('séquencier') || normalized.includes('step outline')) def = this._stages.get('Sequencer');
       else if (normalized.includes('dialogue continuity') || normalized.includes('continuity') || normalized.includes('dialogue') || normalized.includes('scénario') || normalized.includes('script') || normalized.includes('screenplay')) def = this._stages.get('Dialogue Continuity');
       else if (normalized.includes('technical breakdown') || normalized.includes('breakdown') || normalized.includes('découpage')) def = this._stages.get('Technical Breakdown');
-      // else if (normalized.includes('brouillon') || normalized.includes('discovery') || normalized.includes('exploration')) def = this._stages.get('Discovery');
     }
 
     if (!def) throw new Error(`[StageRegistry] Unknown stage: "${stageId}"`);
@@ -235,27 +220,10 @@ class StageRegistry {
     return out;
   }
 
-  /** Get the stage that triggers after this one */
-  getTriggeredStage(stageId: WorkflowStage): WorkflowStage | undefined {
-    return this.get(stageId).triggers;
-  }
-
-  /** Check if a stage's requirements are satisfied by the provided populated stages */
-  requirementsMet(stageId: WorkflowStage, populatedStages: WorkflowStage[]): boolean {
-    const def = this.get(stageId);
-    return def.requires.every(req => populatedStages.includes(req));
-  }
-
   /** Get the previous stage in the pipeline */
   getPrevious(stageId: WorkflowStage): StageDefinition | undefined {
     const def = this.get(stageId);
     return this._ordered.find(s => s.order === def.order - 1);
-  }
-
-  /** Get the next stage in the pipeline */
-  getNext(stageId: WorkflowStage): StageDefinition | undefined {
-    const def = this.get(stageId);
-    return this._ordered.find(s => s.order === def.order + 1);
   }
 }
 

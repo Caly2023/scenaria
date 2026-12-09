@@ -61,12 +61,13 @@ export function useSpeechToText({ onResult, lang, onSpeechError }: UseSpeechToTe
     const SpeechRecognition =
       speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     let rec: SpeechRecognitionLike | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
     if (SpeechRecognition) {
       rec = new SpeechRecognition();
       rec.continuous = true;
       rec.interimResults = true;
-      rec.lang = lang || (i18n.language === 'fr' ? 'fr-FR' : 'en-US');
+      rec.lang = lang || (i18n.language?.startsWith('fr') ? 'fr-FR' : 'en-US');
 
       rec.onresult = (event: SpeechRecognitionEventLike) => {
         let finalTranscript = '';
@@ -95,13 +96,17 @@ export function useSpeechToText({ onResult, lang, onSpeechError }: UseSpeechToTe
         }
       };
 
-      setTimeout(() => {
+      timer = setTimeout(() => {
         setRecognition(rec);
       }, 0);
     }
 
     return () => {
-      // Memory leak fix: Cleanup properly on unmount
+      if (timer) clearTimeout(timer);
+      // The recognition is replaced (language change) or gone: it no longer listens, and its `onend` is
+      // detached below, so reset the flag here.
+      setIsListening(false);
+      setRecognition((current) => (current === rec ? null : current));
       if (rec) {
         try {
           rec.abort();

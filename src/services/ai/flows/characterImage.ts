@@ -4,7 +4,7 @@ import { ai, isImageGenerationEnabled, pickImage } from '@/lib/genkit';
 import { assertAllowedMediaUrls } from '@/lib/server/requestGuards';
 import { FLOW_CONTRACTS } from '../server/contracts';
 
-export const IMAGE_REQUIRES_BILLING = 'IMAGE_REQUIRES_BILLING';
+const IMAGE_REQUIRES_BILLING = 'IMAGE_REQUIRES_BILLING';
 
 function contentTypeOf(url: string): string | undefined {
   return /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(url)?.[1]?.toLowerCase();

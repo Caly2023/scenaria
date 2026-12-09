@@ -11,7 +11,7 @@ import { classifyError } from "../lib/errorClassifier";
 import { useScriptDoctorTools } from "./useScriptDoctorTools";
 
 /** Tools that require explicit user confirmation before execution. */
-export const SENSITIVE_TOOLS: ReadonlySet<string> = new Set([
+const SENSITIVE_TOOLS: ReadonlySet<string> = new Set([
   "update_primitives",
   "execute_multi_stage_fix",
   "add_primitives",

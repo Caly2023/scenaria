@@ -18,10 +18,6 @@ const inFlight = new Map<string, Promise<PersistResult>>();
 
 const keyOf = (projectId: string, stage: WorkflowStage) => `${projectId}:${stage}`;
 
-export function isStageGenerating(projectId: string, stage: WorkflowStage): boolean {
-  return inFlight.has(keyOf(projectId, stage));
-}
-
 export function generateStage(args: {
   projectId: string;
   stage: WorkflowStage;

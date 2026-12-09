@@ -14,7 +14,7 @@ const LEVEL = { simple: 'LOW', moderate: 'MEDIUM', complex: 'HIGH' } as const;
 const FALLBACK_TEXT = "Je n'ai pas de réponse à proposer. Pouvez-vous préciser votre demande ?";
 
 /** Keeps only the part fields the client stores and sends back (drops `custom`). */
-export function toChatPart(part: Part): ChatPart | null {
+function toChatPart(part: Part): ChatPart | null {
   const out: ChatPart = {};
   if (part.text !== undefined) out.text = part.text;
   if (part.reasoning !== undefined) out.reasoning = part.reasoning;

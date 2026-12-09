@@ -38,7 +38,7 @@ export const STAGE_NAMES = [
 export const StageNameSchema = z.enum(STAGE_NAMES);
 
 /** Inline images or the app's own Cloudinary assets (see requestGuards.ts). */
-export const MediaUrlSchema = z
+const MediaUrlSchema = z
   .string()
   .max(10 * 1024 * 1024)
   .regex(ALLOWED_MEDIA_URL_PATTERN)
@@ -104,7 +104,7 @@ const ReferencePromptSchema = z.object({
   description: z.string().describe("Ce que montre l'image."),
 });
 
-export const StoryBibleCharacterSchema = z.object({
+const StoryBibleCharacterSchema = z.object({
   name: z.string(),
   role: z.string(),
   age: z.string(),
@@ -120,7 +120,7 @@ export const StoryBibleCharacterSchema = z.object({
   tier: z.enum(['main', 'secondary', 'minor']),
 });
 
-export const StoryBibleLocationSchema = z.object({
+const StoryBibleLocationSchema = z.object({
   name: z.string(),
   type: z.string(),
   description: z.string().describe('Description physique concrète et sensorielle du lieu.'),
@@ -156,7 +156,7 @@ export const ProjectExtractionSchema = z.object({
 });
 
 /** What the client stores and edits after discovery (every field optional). */
-export const ExtractedDataSchema = z.object({
+const ExtractedDataSchema = z.object({
   metadata: z
     .object({
       title: z.string().optional(),
@@ -182,7 +182,7 @@ export const ExtractedDataSchema = z.object({
  * Doctor needs. `metadata` carries Gemini's thought signatures, which must be
  * sent back unchanged for multi-turn function calling.
  */
-export const ChatPartSchema = z.object({
+const ChatPartSchema = z.object({
   text: longText().optional(),
   reasoning: longText().optional(),
   toolRequest: z
@@ -195,15 +195,15 @@ export const ChatPartSchema = z.object({
 });
 
 /** No `system` role: system prompts are owned by the server. */
-export const ChatMessageSchema = z.object({
+const ChatMessageSchema = z.object({
   role: z.enum(['user', 'model', 'tool']),
   content: z.array(ChatPartSchema).max(64),
   metadata: z.record(z.unknown()).optional(),
 });
 
-export const ComplexitySchema = z.enum(['simple', 'moderate', 'complex']);
+const ComplexitySchema = z.enum(['simple', 'moderate', 'complex']);
 
-export const InvalidToolRequestSchema = z.object({
+const InvalidToolRequestSchema = z.object({
   name: z.string(),
   ref: z.string().optional(),
   error: z.string(),
@@ -320,8 +320,8 @@ export type Shot = z.infer<typeof ShotSchema>;
 export type DeepCharacter = z.infer<typeof DeepCharacterSchema>;
 export type ProjectBrief = z.infer<typeof ProjectBriefSchema>;
 export type StoryBible = z.infer<typeof StoryBibleSchema>;
-export type StoryBibleCharacter = z.infer<typeof StoryBibleCharacterSchema>;
-export type StoryBibleLocation = z.infer<typeof StoryBibleLocationSchema>;
+type StoryBibleCharacter = z.infer<typeof StoryBibleCharacterSchema>;
+type StoryBibleLocation = z.infer<typeof StoryBibleLocationSchema>;
 export type ProjectExtraction = z.infer<typeof ProjectExtractionSchema>;
 export type ExtractedData = z.infer<typeof ExtractedDataSchema>;
 export type ChatPart = z.infer<typeof ChatPartSchema>;

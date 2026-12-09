@@ -1,100 +1,18 @@
-import { BaseStageAgent } from './BaseStageAgent';
-import { AgentOutput, ContentPrimitive, ProjectContext } from '../types/stageContract';
+import { BaseStageAgent, sequenceMetadata } from './BaseStageAgent';
+import type { AgentOutput, ProjectContext } from '../types/stageContract';
 import { geminiService } from '../services/geminiService';
 
 export class TreatmentAgent extends BaseStageAgent {
-  readonly stageId = 'Treatment';
+  readonly stageId = 'Treatment' as const;
 
   async generate(context: ProjectContext): Promise<AgentOutput> {
-    try {
-      const unifiedCtx = await this.getUnifiedContext(context);
-      const raw = await this.retryWithBackoff(() => geminiService.generateTreatment(unifiedCtx));
-      const blocks = this.normalizeToJsonArray(raw);
-
-      const content: ContentPrimitive[] = blocks.length >= 3
-        ? blocks.map((block, i) =>
-            this.buildPrimitive(
-              `treatment_${i + 1}`,
-              (block.title as string) || `Section ${i + 1}`,
-              (block.content as string) || '',
-              'treatment_section',
-              i + 1,
-              {
-                metadata: {
-                  emotionalShift: block.emotionalShift,
-                  conflict: block.conflict,
-                  visualFocus: block.visualFocus,
-                  characterIds: block.characterIds,
-                  locationIds: block.locationIds
-                }
-              }
-            )
-          )
-        : [
-            this.buildPrimitive(
-              'treatment_1',
-              'Treatment',
-              typeof raw === 'string' ? raw : JSON.stringify(raw ?? ''),
-              'treatment_section',
-              1,
-            ),
-          ];
-
-      const evalResult = await this.evaluate(content, context);
-      return { ...evalResult, content };
-    } catch (e: unknown) {
-      return this.handleError(e);
-    }
-  }
-
-  async updatePrimitive(
-    primitiveId: string,
-    instruction: string,
-    currentContent: ContentPrimitive[],
-    context: ProjectContext
-  ): Promise<AgentOutput> {
-    try {
-      const prim = currentContent.find(p => p.id === primitiveId);
-      if (!prim) return this.buildFallbackOutput(`Primitive ${primitiveId} not found`, currentContent);
-      const refined = await geminiService.rewriteSequence(prim.content, instruction);
-      const updated = currentContent.map(p => p.id === primitiveId ? { ...p, content: refined } : p);
-      const evalResult = await this.evaluate(updated, context);
-      return { ...evalResult, content: updated };
-    } catch (e: unknown) {
-      return this.handleError(e, currentContent);
-    }
-  }
-
-  async evaluate(
-    content: ContentPrimitive[],
-    context: ProjectContext
-  ): Promise<Pick<AgentOutput, 'analysis' | 'state'>> {
-    if (!content.length) {
-      return {
-        analysis: this.buildAnalysis('No treatment written yet.', ['Missing treatment'], ['Generate cinematic treatment from previous stages']),
-        state: 'empty',
-      };
-    }
-    const fullText = content.map(p => `[${p.title}]\n${p.content}`).join('\n\n');
-    try {
-      const unifiedCtx = await this.getUnifiedContext(context);
-      const raw = await this.retryWithBackoff(() => geminiService.generateStageInsight('Treatment', fullText, unifiedCtx));
-      const issues = raw.isReady && content.length >= 5 ? [] : [`Only ${content.length} sections (minimum 5 recommended)`];
-      const analysis = this.buildAnalysis(
-        raw.evaluation || raw.content || '', 
-        issues, 
-        raw.isReady ? [] : ['Add more detailed cinematic sections'],
-        raw.suggestedPrompt
-      );
-      return { analysis, state: this.computeState(analysis) };
-    } catch (err) {
-      console.warn(`[TreatmentAgent] evaluate() AI call failed, using heuristic fallback:`, err);
-      const analysis = this.buildAnalysis(
-        `${content.length} treatment section(s).`,
-        content.length < 5 ? ['Too few sections'] : [],
-        content.length < 5 ? ['Aim for 5+ narrative sections'] : []
-      );
-      return { analysis, state: this.computeState(analysis) };
-    }
+    const unifiedCtx = await this.getUnifiedContext(context);
+    const nodes = await this.track(() => geminiService.generateTreatment(unifiedCtx));
+    const content = nodes.map((node, i) =>
+      this.buildPrimitive(`treatment_${i + 1}`, node.title || `Section ${i + 1}`, node.content, 'treatment_section', i + 1, {
+        metadata: sequenceMetadata(node),
+      }),
+    );
+    return this.withEvaluation(content, context);
   }
 }

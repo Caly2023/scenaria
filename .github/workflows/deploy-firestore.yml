@@ -1,0 +1,93 @@
+name: Deploy Firestore rules
+
+# Vercel deploys the app, not the Firestore security rules and indexes. This
+# publishes them on every change merged into main (after testing them in the
+# emulator), and keeps the TTL policy that deletes old AI answers (aiJobs).
+#
+# One-time setup: the FIREBASE_SERVICE_ACCOUNT repository secret, see README
+# ("Règles et index Firestore"). Without it the job says so and stops, green.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - firestore.indexes.json
+      - firebase.json
+      - .firebaserc
+      - .github/workflows/deploy-firestore.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firestore
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: gen-lang-client-0147694502
+
+jobs:
+  deploy:
+    name: Test and deploy Firestore rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the deploy key
+        id: key
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::notice title=Firestore rules not deployed::Add the FIREBASE_SERVICE_ACCOUNT secret (see README) to deploy them automatically."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/checkout@v5
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.key.outputs.present == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: steps.key.outputs.present == 'true'
+        run: npm ci
+
+      # Never publish rules that fail their tests.
+      - if: steps.key.outputs.present == 'true'
+        run: npm run test:rules
+
+      - if: steps.key.outputs.present == 'true'
+        name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - if: steps.key.outputs.present == 'true'
+        name: Deploy rules and indexes
+        run: npx firebase deploy --only firestore --project "$PROJECT_ID" --non-interactive
+
+      - if: steps.key.outputs.present == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      # Old AI answers (users/{uid}/aiJobs, see docs/AI.md) are deleted after their expiresAt.
+      - if: steps.key.outputs.present == 'true'
+        name: Keep the TTL policy on AI answers
+        run: |
+          DATABASE=$(node -p "require('./firebase-applet-config.json').firestoreDatabaseId")
+          STATE=$(gcloud firestore fields describe expiresAt --collection-group=aiJobs \
+            --database="$DATABASE" --project="$PROJECT_ID" --format="value(ttlConfig.state)" 2>/dev/null || true)
+          if [ "$STATE" = "ACTIVE" ] || [ "$STATE" = "CREATING" ]; then
+            echo "TTL policy already $STATE."
+          else
+            gcloud firestore fields ttls update expiresAt --collection-group=aiJobs --enable-ttl \
+              --database="$DATABASE" --project="$PROJECT_ID" --async
+          fi

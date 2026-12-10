@@ -131,14 +131,17 @@ Le domaine de l’application doit figurer dans les **domaines autorisés** de F
 
 ### Règles et index Firestore
 
-Ils ne sont pas déployés par Vercel. Après chaque modification de `firestore.rules` ou de `firestore.indexes.json` :
+Ils ne sont pas déployés par Vercel : le workflow GitHub **Deploy Firestore rules** (`.github/workflows/deploy-firestore.yml`) les teste dans l’émulateur puis les publie à chaque modification fusionnée dans `main`, et tient à jour la politique TTL qui efface les vieilles réponses de l’IA (`aiJobs.expiresAt`). Il peut aussi être lancé à la main (onglet Actions, « Run workflow »).
 
-```bash
-npx firebase login
-npx firebase deploy --only firestore
-```
+Mise en place, une seule fois :
 
-Les réponses de l’IA sont aussi enregistrées dans `users/{uid}/aiJobs` pour survivre à une coupure (voir `docs/AI.md`, « Network resilience ») : ces règles doivent être déployées, et une politique TTL sur le champ `expiresAt` du groupe de collections `aiJobs` (console Firestore, TTL) supprime les réponses jamais relues.
+1. Console Google Cloud, projet `gen-lang-client-0147694502`, **IAM et administration → Comptes de service → Créer un compte de service** (par exemple `github-firestore-deploy`), avec les rôles **Administrateur Firebase** et **Consommateur Service Usage**.
+2. Sur ce compte : **Clés → Ajouter une clé → Créer une clé → JSON**. Un fichier est téléchargé.
+3. GitHub, dépôt : **Settings → Secrets and variables → Actions → New repository secret**, nom `FIREBASE_SERVICE_ACCOUNT`, valeur : tout le contenu du fichier. Supprimez ensuite le fichier de votre ordinateur.
+
+Sans ce secret, le workflow le signale et s’arrête sans erreur. À la main, depuis un poste : `npx firebase login` puis `npx firebase deploy --only firestore`.
+
+Les réponses de l’IA sont aussi enregistrées dans `users/{uid}/aiJobs` pour survivre à une coupure (voir `docs/AI.md`, « Network resilience ») ; la politique TTL posée par le workflow supprime celles qui ne sont jamais relues.
 
 `firebase.json` cible la base Firestore nommée du projet, et `.firebaserc` le projet Firebase par défaut. `firebase-tools` est une dépendance de développement : `npx firebase` utilise la version du projet.
 

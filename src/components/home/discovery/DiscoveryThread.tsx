@@ -15,7 +15,7 @@ interface DiscoveryThreadProps {
 export function DiscoveryThread({ messages, isTyping, errorKey, onRetry, onDismissError }: DiscoveryThreadProps) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="space-y-5 md:space-y-7">
       {messages
         .filter((message) => message.content.trim() !== '')
         .map((message) => (

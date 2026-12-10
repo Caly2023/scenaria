@@ -46,8 +46,8 @@ export function Header({ isMobile, onTitleClick, isTitleOpen, onSettingsClick, o
       )}
       style={{ paddingTop: 'var(--header-top-padding)' }}
     >
-      <div className="flex h-[52px] w-full items-center justify-between gap-2 pl-1 pr-2 md:h-16 md:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-4">
+      <div className="flex h-[56px] w-full items-center justify-between gap-2 px-3 md:h-16 md:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 md:gap-4">
           {isMobile && <MenuButton onClick={onMenuClick} />}
           {currentProject ? (
             <button

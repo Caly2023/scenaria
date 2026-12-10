@@ -46,7 +46,7 @@ export function DoctorMessage({ message, isStreaming, pendingToolCall, isSpeakin
           </div>
         </details>
       )}
-      <div className="scenaria-markdown !text-body">
+      <div className="scenaria-markdown chat-markdown">
         <ReactMarkdown>{String(message.content)}</ReactMarkdown>
       </div>
 

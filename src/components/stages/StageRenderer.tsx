@@ -1,67 +1,9 @@
-import React, { Suspense } from 'react';
-import { useProject } from '../../contexts/ProjectContext';
-import { stageRegistry } from '../../config/stageRegistry';
+import { useProjectData } from '@/contexts/ProjectContext';
+import { stageRegistry } from '@/config/stageRegistry';
 import { UnifiedStage } from './UnifiedStage';
-import { StageSkeleton } from './StageSkeleton';
-import { StageDefinition } from '../../config/stageRegistry';
 
-// Lazy-loaded custom stage components
-
-
-/** Minimal passthrough wrapper used as a default CanvasErrorBoundary. */
-const DefaultBoundary = ({ children }: { children: React.ReactNode }) => <>{children}</>;
-
-interface StageRendererProps {
-  /** Optional error boundary to wrap the MainCanvas (Step Outline) stage. */
-  CanvasErrorBoundary?: React.ComponentType<{ children: React.ReactNode }>;
-}
-
-const StageRendererComponent = ({ CanvasErrorBoundary = DefaultBoundary }: StageRendererProps) => {
-  const project = useProject();
-  const { activeStage } = project;
-
+export function StageRenderer() {
+  const { activeStage } = useProjectData();
   const definition = stageRegistry.get(activeStage);
-
-  if (!definition) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-white/20">
-        Stage not found: {activeStage}
-      </div>
-    );
-  }
-
-  return (
-    <Suspense fallback={<StageSkeleton />}>
-      {renderStage(definition, project, CanvasErrorBoundary)}
-    </Suspense>
-  );
-};
-
-function renderStage(
-  definition: StageDefinition,
-  project: ReturnType<typeof useProject>,
-  CanvasErrorBoundary: React.ComponentType<{ children: React.ReactNode }>,
-) {
-  const { currentProject } = project;
-  if (!currentProject) return null;
-
-  if (definition.isCustom) {
-    switch (definition.id) {
-      case "Project Brief":
-      default:
-        return <UnifiedStage definition={definition} />;
-    }
-  }
-
-  if (definition.id === "Sequencer") {
-    return (
-      <CanvasErrorBoundary>
-        <UnifiedStage definition={definition} />
-      </CanvasErrorBoundary>
-    );
-  }
-
-  return <UnifiedStage definition={definition} />;
+  return definition ? <UnifiedStage key={definition.id} definition={definition} /> : null;
 }
-
-export const StageRenderer = React.memo(StageRendererComponent);

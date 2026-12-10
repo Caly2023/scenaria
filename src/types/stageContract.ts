@@ -72,14 +72,6 @@ export interface ProjectContext {
 
 export type OrchestratorAction = 'generate' | 'update' | 'evaluate';
 
-export interface OrchestratorDecision {
-  action: OrchestratorAction;
-  targetStage: WorkflowStage;    // Stage name, e.g. 'Logline'
-  targetPrimitiveId?: string;   // For update operations
-  instruction: string;           // Natural-language instruction for the agent
-  requiresContext: string[];     // Which stages to pull context from
-}
-
 // ─── Agent Interface — Every stage agent MUST implement this ─────────────────
 
 export interface IStageAgent {

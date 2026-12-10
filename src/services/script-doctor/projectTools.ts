@@ -1,14 +1,12 @@
-import { ToolHandler } from "./toolTypes";
-import { telemetryService } from "../telemetryService";
-import { WorkflowStage } from "../../types";
-import { getArgRecord, getArgString } from "../../utils/scriptDoctorUtils";
+import { type ToolHandler } from "./toolTypes";
+import { telemetryService, buildIdMapContext } from "../telemetryService";
+import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 import { stripUndefined } from "../../utils/primitiveUtils";
 
 export const fetchProjectState: ToolHandler = async (args, context) => {
   const { currentProject, stageContents } = context;
   telemetryService.setStatus("fetch_project_state", "🧠", "Loading full project state...");
-  const idMapSnapshot = telemetryService.getIdMapSnapshot();
   
   const allStages = stageRegistry.getAll();
   const stagesCount: Record<string, number> = {};
@@ -38,7 +36,8 @@ export const fetchProjectState: ToolHandler = async (args, context) => {
     data: {
       metadata: currentProject.metadata,
       stages: stagesCount,
-      id_map: idMapSnapshot,
+      // From the tool's own stage contents, not the global snapshot.
+      id_map: buildIdMapContext(stageContents, (stage) => stageRegistry.getCollectionName(stage)),
       active_stage: currentProject.activeStage,
       stage_states: currentProject.stageStates || {},
     },
@@ -47,18 +46,21 @@ export const fetchProjectState: ToolHandler = async (args, context) => {
 
 export const syncMetadata: ToolHandler = async (args, context) => {
   const { currentProject, addToast } = context;
-  const metadata = getArgRecord(args, "metadata") ?? {};
+  const metadata = (args.metadata as Record<string, unknown> | undefined) ?? {};
   telemetryService.setStatus("sync_metadata", "🧬", `Recalibrating project DNA...`);
   
   const { store } = await import("../../store");
   const { firebaseService } = await import("../firebaseService");
 
   try {
+    // Only the changed fields, as dotted paths: a concurrent edit of another
+    // metadata field is not overwritten with a stale snapshot.
+    const updates = Object.fromEntries(
+      Object.entries(stripUndefined(metadata) as Record<string, unknown>).map(([key, value]) => [`metadata.${key}`, value]),
+    );
+    if (Object.keys(updates).length === 0) return { success: false, error: "Aucun champ à mettre à jour." };
     await store.dispatch(
-      firebaseService.endpoints.updateProjectMetadata.initiate({
-        id: currentProject.id,
-        metadata: stripUndefined({ ...currentProject.metadata, ...metadata }) as Record<string, unknown>
-      })
+      firebaseService.endpoints.updateProjectFields.initiate({ id: currentProject.id, updates })
     ).unwrap();
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -72,8 +74,8 @@ export const syncMetadata: ToolHandler = async (args, context) => {
 
 export const updateStageInsight: ToolHandler = async (args, context) => {
   const { currentProject } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const insight = getArgRecord(args, "insight") ?? {};
+  const stage = (args.stage as string | undefined) ?? "";
+  const insight = (args.insight as Record<string, unknown> | undefined) ?? {};
   
   if (!stage) return { success: false, error: "Missing stage argument" };
 
@@ -126,25 +128,17 @@ export const updateStageInsight: ToolHandler = async (args, context) => {
       })
     ).unwrap();
 
-    // 2.5 Update validatedStages (Legacy Compatibility)
-    const currentValidated = currentProject.validatedStages || [];
-    let newValidatedStages: WorkflowStage[];
-    
-    if (newState === "good" || newState === "excellent") {
-      newValidatedStages = Array.from(new Set([...currentValidated, stage as WorkflowStage]));
-    } else {
-      // Remove from validated stages if it's no longer good/excellent
-      newValidatedStages = currentValidated.filter(s => s !== stage);
-    }
-
-    if (JSON.stringify(newValidatedStages) !== JSON.stringify(currentValidated)) {
-      await store.dispatch(
-        firebaseService.endpoints.updateProjectField.initiate({
-          id: currentProject.id,
-          field: "validatedStages",
-          content: newValidatedStages,
-        })
-      ).unwrap();
+    // 2.5 validatedStages: atomic add or remove (no read-modify-write)
+    const isValidated = (currentProject.validatedStages || []).includes(stage as WorkflowStage);
+    const shouldValidate = newState === "good" || newState === "excellent";
+    if (isValidated !== shouldValidate) {
+      const { arrayRemove, arrayUnion } = await import("firebase/firestore");
+      const { firebaseRepo } = await import("../firebaseService");
+      await firebaseRepo.updateProjectField({
+        id: currentProject.id,
+        field: "validatedStages",
+        content: shouldValidate ? arrayUnion(stage) : arrayRemove(stage),
+      });
     }
 
     // 3. AI Insight Primitive Alignment (Consistency with production UI)
@@ -159,7 +153,7 @@ export const updateStageInsight: ToolHandler = async (args, context) => {
       
       const insightData = stripUndefined({
         title: "AI Analysis",
-        content: insight.content || insight.evaluation || insight.analysis || "",
+        content: String(insight.content || insight.evaluation || insight.analysis || ""),
         order: 0,
         primitiveType: "ai_insight",
         metadata: {

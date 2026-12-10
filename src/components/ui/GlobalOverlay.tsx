@@ -1,53 +1,37 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { WorkflowStage } from '../../types';
+import { AnimatePresence, motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
+import type { WorkflowStage } from '@/types';
+import { Spinner } from './Spinner';
 
 interface GlobalOverlayProps {
   isTyping: boolean;
   isHydrating: boolean;
-  hydratingLabel?: string | null;
-  isHeavyThinking: boolean;
-  activeStage: WorkflowStage;
+  hydratingStage?: WorkflowStage | null;
   refiningBlockId?: string | null;
 }
 
-export const GlobalOverlay = ({
-  isTyping,
-  isHydrating,
-  hydratingLabel,
-  isHeavyThinking,
-  activeStage,
-  refiningBlockId
-}: GlobalOverlayProps) => {
-  if (!((isTyping && !refiningBlockId) || (isHydrating && !refiningBlockId))) return null;
+/** While the AI rewrites a whole stage, the stage waits behind one quiet line. */
+export function GlobalOverlay({ isTyping, isHydrating, hydratingStage, refiningBlockId }: GlobalOverlayProps) {
+  const { t } = useTranslation();
+  const isShown = (isTyping || isHydrating) && !refiningBlockId;
+  const label = isHydrating && hydratingStage ? t(`stages.${hydratingStage}.generating`) : t('generation.working');
 
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[90] flex flex-col items-center justify-center gap-6"
-      >
-        <div className="w-16 h-16 border-4 border-white/10 border-t-white rounded-full animate-spin" />
-        <div className="text-center space-y-2">
-          <h3 className="text-xl font-bold tracking-tight text-white">
-            {isHydrating
-              ? hydratingLabel || "Auto-generating content..."
-              : isHeavyThinking
-                ? activeStage === "Treatment"
-                  ? "Structuring narrative primitives..."
-                  : "The AI Architect is crafting your project using the Pro engine."
-                : "AI is working..."}
-          </h3>
-          <p className="text-secondary text-sm">
-            {isHydrating
-              ? "The AI Architect is analyzing validated stages and generating content..."
-              : isHeavyThinking
-                ? "This may take a moment..."
-                : "Analysing your script and preparing next steps."}
-          </p>
-        </div>
-      </motion.div>
+      {isShown && (
+        <motion.div
+          key="global-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[150] flex flex-col items-center justify-center gap-4 bg-background/75 px-8 text-center backdrop-blur-sm"
+        >
+          <Spinner size={28} className="text-white/70" />
+          <p className="text-body text-white/80">{label}</p>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
-};
+}

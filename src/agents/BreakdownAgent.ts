@@ -1,5 +1,5 @@
 import { BaseStageAgent } from './BaseStageAgent';
-import { AgentOutput, ContentPrimitive, ProjectContext } from '../types/stageContract';
+import { type AgentOutput, type ContentPrimitive, type ProjectContext } from '../types/stageContract';
 import { geminiService } from '../services/geminiService';
 import type { Shot } from '../types';
 
@@ -8,85 +8,40 @@ import type { Shot } from '../types';
  *
  * Strategy:
  *  1. Read all `script_scene` primitives from the Dialogue Continuity stage.
- *  2. For each scene, call the dedicated `generateTechnicalBreakdown` Genkit flow.
- *  3. The flow returns an array of shots (plans), each with full cinematic values:
+ *  2. Send them to the `technicalBreakdown` flow, a few scenes per call.
+ *  3. The flow returns one shot list per scene (plans), each with full cinematic values:
  *       cadrage · axe · mouvement caméra · focale · cadence · éclairage · son · durée · notes DP
  *  4. Each shot is persisted as an individual ContentPrimitive (type: 'shot').
  *  5. Shots link back to their parent scene via `metadata.parentSceneId`.
  */
 export class BreakdownAgent extends BaseStageAgent {
-  readonly stageId = 'Technical Breakdown';
+  readonly stageId = 'Technical Breakdown' as const;
 
-  // ── Generate ────────────────────────────────────────────────────────────────
+  /** Scenes per request: fewer calls against the free tier's daily quota. */
+  static readonly SCENES_PER_CALL = 4;
 
   async generate(context: ProjectContext): Promise<AgentOutput> {
-    try {
-      const unifiedCtx = await this.getUnifiedContext(context);
-      const dialogueContent = context.stageContents['Dialogue Continuity'] || [];
-
-      if (!dialogueContent.length) {
-        return {
-          analysis: this.buildAnalysis(
-            'La Continuité Dialoguée est vide. Veuillez la générer avant de lancer le découpage technique.',
-            ['Étape dépendante manquante : Dialogue Continuity'],
-            ['Générer la continuité dialoguée en premier']
-          ),
-          content: [],
-          state: 'empty',
-        };
-      }
-
-      const allShots: ContentPrimitive[] = [];
-      let globalIndex = 0;
-      let failedScenes = 0;
-
-      // ── Batch: one call per dialogue scene ──────────────────────────────────
-      for (const scene of dialogueContent) {
-        const sceneTitle   = scene.title   || `Scène ${globalIndex + 1}`;
-        const sceneContent = scene.content || '';
-
-        if (!sceneContent.trim()) {
-          console.warn(`[BreakdownAgent] Skipping empty scene: ${sceneTitle}`);
-          continue;
-        }
-
-        try {
-          const rawShots: Shot[] = await this.retryWithBackoff(
-            () => geminiService.generateTechnicalBreakdown(sceneTitle, sceneContent, unifiedCtx),
-            2,
-            1500
-          );
-
-          for (const shot of rawShots) {
-            const prim = this.buildShotPrimitive(shot, scene.id, sceneTitle, globalIndex);
-            allShots.push(prim);
-            globalIndex++;
-          }
-        } catch (err) {
-          console.error(`[BreakdownAgent] Failed to generate shots for scene "${sceneTitle}":`, err);
-          failedScenes++;
-          // Continue with remaining scenes — partial breakdown is better than none
-        }
-      }
-
-      if (allShots.length === 0) {
-        return {
-          analysis: this.buildAnalysis(
-            `Aucun plan généré (${failedScenes} scène(s) en échec). Vérifiez le contenu de la Continuité Dialoguée.`,
-            ['Génération des plans impossible'],
-            ['Vérifier la qualité du contenu de la Continuité Dialoguée', 'Réessayer la génération']
-          ),
-          content: [],
-          state: 'empty',
-        };
-      }
-
-      const evalResult = await this.evaluate(allShots, context);
-      return { ...evalResult, content: allShots };
-
-    } catch (e: unknown) {
-      return this.handleError(e);
+    const scenes = (context.stageContents['Dialogue Continuity'] || []).filter((s) => s.content?.trim());
+    if (!scenes.length) {
+      throw new Error('La continuité dialoguée est vide : générez-la avant le découpage technique.');
     }
+
+    const unifiedCtx = await this.getUnifiedContext(context);
+    const allShots: ContentPrimitive[] = [];
+    for (let start = 0; start < scenes.length; start += BreakdownAgent.SCENES_PER_CALL) {
+      const batch = scenes.slice(start, start + BreakdownAgent.SCENES_PER_CALL);
+      const shotLists = await geminiService.generateTechnicalBreakdownBatch(
+          batch.map((scene, i) => ({ title: scene.title || `Scène ${start + i + 1}`, content: scene.content })),
+          unifiedCtx,
+        );
+      batch.forEach((scene, i) => {
+        for (const shot of shotLists[i] ?? []) {
+          allShots.push(this.buildShotPrimitive(shot, scene.id, scene.title || `Scène ${start + i + 1}`, allShots.length));
+        }
+      });
+    }
+    if (allShots.length === 0) throw new Error("L'IA n'a produit aucun plan pour ces scènes.");
+    return this.withEvaluation(allShots, context);
   }
 
   // ── Build Primitive ──────────────────────────────────────────────────────────
@@ -177,100 +132,24 @@ export class BreakdownAgent extends BaseStageAgent {
     return lines.join('\n');
   }
 
-  // ── Update Primitive ─────────────────────────────────────────────────────────
-
-  async updatePrimitive(
-    primitiveId: string,
-    instruction: string,
-    currentContent: ContentPrimitive[],
-    context: ProjectContext
-  ): Promise<AgentOutput> {
-    try {
-      const current = currentContent.find(p => p.id === primitiveId);
-      if (!current) return this.handleError(new Error(`Plan introuvable: ${primitiveId}`), currentContent);
-
-      const refined = await geminiService.refineStageContent(
-        this.stageId,
-        current.content,
-        instruction,
-        await this.getUnifiedContext(context)
-      );
-
-      const updated = currentContent.map(p =>
-        p.id === primitiveId
-          ? { ...p, content: refined, agentGenerated: true }
-          : p
-      );
-
-      const evalResult = await this.evaluate(updated, context);
-      return { ...evalResult, content: updated };
-
-    } catch (e: unknown) {
-      return this.handleError(e, currentContent);
-    }
-  }
-
   // ── Evaluate ─────────────────────────────────────────────────────────────────
 
-  async evaluate(
-    content: ContentPrimitive[],
-    context: ProjectContext
-  ): Promise<Pick<AgentOutput, 'analysis' | 'state'>> {
-    if (content.length === 0) {
-      return {
-        analysis: this.buildAnalysis(
-          'Aucun plan dans le découpage technique.',
-          ['Découpage technique vide'],
-          ['Lancer la génération du découpage technique']
-        ),
-        state: 'empty',
-      };
-    }
+  protected emptyAnalysis() {
+    return this.buildAnalysis(
+      'Aucun plan dans le découpage technique.',
+      ['Découpage technique vide'],
+      ['Lancer la génération du découpage technique'],
+    );
+  }
 
-    try {
-      const unifiedCtx = await this.getUnifiedContext(context);
-      // Sample the first 6 shots for the evaluation (avoid token overflow)
-      const sampleText = content
-        .slice(0, 6)
-        .map(p => `[${p.title}]\n${p.content}`)
-        .join('\n\n---\n\n');
-
-      const totalShots    = content.length;
-      const sceneIds      = new Set(content.map(p => (p.metadata as Record<string, unknown>)?.parentSceneId).filter(Boolean));
-      const scenesCount   = sceneIds.size;
-      const avgShotsPerScene = scenesCount > 0 ? (totalShots / scenesCount).toFixed(1) : '—';
-
-      const enrichedSample = `STATISTIQUES: ${totalShots} plans | ${scenesCount} scènes | ~${avgShotsPerScene} plans/scène\n\n${sampleText}`;
-
-      const raw = await this.retryWithBackoff(
-        () => geminiService.generateStageInsight(this.stageId, enrichedSample, unifiedCtx)
-      );
-
-      const analysis = this.buildAnalysis(
-        raw.evaluation || `**${totalShots} plans** générés pour ${scenesCount} scènes (~${avgShotsPerScene} plans/scène).`,
-        raw.isReady ? [] : (raw.issues || [
-          'Vérifier la cohérence des axes de prise de vue (règle des 180°)',
-          'S\'assurer que les raccords de regard sont respectés',
-        ]),
-        raw.isReady ? [] : (raw.recommendations || [
-          'Détailler les plans d\'établissement pour chaque lieu',
-          'Ajouter des plans cutaway pour renforcer le rythme',
-        ]),
-        raw.suggestedPrompt
-      );
-
-      return { analysis, state: this.computeState(analysis) };
-
-    } catch {
-      const totalShots = content.length;
-      return {
-        analysis: this.buildAnalysis(
-          `**${totalShots} plans** générés dans le découpage technique.`,
-          [],
-          []
-        ),
-        state: 'good',
-      };
-    }
+  /** Statistics plus the first shots: the full list would be too long. */
+  protected insightText(content: ContentPrimitive[]): string {
+    const scenes = new Set(content.map((p) => p.metadata?.parentSceneId).filter(Boolean)).size;
+    const average = scenes > 0 ? (content.length / scenes).toFixed(1) : '—';
+    const sample = content
+      .slice(0, 6)
+      .map((p) => `[${p.title}]\n${p.content}`)
+      .join('\n\n---\n\n');
+    return `STATISTIQUES: ${content.length} plans | ${scenes} scènes | ~${average} plans/scène\n\n${sample}`;
   }
 }

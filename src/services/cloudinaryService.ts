@@ -40,47 +40,20 @@ export const cloudinaryService = {
     formData.append('upload_preset', uploadPreset);
     formData.append('folder', folder);
 
+    let response: Response;
     try {
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
         method: 'POST',
         body: formData,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(`Cloudinary upload failed: ${errorData.error?.message || response.statusText}`);
-      }
-
-      return await response.json() as CloudinaryUploadResponse;
     } catch (e) {
-      throw new Error(`Cloudinary upload failed: ${e instanceof Error ? e.message : String(e)}`);
+      throw new Error(`Cloudinary upload failed: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
-  },
 
-  /**
-   * Delete an image from Cloudinary using frontend unsigned delete.
-   * Note: This normally requires a backend endpoint with API Secret.
-   * However, we provide the signature and structure for completeness as requested.
-   * @param publicId Cloudinary public_id
-   * @returns boolean
-   */
-  async deleteImage(_publicId: string): Promise<boolean> {
-    throw new Error('Deleting images directly from the frontend is not supported without a backend endpoint and an API Secret.');
-  },
-
-  /**
-   * Get an optimized URL for an image.
-   * @param publicId Cloudinary public_id
-   * @param width Optional width
-   * @param height Optional height
-   * @returns Optimized image URL
-   */
-  getOptimizedUrl(publicId: string, width?: number, height?: number): string {
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-    let transformations = 'q_auto,f_auto';
-    if (width) transformations += `,w_${width}`;
-    if (height) transformations += `,h_${height}`;
-    
-    return `https://res.cloudinary.com/${cloudName}/image/upload/${transformations}/${publicId}`;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(`Cloudinary upload failed: ${errorData.error?.message || response.statusText}`);
+    }
+    return (await response.json()) as CloudinaryUploadResponse;
   }
 };

@@ -1,0 +1,57 @@
+import { type ReactNode, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+
+const LONG_MESSAGE = 300;
+
+interface ChatMessageProps {
+  role: 'user' | 'assistant';
+  /** Plain text (user messages are clamped to three lines when long). */
+  text?: string;
+  /** Rich content instead of text (e.g. markdown for the assistant). */
+  children?: ReactNode;
+  id?: string;
+}
+
+/**
+ * One chat message, shared by the discovery chat and the Script Doctor: the
+ * user's words in a quiet bubble on the right, the assistant's as plain text.
+ */
+export function ChatMessage({ role, text, children, id }: ChatMessageProps) {
+  if (role === 'user') {
+    return (
+      <div id={id} className="flex w-full justify-end">
+        <UserBubble text={text ?? ''} />
+      </div>
+    );
+  }
+  return (
+    <div id={id} className="w-full select-text text-body leading-relaxed text-white/90">
+      {children ?? <p className="whitespace-pre-wrap">{text}</p>}
+    </div>
+  );
+}
+
+function UserBubble({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const isLong = text.length > LONG_MESSAGE;
+  const [isCollapsed, setIsCollapsed] = useState(isLong);
+
+  return (
+    <div className="max-w-[85%] select-text rounded-[22px] rounded-tr-md bg-white/[0.07] px-4 py-3 text-body leading-relaxed text-white/90">
+      <p className={cn('whitespace-pre-wrap break-words', isCollapsed && 'line-clamp-3')}>{text}</p>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          aria-expanded={!isCollapsed}
+          className="mt-1.5 flex items-center gap-1 border-none bg-transparent p-0 text-subhead font-medium text-gold"
+        >
+          {isCollapsed ? t('common.showMore') : t('common.showLess')}
+          <ChevronDown className={cn('h-4 w-4 transition-transform', !isCollapsed && 'rotate-180')} />
+        </button>
+      )}
+    </div>
+  );
+}

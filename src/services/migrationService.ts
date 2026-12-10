@@ -10,9 +10,9 @@ import {
   updateDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { Project } from '../types';
+import { type Project } from '../types';
 import { stageRegistry } from '../config/stageRegistry';
-import { StageState } from '../types/stageContract';
+import { type StageState } from '../types/stageContract';
 
 // ─── Migration Entry ──────────────────────────────────────────────────────────
 

@@ -1,228 +1,273 @@
-import { useState, useCallback, useMemo } from 'react';
-import { User } from 'firebase/auth';
-import { Project, WorkflowStage } from '../types';
-import { useProjectData } from './useProjectData';
-import { useProjectLifecycle } from './useProjectLifecycle';
+import { useMemo, useState } from 'react';
+import type { User } from 'firebase/auth';
+import type { ContentPrimitive, HydrationState, Project, ProjectFormat, ExtractedData, SyncStatus, ToastFn, WorkflowStage } from '../types';
+import { buildProjectContext } from '../services/orchestration';
+import { updateProject, updateProjectMetadata } from '../services/firebase/repo';
+import { errorMessage } from '../utils/actionUtils';
+import { useProjectQueries } from './useProjectQueries';
 import { useProjectSync } from './useProjectSync';
-import { useProjectActions } from './actions/useProjectActions';
-import { useCharacterActions } from './actions/useCharacterActions';
+import { useProjectOperations } from './useProjectOperations';
+import { useAppCallbacks } from './useAppCallbacks';
+import { useBusy } from './useBusy';
+import { useEvent } from './useEvent';
+import { useAutoHydration } from './useAutoHydration';
+import { useStageLifecycle } from './useStageLifecycle';
+import { useCharacterActions, type GenerateViewsOptions } from './actions/useCharacterActions';
 import { useLocationActions } from './actions/useLocationActions';
 import { useSequenceActions } from './actions/useSequenceActions';
-import { buildProjectContext } from '../services/orchestration';
+import type { ActionDeps } from './actions/types';
 
-import { classifyError } from '../lib/errorClassifier';
-import { useUpdateProjectFieldsMutation } from '../services/firebaseService';
+/** Read state of the open project (ProjectDataContext). Changes with the data. */
+export interface ProjectData {
+  projects: Project[];
+  currentProject: Project | null;
+  activeStage: WorkflowStage;
+  stageContents: Record<WorkflowStage, ContentPrimitive[]>;
+  isProjectLoading: boolean;
+  isStageLoading: boolean;
+  isProjectNotFound: boolean;
+  /** True while any AI or write flow runs (busy keys, data.md D-07). */
+  isTyping: boolean;
+  isRegenerating: boolean;
+  syncStatus: SyncStatus;
+  hydrationState: HydrationState;
+}
 
+/** Every project action (ProjectActionsContext). Identities never change. */
+export interface ProjectActions {
+  handleProjectSelect: (id: string, project?: Project) => void;
+  handleProjectExit: () => void;
+  handleProjectCreate: (initialIdea: string, format?: ProjectFormat, extractedData?: ExtractedData) => Promise<void>;
+  handleProjectDelete: (id: string) => Promise<void>;
+  handleStageChange: (stage: WorkflowStage) => void;
+  handleMetadataUpdate: (metadata: Partial<Project['metadata']>) => Promise<void>;
+  handleFieldsUpdate: (updates: Record<string, unknown>) => Promise<void>;
+  handleSubcollectionUpdate: (coll: string, id: string, data: string | Record<string, unknown>) => void;
+  handleRegenerate: (stage: WorkflowStage) => Promise<void>;
+  handleStageValidate: (stage: WorkflowStage) => Promise<void>;
+  handleStageAnalyze: (stage: WorkflowStage) => Promise<void>;
+  triggerStageGeneration: (stage: WorkflowStage) => Promise<void>;
+  handlePrimitiveAdd: (stage: WorkflowStage, data: Partial<ContentPrimitive>) => Promise<void>;
+  handlePrimitiveUpdate: (stage: WorkflowStage, id: string, updates: Partial<ContentPrimitive>) => Promise<void>;
+  handlePrimitiveDelete: (stage: WorkflowStage, id: string) => Promise<void>;
+  handleSequenceUpdate: (id: string, updates: Partial<ContentPrimitive>) => void;
+  handleAiMagic: (id: string) => Promise<void>;
+  handleGenerateViews: (id: string, options?: GenerateViewsOptions) => Promise<void>;
+  handleCharacterDeepDevelop: (id: string) => Promise<void>;
+  handleLocationDeepDevelop: (id: string) => Promise<void>;
+  onGenerateCinematicImage: (primitiveId: string, prompt: string, referenceImages: string[]) => Promise<string>;
+  onValidateCinematicImage: (primitiveId: string, imageUrl: string, index: number) => Promise<void>;
+  onDeleteCinematicImage: (primitiveId: string, index: number) => Promise<void>;
+}
 
-export function useProjects(user: User | null, addToast: (msg: string, type: 'error' | 'info' | 'success') => void) {
-  const [isTyping, setIsTyping] = useState(false);
+/** Transient UI state owned by the project layer (part of ProjectUiContext). */
+export interface ProjectUiState {
+  isDeleting: boolean;
+  projectToDelete: string | null;
+  setProjectToDelete: (id: string | null) => void;
+  refiningBlockId: string | null;
+  setRefiningBlockId: (id: string | null) => void;
+  lastUpdatedPrimitiveId: string | null;
+  setLastUpdatedPrimitiveId: (id: string | null) => void;
+}
+
+/**
+ * The project layer: reads (useProjectQueries), debounced edits (useProjectSync), writes and AI actions.
+ * Returns the data, the stable actions and the UI state separately, so ProjectProvider can put them in
+ * separate contexts.
+ */
+export function useProjects(user: User | null, addToast: ToastFn) {
+  const busy = useBusy();
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
   const [refiningBlockId, setRefiningBlockId] = useState<string | null>(null);
   const [lastUpdatedPrimitiveId, setLastUpdatedPrimitiveId] = useState<string | null>(null);
 
-  const {
-    projects,
-    currentProject,
-    currentProjectId,
-    isProjectLoading,
-    isStageLoading,
-    isProjectNotFound,
-    handleProjectSelect,
-    handleProjectExit,
-    activeStage,
-    handleStageChange,
-    stageContents
-  } = useProjectData(user);
+  const queries = useProjectQueries(user, addToast);
+  const { currentProject, currentProjectId, stageContents, activeStage } = queries;
+  const projectId = currentProject?.id ?? null;
 
-  const {
-    syncStatus,
-    setSyncStatus,
-    handleContentUpdate,
-    handleSubcollectionUpdate
-  } = useProjectSync(currentProject, addToast, (_coll, _id) => {
-    // Sync complete - no automatic AI calls here to minimize tokens
+  const sync = useProjectSync(currentProjectId, addToast);
+
+  const getProjectContext = useEvent(() =>
+    currentProject
+      ? buildProjectContext(currentProject.id, currentProject.metadata, stageContents, currentProject.stageAnalyses || {})
+      : null,
+  );
+
+  const handleStageAnalyze = useEvent(async (stage: WorkflowStage) => {
+    if (!currentProject) return;
+    const content = stageContents[stage] ?? [];
+    if (content.length === 0) return; // nothing to analyse yet
+    const setBusy = busy.flag(`analyze:${stage}`);
+    setBusy(true);
+    try {
+      const { runAgentAction, persistAgentOutput } = await import('../services/orchestration');
+      const context = getProjectContext();
+      if (!context) return;
+      // Analysis only: never rewrites the primitives the user may be editing meanwhile.
+      const output = await runAgentAction({ action: 'evaluate', stage }, context, content);
+      const result = await persistAgentOutput(currentProject.id, stage, output, { analysisOnly: true });
+      if (!result.success) addToast(result.error || errorMessage(null), 'error');
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+    } finally {
+      setBusy(false);
+    }
   });
 
-  const getProjectContext = useCallback(() => {
-    if (!currentProject) return null;
-    return buildProjectContext(
-      currentProject.id,
-      currentProject.metadata,
-      stageContents,
-      currentProject.stageAnalyses || {}
-    );
-  }, [currentProject, stageContents]);
-
-  const {
-    handleRegenerate,
-    handleProjectDelete,
-    handleProjectCreate,
-    handleStageValidate,
-    triggerStageGeneration
-  } = useProjectLifecycle({
-    user,
+  // Auto-generation of empty stages and the stage lifecycle belong to the AI layer (generateStage).
+  const hydration = useAutoHydration({
+    activeStage,
     currentProject,
-    currentProjectId,
-    setIsTyping,
-    setSyncStatus,
-    setIsHeavyThinking: () => {},
+    stageContents,
+    addToast,
+    isStageLoading: queries.isStageLoading,
+  });
+  // useAutoHydration returns a new object on every render: keep one per actual state.
+  const { isHydrating, hydratingStage, hydratingLabel, resetHydration } = hydration;
+  const hydrationState = useMemo<HydrationState>(
+    () => ({ isHydrating, hydratingStage, hydratingLabel, resetHydration }),
+    [isHydrating, hydratingStage, hydratingLabel, resetHydration],
+  );
+
+  const lifecycle = useStageLifecycle({
+    currentProject,
+    setIsTyping: busy.flag('stage'),
     setIsRegenerating,
     isRegenerating,
     addToast,
-    handleProjectSelect,
-    handleProjectExit,
-    handleStageChange,
-    setIsDeleting,
-    setProjectToDelete,
-    setDeleteConfirmText: () => {},
-    hydrationState: {},
-    getProjectContext
+    handleStageChange: queries.handleStageChange,
+    getProjectContext,
   });
 
-  const {
-    handleStageRefine,
-  } = useProjectActions({
+  const operations = useProjectOperations({
+    user,
+    projects: queries.projects,
     currentProject,
-    setIsTyping,
-    setRefiningBlockId,
-    setLastUpdatedPrimitiveId,
     addToast,
-    stageContents
+    setBusy: busy.flag('project:create'),
+    handleProjectSelect: queries.handleProjectSelect,
+    handleProjectExit: queries.handleProjectExit,
   });
 
-  const characterActions = useCharacterActions({
-    currentProject,
-    setIsTyping,
-    setRefiningBlockId,
-    addToast,
-    stageContents
-  });
-
-  const locationActions = useLocationActions({
-    currentProject,
-    setIsTyping,
-    setRefiningBlockId,
-    addToast,
-    stageContents
-  });
-
-  const sequenceActions = useSequenceActions({
-    currentProject,
-    setIsTyping,
-    addToast,
-    handleSubcollectionUpdate,
-    stageContents
-  });
-
-  const handleStageAnalyze = useCallback(async (stage: WorkflowStage) => {
-    if (!currentProject) return;
-
-    const currentContent = stageContents[stage] || [];
-    // Skip analysis if the stage has no content yet — nothing to analyze.
-    if (currentContent.length === 0) {
-      console.debug(`[StageAnalyze] Skipped for "${stage}" — no content yet.`);
-      return;
-    }
-
-    setIsTyping(true);
-    try {
-      const { interpretIntent, dispatchToAgent, persistAgentOutput } = await import('../services/orchestration');
-
-      const context = getProjectContext();
-      if (!context) throw new Error("Project context is not available.");
-
-      const decision = interpretIntent('analyze', stage);
-      const agentOutput = await dispatchToAgent(decision, context, currentContent);
-      await persistAgentOutput(currentProject.id, stage, agentOutput, { replaceAll: false });
-      
-      addToast(`Analysis complete for ${stage}`, 'success');
-    } catch (error) {
-      const classification = classifyError(error);
-      addToast(classification.userMessage, 'error');
-    } finally {
-      setIsTyping(false);
-    }
-  }, [currentProject, stageContents, addToast, setIsTyping, getProjectContext]);
-
-  const [updateProjectFields] = useUpdateProjectFieldsMutation();
-
-  const handleFieldsUpdate = useCallback(async (updates: Record<string, unknown>) => {
-    if (!currentProject) return;
-    try {
-      await updateProjectFields({ id: currentProject.id, updates }).unwrap();
-    } catch (e) {
-      const classified = classifyError(e);
-      addToast(classified.userMessage, 'error');
-    }
-  }, [currentProject, updateProjectFields, addToast]);
-
-  const handleMetadataUpdate = useCallback(async (metadata: Partial<Project['metadata']>) => {
-    if (!currentProject) return;
-    
-    // Sanitize: ensure we don't accidentally write undefined/null values
-    const cleaned = { ...metadata };
-    Object.keys(cleaned).forEach(key => {
-      const cleanedRecord = cleaned as Record<string, unknown>;
-      if (cleanedRecord[key] === undefined || cleanedRecord[key] === null) {
-        delete cleanedRecord[key];
-      }
-    });
-
-    const updated = { ...(currentProject.metadata || {}), ...cleaned };
-    await handleFieldsUpdate({ metadata: updated });
-  }, [currentProject, handleFieldsUpdate]);
-
-  return useMemo(() => ({
-    projects,
-    currentProject,
-    currentProjectId,
-    isProjectLoading,
-    isStageLoading,
-    isProjectNotFound,
-    isTyping,
-    setIsTyping,
-    isRegenerating,
-    syncStatus,
-    setSyncStatus,
-    handleProjectSelect,
-    handleProjectExit,
-    handleProjectCreate,
-    handleProjectDelete,
-    handleStageChange,
-    handleMetadataUpdate,
-    handleFieldsUpdate,
-    handleContentUpdate,
-    handleSubcollectionUpdate,
-    handleRegenerate,
-    handleStageValidate,
-    handleStageRefine,
-    handleStageAnalyze,
-    triggerStageGeneration,
-    activeStage,
+  const deps: ActionDeps = { projectId, stageContents, addToast, busy, setRefiningBlockId, trackWrite: sync.trackWrite };
+  const characterActions = useCharacterActions(deps);
+  const locationActions = useLocationActions(deps);
+  const sequenceActions = useSequenceActions({ ...deps, handleSubcollectionUpdate: sync.handleSubcollectionUpdate });
+  const callbacks = useAppCallbacks({
+    projectId,
     stageContents,
-    // Modal & Action states
-    isDeleting,
-    setIsDeleting,
-    projectToDelete,
-    setProjectToDelete,
-    refiningBlockId,
-    setRefiningBlockId,
-    lastUpdatedPrimitiveId,
-    setLastUpdatedPrimitiveId,
-    // Action functions (spread from specialized hooks)
-    ...characterActions,
-    ...locationActions,
-    ...sequenceActions
-  }), [
-    projects, currentProject, currentProjectId, isProjectLoading, isStageLoading, isProjectNotFound,
-    isTyping, isRegenerating, syncStatus, activeStage, stageContents,
-    isDeleting, projectToDelete, refiningBlockId, lastUpdatedPrimitiveId,
-    handleProjectSelect, handleProjectExit, handleProjectCreate, handleProjectDelete,
-    handleStageChange, handleMetadataUpdate, handleFieldsUpdate, handleContentUpdate,
-    handleSubcollectionUpdate, handleRegenerate, handleStageValidate,
-    handleStageRefine, handleStageAnalyze, triggerStageGeneration, characterActions, locationActions, sequenceActions,
-    setSyncStatus
-  ]);
+    addToast,
+    handleSubcollectionUpdate: sync.handleSubcollectionUpdate,
+    trackWrite: sync.trackWrite,
+  });
+
+  const handleProjectDelete = useEvent(async (id: string) => {
+    setIsDeleting(true);
+    try {
+      await operations.handleProjectDelete(id);
+      setProjectToDelete(null);
+    } catch {
+      // Already shown; the dialog stays open.
+    } finally {
+      setIsDeleting(false);
+    }
+  });
+
+  /** Writes the given project fields; dotted paths (`metadata.title`) only touch that field. */
+  const handleFieldsUpdate = useEvent(async (updates: Record<string, unknown>) => {
+    if (!projectId) return;
+    try {
+      await sync.trackWrite(updateProject({ id: projectId, updates }));
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+    }
+  });
+
+  /** Writes each given metadata field as `metadata.<key>`, so concurrent edits of other fields are kept (D-10). */
+  const handleMetadataUpdate = useEvent(async (metadata: Partial<Project['metadata']>) => {
+    if (!projectId) return;
+    const cleaned = Object.fromEntries(Object.entries(metadata).filter(([, v]) => v !== undefined && v !== null));
+    if (Object.keys(cleaned).length === 0) return;
+    try {
+      await sync.trackWrite(updateProjectMetadata({ id: projectId, metadata: cleaned }));
+    } catch (error) {
+      addToast(errorMessage(error), 'error');
+    }
+  });
+
+  const handleRegenerate = useEvent((stage: WorkflowStage) => lifecycle.handleRegenerate(stage));
+  const handleStageValidate = useEvent((stage: WorkflowStage) => lifecycle.handleStageValidate(stage));
+  const triggerStageGeneration = useEvent((stage: WorkflowStage) => lifecycle.triggerStageGeneration(stage));
+
+  const actions = useMemo<ProjectActions>(
+    () => ({
+      handleProjectSelect: queries.handleProjectSelect,
+      handleProjectExit: queries.handleProjectExit,
+      handleStageChange: queries.handleStageChange,
+      handleProjectCreate: operations.handleProjectCreate,
+      handleProjectDelete,
+      handleMetadataUpdate,
+      handleFieldsUpdate,
+      handleSubcollectionUpdate: sync.handleSubcollectionUpdate,
+      handleRegenerate,
+      handleStageValidate,
+      handleStageAnalyze,
+      triggerStageGeneration,
+      ...callbacks,
+      ...sequenceActions,
+      ...characterActions,
+      ...locationActions,
+    }),
+    // Every member is a useEvent callback (stable): built once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const data = useMemo<ProjectData>(
+    () => ({
+      projects: queries.projects,
+      currentProject,
+      activeStage,
+      stageContents,
+      isProjectLoading: queries.isProjectLoading,
+      isStageLoading: queries.isStageLoading,
+      isProjectNotFound: queries.isProjectNotFound,
+      isTyping: busy.isBusy,
+      isRegenerating,
+      syncStatus: sync.syncStatus,
+      hydrationState,
+    }),
+    [
+      queries.projects,
+      currentProject,
+      activeStage,
+      stageContents,
+      queries.isProjectLoading,
+      queries.isStageLoading,
+      queries.isProjectNotFound,
+      busy.isBusy,
+      isRegenerating,
+      sync.syncStatus,
+      hydrationState,
+    ],
+  );
+
+  const ui = useMemo<ProjectUiState>(
+    () => ({
+      isDeleting,
+      projectToDelete,
+      setProjectToDelete,
+      refiningBlockId,
+      setRefiningBlockId,
+      lastUpdatedPrimitiveId,
+      setLastUpdatedPrimitiveId,
+    }),
+    [isDeleting, projectToDelete, refiningBlockId, lastUpdatedPrimitiveId],
+  );
+
+  return { data, actions, ui, getProjectContext };
 }
+

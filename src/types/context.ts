@@ -1,4 +1,4 @@
-import { Character, Location } from "./index";
+import { type Character, type Location } from "./index";
 
 export interface PromptPayload {
   metadata: {

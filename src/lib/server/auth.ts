@@ -1,3 +1,4 @@
+import 'server-only';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 import firebaseConfig from '../../../firebase-applet-config.json';
 

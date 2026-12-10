@@ -1,7 +1,6 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
-import { getArgString } from "../../utils/scriptDoctorUtils";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 
 /**
@@ -11,8 +10,8 @@ import { stageRegistry } from "../../config/stageRegistry";
  */
 export const exportProjectDocument: ToolHandler = async (args, context) => {
   const { currentProject, stageContents, characters, locations, addToast } = context;
-  const format = (getArgString(args, "format") ?? "markdown") as "markdown" | "json" | "txt";
-  const stage = getArgString(args, "stage") as WorkflowStage | "all" ?? "all";
+  const format = ((args.format as string | undefined) ?? "markdown") as "markdown" | "json" | "txt";
+  const stage = (args.stage as string | undefined) as WorkflowStage | "all" ?? "all";
 
   telemetryService.setStatus("export_project_document", "📄", `Compiling ${format} export...`);
 
@@ -119,79 +118,6 @@ export const exportProjectDocument: ToolHandler = async (args, context) => {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     telemetryService.setStatus("export_project_document", "❌", "Export failed.");
-    return { success: false, error: message };
-  }
-};
-
-/**
- * read_user_preferences
- * Lit les préférences utilisateur stockées dans localStorage (thème, langue,
- * accessibilité, niveau de sévérité du docteur, etc.) pour que l'agent
- * puisse adapter ses analyses en conséquence.
- */
-export const readUserPreferences: ToolHandler = async (_args, _context) => {
-  telemetryService.setStatus("read_user_preferences", "⚙️", "Reading user preferences...");
-
-  try {
-    const theme = localStorage.getItem("scenaria_theme") ?? "dark";
-    const language = localStorage.getItem("scenaria_language") ?? "fr";
-    const doctorSeverity = localStorage.getItem("scenaria_doctor_severity") ?? "balanced";
-    const doctorTone = localStorage.getItem("scenaria_doctor_tone") ?? "professional";
-
-    let accessibility = { highContrast: false, largeText: false, reducedMotion: false };
-    try {
-      const raw = localStorage.getItem("scenaria_accessibility");
-      if (raw) accessibility = JSON.parse(raw);
-    } catch {
-      // Corrupted value in localStorage: keep the defaults.
-    }
-
-    const preferences = {
-      theme,
-      language,
-      doctorSeverity,   // "strict" | "balanced" | "lenient"
-      doctorTone,       // "professional" | "friendly" | "concise"
-      accessibility,
-    };
-
-    telemetryService.setStatus("read_user_preferences", "✅", "Preferences loaded.");
-    return { success: true, data: preferences };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { success: false, error: message };
-  }
-};
-
-/**
- * update_agent_memory
- * Permet à l'agent de persister ses propres notes ou réflexions ("scratchpad")
- * au sein du projet, pour les retrouver lors d'une session ultérieure.
- */
-export const updateAgentMemory: ToolHandler = async (args, context) => {
-  const { currentProject } = context;
-  const memory = getArgString(args, "memory") ?? "";
-
-  telemetryService.setStatus("update_agent_memory", "🧠", "Updating agent scratchpad...");
-
-  const { store } = await import("../../store");
-  const { firebaseService } = await import("../firebaseService");
-
-  try {
-    // We store this in a special key in metadata to ensure persistence
-    await store.dispatch(
-      firebaseService.endpoints.updateProjectMetadata.initiate({
-        id: currentProject.id,
-        metadata: { 
-          ...currentProject.metadata, 
-          agent_scratchpad: memory 
-        } as Record<string, unknown>
-      })
-    ).unwrap();
-
-    telemetryService.setStatus("update_agent_memory", "✅", "Memory persisted.");
-    return { success: true };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
     return { success: false, error: message };
   }
 };

@@ -1,5 +1,5 @@
 import { stageRegistry } from "../../config/stageRegistry";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 
 /**
  * Builds the cascading context string from already-resolved stage text.

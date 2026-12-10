@@ -1,6 +1,5 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
-import { getArgString } from "../../utils/scriptDoctorUtils";
 
 /**
  * undo_last_action
@@ -97,54 +96,4 @@ export const undoLastAction: ToolHandler = async (args, context) => {
     const message = error instanceof Error ? error.message : String(error);
     return { success: false, error: message };
   }
-};
-
-/**
- * request_user_approval
- * Pour les actions destructrices ou irréversibles, l'agent demande confirmation
- * avant d'exécuter. Affiche une modale de confirmation dans l'UI via un CustomEvent.
- * Le résultat (approved/rejected) est renvoyé de façon asynchrone via Promise.
- */
-export const requestUserApproval: ToolHandler = async (args, context) => {
-  const { addToast } = context;
-  const action = getArgString(args, "action") ?? "action inconnue";
-  const description = getArgString(args, "description") ?? "";
-  const risk_level = getArgString(args, "risk_level") ?? "medium"; // low | medium | high
-
-  telemetryService.setStatus("request_user_approval", "⚠️", `Requesting approval: ${action}...`);
-
-  return new Promise((resolve) => {
-    const requestId = `approval_${Date.now()}`;
-
-    // Listener for user response
-    const handler = (e: Event) => {
-      const { id, approved } = (e as CustomEvent).detail;
-      if (id !== requestId) return;
-      document.removeEventListener("scenaria:approval_response", handler);
-      clearTimeout(timeoutId);
-
-      if (approved) {
-        telemetryService.setStatus("request_user_approval", "✅", `Approved: ${action}`);
-        resolve({ success: true, approved: true, action });
-      } else {
-        telemetryService.setStatus("request_user_approval", "🚫", `Rejected: ${action}`);
-        resolve({ success: true, approved: false, action });
-      }
-    };
-
-    document.addEventListener("scenaria:approval_response", handler);
-
-    // Dispatch request event to UI
-    document.dispatchEvent(new CustomEvent("scenaria:approval_request", {
-      detail: { id: requestId, action, description, risk_level },
-      bubbles: true,
-    }));
-
-    // Timeout: auto-reject after 30 seconds if user doesn't respond
-    const timeoutId = setTimeout(() => {
-      document.removeEventListener("scenaria:approval_response", handler);
-      addToast("⏱️ Approbation expirée.", "info");
-      resolve({ success: true, approved: false, action, reason: "timeout" });
-    }, 30000);
-  });
 };

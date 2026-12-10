@@ -1,14 +1,13 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
-import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
-import { mapPrimitiveToDb, stripUndefined } from "../../utils/primitiveUtils";
-import { WorkflowStage } from "../../types";
+import { primitiveData } from "../../utils/scriptDoctorUtils";
+import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 
 export const getStageStructure: ToolHandler = async (args, context) => {
   const { currentProject } = context;
-  const stage_id = getArgString(args, "stage_id") ?? "";
+  const stage_id = (args.stage_id as string | undefined) ?? "";
   telemetryService.setStatus("get_stage_structure", "🧠", `Mapping IDs for ${stage_id}...`);
   const structure = await contextAssembler.getStageStructure(currentProject.id, stage_id);
   return {
@@ -28,20 +27,20 @@ export const getStageStructure: ToolHandler = async (args, context) => {
 
 export const researchContext: ToolHandler = async (args, context) => {
   const { currentProject, stageContents, characters, locations } = context;
-  const stageName = getArgString(args, "stageName") ?? "";
+  const stageName = (args.stageName as string | undefined) ?? "";
   telemetryService.setStatus("research_context", "🔍", `Context search: ${stageName}...`);
   
-  let items: { id?: string, title?: string, name?: string, content?: string, description?: string, order?: number, primitive_id?: string }[] = [];
+  let items: { id?: string, title?: string, name?: string, content?: string, description?: string, order?: number, primitive_id?: string }[];
   
   try {
     const sDef = stageRegistry.get(stageName);
     
     if (sDef.collectionName === "characters") {
-        items = characters as typeof items;
+        items = characters;
     } else if (sDef.collectionName === "locations") {
-        items = locations as typeof items;
+        items = locations;
     } else if (stageContents[stageName] && stageContents[stageName].length > 0) {
-        items = (stageContents[stageName] || []) as typeof items;
+        items = (stageContents[stageName] || []);
     } else {
       items = await contextAssembler.getStageStructure(currentProject.id, stageName);
     }
@@ -64,8 +63,8 @@ export const researchContext: ToolHandler = async (args, context) => {
 
 export const restructureStage: ToolHandler = async (args, context) => {
   const { currentProject, stageContents, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const primitives = getArgArray(args, "primitives") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const primitives = (args.primitives as unknown[] | undefined) ?? [];
   const sub = subcollectionMap[stage];
   if (!sub) return { success: false, error: "Unsupported stage" };
 
@@ -97,12 +96,13 @@ export const restructureStage: ToolHandler = async (args, context) => {
       const p = primitives[i] as { title?: string, name?: string, content?: string, description?: string, order?: number, id?: string, primitive_id?: string };
       const id = p.id || p.primitive_id;
       
-      const safe = stripUndefined(mapPrimitiveToDb(stage, {
-        title: (p && (p.title || p.name)) || "Untitled",
-        content: (p && (p.content || p.description)) || "",
+      const { primitive_id: _pid, ...fields } = p;
+      const safe = primitiveData(stage, {
+        ...fields,
+        title: p.title || p.name || "Sans titre",
+        content: p.content ?? p.description ?? "",
         order: i,
-        ...p,
-      }));
+      });
 
       if (id) {
         await store.dispatch(

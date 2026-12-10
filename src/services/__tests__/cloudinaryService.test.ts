@@ -47,27 +47,7 @@ describe('cloudinaryService', () => {
 
       await expect(cloudinaryService.uploadImage('base64data'))
         .rejects
-        .toThrow('Cloudinary upload failed: Invalid file format');
-    });
-  });
-
-  describe('getOptimizedUrl', () => {
-    it('should generate an optimized url', () => {
-      const url = cloudinaryService.getOptimizedUrl('test_public_id', 400, 300);
-      expect(url).toBe('https://res.cloudinary.com/test_cloud/image/upload/q_auto,f_auto,w_400,h_300/test_public_id');
-    });
-
-    it('should generate an optimized url without dimensions', () => {
-      const url = cloudinaryService.getOptimizedUrl('test_public_id');
-      expect(url).toBe('https://res.cloudinary.com/test_cloud/image/upload/q_auto,f_auto/test_public_id');
-    });
-  });
-
-  describe('deleteImage', () => {
-    it('should throw an error about needing a backend', async () => {
-      await expect(cloudinaryService.deleteImage('test_id'))
-        .rejects
-        .toThrow('Deleting images directly from the frontend is not supported without a backend endpoint and an API Secret.');
+        .toThrow(/^Cloudinary upload failed: Invalid file format$/);
     });
   });
 });

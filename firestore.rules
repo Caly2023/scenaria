@@ -1,41 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // ===============================================================
-    // Assumed Data Model
-    // ===============================================================
-    //
-    // Collection: projects
-    // Fields:
-    //   - metadata: map (required)
-    //     - title: string (required, 1-100 chars)
-    //     - format: string (required, enum)
-    //     - genre: string (required)
-    //     - tone: string (required)
-    //     - languages: list of strings (required)
-    //     - targetDuration: string (required)
-    //   - collaborators: list of strings (uids, required)
-    //   - activeStage: string (required)
-    //   - validatedStages: list of strings (required)
-    //   - ownerId: string (required, immutable)
-    //   - createdAt: number (required, immutable)
-    //   - updatedAt: number (required)
-    //
-    // AI-managed subcollections (written by Script Doctor / agents):
-    //   brief_primitives, bible_primitives, treatment_primitives,
-    //   sequencer_primitives, dialogue_primitives, breakdown_primitives
-    //   (screenplay_primitives — DEPRECATED, kept for backwards-compat)
-    //
-    // User-managed subcollections (stricter validation):
-    //   - characters, locations
-    //
-    // ===============================================================
 
     // ===============================================================
-    // Helper Functions
+    // Data model (what the client writes; see src/services/firebase/repo.ts)
     // ===============================================================
-    
+    //
+    // projects/{projectId}
+    //   ownerId: string            creator; only the owner (or an admin) deletes or changes collaborators
+    //   collaborators: [uid]       exactly [creator] on create
+    //   metadata: map              metadata.title is a string of at most 200 characters on create
+    //   createdAt                  set on create, never changed
+    //   activeStage, validatedStages, stageStates, stageAnalyses, updatedAt ...
+    //
+    // projects/{projectId}/{stage collection}/{docId}
+    //   One block for every subcollection (brief_primitives, bible_primitives, ... and legacy ones).
+    //   title, content, primitiveType: strings; order: number (each optional).
+    //
+    // Membership is checked first, so normal users never pay the users/{uid} read of isAdmin().
+    // ===============================================================
+
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -47,14 +31,12 @@ service cloud.firestore {
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin')
       );
     }
-    
-    // ── Project membership ─────────────────────────────────────────────
-    // A user is a member of a project when they own it or are listed in its
-    // `collaborators` array. Admins can access every project.
+
     function projectPath(projectId) {
       return /databases/$(database)/documents/projects/$(projectId);
     }
 
+    // Owner or listed collaborator of a stored (or about-to-be-written) project document.
     function isMemberOf(project) {
       return project != null && (
         project.data.get('ownerId', '') == request.auth.uid ||
@@ -62,51 +44,38 @@ service cloud.firestore {
       );
     }
 
-    // Reads: membership is checked against the stored project document.
+    // Reads and deletes: membership in the stored project document.
     function isProjectMember(projectId) {
-      return isAuthenticated() && (isAdmin() || isMemberOf(get(projectPath(projectId))));
+      return isAuthenticated() && (isMemberOf(get(projectPath(projectId))) || isAdmin());
     }
 
-    // Writes: membership is checked against the project as it will be after the
-    // write, so a batch that creates the project and its first primitives
-    // together (initializeProjectWithPrimitives) is accepted.
+    // Creates and updates: membership in the project as it will be after the write, so the batch that creates
+    // a project together with its first primitives (initializeProjectWithPrimitives) is accepted.
     function isProjectMemberAfterWrite(projectId) {
-      return isAuthenticated() && (isAdmin() || isMemberOf(getAfter(projectPath(projectId))));
+      return isAuthenticated() && (isMemberOf(getAfter(projectPath(projectId))) || isAdmin());
     }
 
-    function isValidProject(data) {
-      // The creator must be the owner and must appear in the collaborators list.
-      return isAuthenticated() &&
-             data.get('ownerId', '') == request.auth.uid &&
-             request.auth.uid in data.get('collaborators', []);
+    function isNewProject(data) {
+      return data.get('ownerId', '') == request.auth.uid &&
+             data.get('collaborators', []) == [request.auth.uid] &&
+             data.get('metadata', {}).get('title', null) is string &&
+             data.metadata.title.size() <= 200;
     }
 
     // Only the owner (or an admin) may transfer ownership or manage collaborators.
     function changesOwnershipFields() {
-      return request.resource.data.diff(resource.data)
-        .affectedKeys().hasAny(['ownerId', 'collaborators']);
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'collaborators']);
     }
 
-    // ── Generic validator for AI-written stage primitives ─────────────────────
+    function changesCreatedAt() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']);
+    }
+
     function isValidPrimitive(data) {
-      return data.get('projectId', '') != '';
-    }
-
-    function canCreatePrimitive(projectId, data) {
-      return isProjectMemberAfterWrite(projectId);
-    }
-
-    // ── Validators for human/managed collections ────────────────────────
-    function isValidSequence(data) {
-      return true; // Relaxed: projectId is inferred from document path
-    }
-
-    function isValidCharacter(data) {
-      return data.get('name', '') is string;
-    }
-
-    function isValidLocation(data) {
-      return data.get('name', '') is string;
+      return data.get('title', '') is string &&
+             data.get('content', '') is string &&
+             data.get('primitiveType', '') is string &&
+             data.get('order', 0) is number;
     }
 
     // ===============================================================
@@ -114,201 +83,22 @@ service cloud.firestore {
     // ===============================================================
 
     match /projects/{projectId} {
-      allow read: if isAuthenticated() && (
-        isAdmin() ||
-        (resource.data.get('ownerId', '') == request.auth.uid) || 
-        (request.auth.uid in resource.data.get('collaborators', []))
+      allow read: if isAuthenticated() && (isMemberOf(resource) || isAdmin());
+
+      allow create: if isAuthenticated() && (isNewProject(request.resource.data) || isAdmin());
+
+      allow update: if isAuthenticated() && !changesCreatedAt() && (
+        resource.data.get('ownerId', '') == request.auth.uid ||
+        (request.auth.uid in resource.data.get('collaborators', []) && !changesOwnershipFields()) ||
+        isAdmin()
       );
-      
-      allow create: if isAuthenticated() && (isValidProject(request.resource.data) || isAdmin());
-      
-      allow update: if isAuthenticated() && (
-        isAdmin() ||
-        (resource.data.get('ownerId', '') == request.auth.uid) ||
-        (
-          request.auth.uid in resource.data.get('collaborators', []) &&
-          !changesOwnershipFields()
-        )
-      );
-      
-      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.get('ownerId', '') || isAdmin());
 
-      // ── Step Outline (sequences)
-      match /sequences/{sequenceId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data) && isValidSequence(request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId) && isValidSequence(request.resource.data);
-        allow delete: if isProjectMember(projectId);
-      }
+      allow delete: if isAuthenticated() && (resource.data.get('ownerId', '') == request.auth.uid || isAdmin());
 
-      // ── Human-curated Character Bible
-      match /characters/{characterId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data) && isValidCharacter(request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId) && isValidCharacter(request.resource.data);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      // ── Human-curated Location Bible
-      match /locations/{locationId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data) && isValidLocation(request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId) && isValidLocation(request.resource.data);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      // ── AI-managed stage subcollections ──────────────────────────────────────
-      
-      match /draft_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /brief_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /bible_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /treatment_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /sequencer_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /dialogue_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      // DEPRECATED: screenplay_primitives — kept for backwards-compat only.
-      // Final Screenplay stage was merged into Dialogue Continuity (Phase 6 refactor).
-      match /screenplay_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /pitch_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /logline_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /structure_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /synopsis_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /treatment_sequences/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /script_scenes/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /beat_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /doctoring_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /breakdown_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /asset_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /previs_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /export_primitives/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      match /storyboard_frames/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
-      }
-
-      // ── Catch-all: any new subcollection not yet explicitly named ────────────
-      // This prevents silent permission-denied failures when new stage
-      // collections are added without updating the rules file.
-      match /{subcollection}/{primitiveId} {
-        allow read: if isProjectMember(projectId);
-        allow create: if canCreatePrimitive(projectId, request.resource.data);
-        allow update: if isProjectMemberAfterWrite(projectId);
-        allow delete: if isProjectMember(projectId);
+      // Every stage collection, current and legacy.
+      match /{collectionName}/{docId} {
+        allow read, delete: if isProjectMember(projectId);
+        allow create, update: if isProjectMemberAfterWrite(projectId) && isValidPrimitive(request.resource.data);
       }
     }
 
@@ -321,8 +111,7 @@ service cloud.firestore {
       );
     }
 
-    // ── System / connectivity health-check ──────────────────────────────
-    // Used by testConnection() to probe server reachability.
+    // ── System documents (read-only for signed-in users) ──────────────
     match /system/{docId} {
       allow read: if isAuthenticated();
     }

@@ -1,10 +1,11 @@
-import React from "react";
-import { WorkflowStage } from "../../types";
-import { ScriptDoctorMessage, ToolResult } from "../../types/scriptDoctor";
-import { ContentPrimitive } from "../../types/stageContract";
-import { Project } from "../../types";
+import type { TFunction } from 'i18next';
+import type React from "react";
+import { type WorkflowStage } from "../../types";
+import { type ScriptDoctorMessage, type ToolResult } from "../../types/scriptDoctor";
+import { type ContentPrimitive } from "../../types/stageContract";
+import { type Project } from "../../types";
 
-export interface ScriptDoctorToolContext {
+interface ScriptDoctorToolContext {
   currentProject: Project;
   stageContents: Record<string, ContentPrimitive[]>;
   characters: ContentPrimitive[];
@@ -17,7 +18,7 @@ export interface ScriptDoctorToolContext {
   setAiStatus: (status: string | null) => void;
   setDoctorMessages: React.Dispatch<React.SetStateAction<ScriptDoctorMessage[]>>;
   botMsgId?: string | null;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: TFunction;
   handleStageChange?: (stage: WorkflowStage) => void;
   triggerStageGeneration?: (stage: WorkflowStage) => Promise<void>;
 }

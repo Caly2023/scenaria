@@ -1,43 +1,64 @@
-import { configureStore, combineReducers } from '@reduxjs/toolkit';
+import { configureStore } from '@reduxjs/toolkit';
+import { useDispatch } from 'react-redux';
 import { firebaseService } from '../services/firebaseService';
-import discoveryReducer from './discoverySlice';
-import { 
-  persistStore, 
-  persistReducer,
-  FLUSH,
-  REHYDRATE,
-  PAUSE,
-  PERSIST,
-  PURGE,
-  REGISTER,
-} from 'redux-persist';
-import storage from 'redux-persist/lib/storage';
+import discoveryReducer, { hydrateDiscovery, resetDiscovery } from './discoverySlice';
+import { loadDiscovery, saveDiscovery } from './discoveryPersistence';
 
-const rootReducer = combineReducers({
-  [firebaseService.reducerPath]: firebaseService.reducer,
-  discovery: discoveryReducer,
-});
-
-const persistConfig = {
-  key: 'root',
-  version: 1,
-  storage,
-  whitelist: ['discovery', firebaseService.reducerPath], // Persist discovery and firebase cache
-};
-
-const persistedReducer = persistReducer(persistConfig, rootReducer);
-
+/**
+ * Redux holds two things: the RTK Query cache of live Firestore listeners (never persisted: Firestore's own
+ * IndexedDB cache handles offline, see lib/firebase.ts) and the discovery chat (persisted per user in
+ * sessionStorage, see bindDiscoveryToUser).
+ */
 export const store = configureStore({
-  reducer: persistedReducer,
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({
-      serializableCheck: {
-        ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
-      },
-    }).concat(firebaseService.middleware),
+  reducer: {
+    [firebaseService.reducerPath]: firebaseService.reducer,
+    discovery: discoveryReducer,
+  },
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(firebaseService.middleware),
 });
-
-export const persistor = persistStore(store);
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+
+let unbindDiscovery: (() => void) | null = null;
+
+/**
+ * Loads the signed-in user's discovery chat and saves it on change; `null` (signed out) clears it from memory.
+ * Called by AuthProvider whenever the uid changes, before the new user is rendered.
+ */
+export function bindDiscoveryToUser(uid: string | null): void {
+  unbindDiscovery?.();
+  unbindDiscovery = null;
+  if (!uid) {
+    store.dispatch(resetDiscovery());
+    return;
+  }
+  store.dispatch(hydrateDiscovery(loadDiscovery(uid) ?? { sessions: {}, currentIdea: null }));
+
+  let last = store.getState().discovery;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const save = () => {
+    timer = null;
+    saveDiscovery(uid, store.getState().discovery);
+  };
+  const unsubscribe = store.subscribe(() => {
+    const next = store.getState().discovery;
+    if (next === last) return;
+    last = next;
+    if (!timer) timer = setTimeout(save, 300);
+  });
+  unbindDiscovery = () => {
+    unsubscribe();
+    if (timer) {
+      clearTimeout(timer);
+      save();
+    }
+  };
+}
+
+/** Forgets every live Firestore listener and cached query (sign-out). */
+export function resetDataCache(): void {
+  store.dispatch(firebaseService.util.resetApiState());
+}
+

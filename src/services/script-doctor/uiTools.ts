@@ -1,9 +1,8 @@
-import { ToolHandler } from "./toolTypes";
-import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
+import { type ToolHandler } from "./toolTypes";
 
 export const updateAgentStatus: ToolHandler = async (args, context) => {
   const { setAiStatus, setDoctorMessages, botMsgId } = context;
-  const status = getArgString(args, "status") ?? "Thinking...";
+  const status = (args.status as string | undefined) ?? "Thinking...";
   setAiStatus(status);
   if (botMsgId) {
     setDoctorMessages((prev) =>
@@ -15,7 +14,7 @@ export const updateAgentStatus: ToolHandler = async (args, context) => {
 
 export const setSuggestedActions: ToolHandler = async (args, context) => {
   const { setDoctorMessages, botMsgId } = context;
-  const actions = (getArgArray(args, "actions") as string[]) ?? [];
+  const actions = ((args.actions as unknown[] | undefined) as string[]) ?? [];
   if (botMsgId) {
     setDoctorMessages((prev) =>
       prev.map((m) => (m.id === botMsgId ? { ...m, suggested_actions: actions } : m))

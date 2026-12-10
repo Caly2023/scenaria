@@ -1,12 +1,13 @@
-import React, { useCallback, useMemo } from "react";
+import type React from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { stageRegistry } from "../config/stageRegistry";
 import { contextAssembler } from "../services/context";
 import {
-  Project,
-  WorkflowStage,
+  type Project,
+  type WorkflowStage,
 } from "../types";
-import { ScriptDoctorMessage, ToolCall, ToolResult } from "../types/scriptDoctor";
+import { type ScriptDoctorMessage, type ToolCall, type ToolResult } from "../types/scriptDoctor";
 
 interface UseScriptDoctorToolsProps {
   currentProject: Project | null;
@@ -84,8 +85,8 @@ export function useScriptDoctorTools({
 
       const { scriptDoctorToolHandlers } = await import("../services/script-doctor");
 
-      if (scriptDoctorToolHandlers[name]) {
-        return await scriptDoctorToolHandlers[name](args, contextPayload);
+      if (Object.prototype.hasOwnProperty.call(scriptDoctorToolHandlers, name)) {
+        return await scriptDoctorToolHandlers[name as keyof typeof scriptDoctorToolHandlers](args, contextPayload);
       }
       
       return { success: false, error: `Unknown tool: ${name}` };
@@ -93,7 +94,7 @@ export function useScriptDoctorTools({
       console.error(`[ScriptDoctor] Tool ${name} failed:`, error);
       const { classifyError } = await import("../lib/errorClassifier");
       const classification = classifyError(error);
-      if (retryAttempt < 1 && (classification.action === "RESYNC_AND_RETRY" || classification.type === "NotFoundError")) {
+      if (retryAttempt < 1 && classification.type === "NotFoundError") {
         await contextAssembler.hydrateFullIdMap(currentProject.id);
         return run(call, retryAttempt + 1);
       }

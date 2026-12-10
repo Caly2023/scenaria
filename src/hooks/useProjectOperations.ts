@@ -1,168 +1,128 @@
-import { useTranslation } from 'react-i18next';
-import { User } from 'firebase/auth';
 import { collection, doc } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
-import { classifyError } from '../lib/errorClassifier';
-import { 
-  useDeleteProjectMutation,
-  useInitializeProjectWithPrimitivesMutation 
-} from '../services/firebaseService';
-import { 
-  Project, 
-  WorkflowStage, 
-  ProjectFormat,
-  ExtractedData
-} from '../types';
-import { StageState } from '../types/stageContract';
+import type { User } from 'firebase/auth';
+import i18n from '../i18n';
+import { db } from '../lib/firebase';
+import { deleteProject, initializeProjectWithPrimitives, type InitialPrimitive } from '../services/firebase/repo';
+import { stageRegistry } from '../config/stageRegistry';
+import { errorMessage } from '../utils/actionUtils';
+import type { ExtractedData, Project, ProjectFormat, ToastFn, WorkflowStage } from '../types';
+import type { StageState } from '../types/stageContract';
+import { useEvent } from './useEvent';
+
+const TITLE_MAX = 200; // firestore.rules: metadata.title is a string of at most 200 characters
 
 interface UseProjectOperationsProps {
   user: User | null;
-  addToast: (msg: string, type: 'error' | 'info' | 'success') => void;
-  setSyncStatus: (status: 'synced' | 'syncing' | 'error') => void;
-  setIsTyping: (val: boolean) => void;
-  handleProjectSelect: (id: string, project: Project) => void;
+  projects: Project[];
+  currentProject: Project | null;
+  addToast: ToastFn;
+  setBusy: (busy: boolean) => void;
+  handleProjectSelect: (id: string, project?: Project) => void;
   handleProjectExit: () => void;
-  currentProjectId: string | null;
+}
+
+/** The project document and first brief primitives created from the discovery conversation. */
+function buildNewProject(uid: string, format: ProjectFormat | 'Auto' | undefined, extracted: ExtractedData | undefined) {
+  const meta = (extracted?.metadata ?? {}) as Partial<Record<string, unknown>>;
+  const str = (value: unknown) => (typeof value === 'string' ? value : '');
+  const title = (str(meta.title).trim() || i18n.t('notifications.untitledProject')).slice(0, TITLE_MAX);
+  const logline = extracted?.logline || str(meta.logline);
+  const synopsis = extracted?.synopsis || str(meta.synopsis);
+  const productionNotes = extracted?.productionNotes || str(meta.productionNotes);
+  const now = Date.now();
+
+  const projectData = {
+    metadata: {
+      title,
+      format: str(meta.format) || format || 'Auto',
+      genre: str(meta.genre),
+      tone: str(meta.tone),
+      logline,
+      languages: Array.isArray(meta.languages) ? meta.languages.filter((l): l is string => typeof l === 'string') : [],
+      targetDuration: str(meta.targetDuration),
+      productionNotes,
+      synopsis,
+    },
+    stageAnalyses: {
+      'Project Brief': {
+        evaluation: 'Project initialized from discovery conversation.',
+        isReady: true,
+        issues: [],
+        recommendations: [],
+        suggestedPrompt: '',
+        updatedAt: now,
+      },
+    },
+    stageStates: { 'Project Brief': 'excellent' as StageState },
+    collaborators: [uid],
+    ownerId: uid,
+    activeStage: 'Project Brief' as WorkflowStage,
+    validatedStages: [] as WorkflowStage[],
+  };
+
+  const subcollection = stageRegistry.getCollectionName('Project Brief');
+  const primitives: InitialPrimitive[] = [
+    { title: 'Logline', content: logline, primitiveType: 'logline', order: 1, subcollection },
+    { title: 'Synopsis', content: synopsis, primitiveType: 'synopsis', order: 2, subcollection },
+    { title: 'Production Notes', content: productionNotes, primitiveType: 'production_notes', order: 3, subcollection },
+  ].filter((p) => p.content);
+
+  return { projectData, primitives, now };
 }
 
 export function useProjectOperations({
   user,
+  projects,
+  currentProject,
   addToast,
-  setSyncStatus,
-  setIsTyping,
+  setBusy,
   handleProjectSelect,
   handleProjectExit,
-  currentProjectId
 }: UseProjectOperationsProps) {
-  const { t } = useTranslation();
-  const [deleteProject] = useDeleteProjectMutation();
-  const [initProjectWithPrims] = useInitializeProjectWithPrimitivesMutation();
-
-  const handleProjectDelete = async (projectId: string) => {
-    try {
-      await deleteProject(projectId).unwrap();
-      addToast(t('common.projectDeleted', { defaultValue: 'Project deleted' }), 'success');
-      if (currentProjectId === projectId) {
-        handleProjectExit();
-      }
-    } catch (error) {
-      console.error('Error deleting project:', error);
-      addToast(t('common.errorDeletingProject', { defaultValue: 'Error deleting project' }), 'error');
-    }
-  };
-
-  const handleProjectCreate = async (initialIdea: string, format?: ProjectFormat, extractedData?: ExtractedData) => {
+  /** Creates the project and opens it. Throws on failure (HomePage relies on it), after showing the error. */
+  const handleProjectCreate = useEvent(async (_idea: string, format?: ProjectFormat, extractedData?: ExtractedData) => {
     if (!user) return;
-    
-    setSyncStatus('syncing');
-    setIsTyping(true);
+    const { projectData, primitives, now } = buildNewProject(user.uid, format, extractedData);
+    const projectId = doc(collection(db, 'projects')).id;
+    const optimistic = { id: projectId, ...projectData, createdAt: now, updatedAt: now } as unknown as Project;
+
+    setBusy(true);
     try {
-      // Force-refresh the Firebase ID token to avoid stale token causing permission-denied
-      if (auth.currentUser) {
-        await auth.currentUser.getIdToken(true);
+      const committed = initializeProjectWithPrimitives({ projectId, projectData, primitives });
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        // Offline: Firestore applies the batch locally now and sends it once online; open the project right away.
+        committed.catch((error) => addToast(`${i18n.t('notifications.projectCreateFailed')} ${errorMessage(error)}`, 'error'));
+      } else {
+        await committed;
       }
-
-      const newMetadata = {
-        title: (extractedData?.metadata?.title as string) || 'Untitled Project',
-        format: (extractedData?.metadata?.format as string) || format || 'Auto',
-        genre: (extractedData?.metadata?.genre as string) || '',
-        tone: (extractedData?.metadata?.tone as string) || '',
-        logline: extractedData?.logline || '',
-        languages: (extractedData?.metadata?.languages as string[]) || [],
-        targetDuration: (extractedData?.metadata?.targetDuration as string) || '',
-        productionNotes: extractedData?.productionNotes || (extractedData?.metadata?.productionNotes as string) || '',
-        synopsis: extractedData?.synopsis || (extractedData?.metadata?.synopsis as string) || ''
-      };
-
-      const projectRef = doc(collection(db, 'projects'));
-      const docId = projectRef.id;
-      const timestamp = Date.now();
-
-      const projectData = {
-        metadata: newMetadata,
-        stageAnalyses: {
-          'Project Brief': {
-            evaluation: 'Project initialized from discovery conversation.',
-            isReady: true,
-            issues: [],
-            recommendations: [],
-            suggestedPrompt: '',
-            updatedAt: timestamp
-          }
-        },
-        stageStates: {
-          'Project Brief': 'excellent' as StageState
-        },
-        collaborators: [user.uid],
-        ownerId: user.uid,
-        activeStage: 'Project Brief' as WorkflowStage,
-        validatedStages: [] as WorkflowStage[],
-      };
-
-      // Optimistic project
-      const newProject = { 
-        id: docId, 
-        ...projectData, 
-        createdAt: timestamp, 
-        updatedAt: timestamp,
-      } as unknown as Project;
-      
-      // STEP 1: Perform Firestore initialization first
-      const primitives = [];
-      
-      if (extractedData?.logline) {
-        primitives.push({
-          title: 'Logline',
-          content: extractedData.logline,
-          primitiveType: 'logline',
-          order: 1,
-          ownerId: user.uid,
-          subcollection: 'brief_primitives'
-        });
-      }
-
-      if (extractedData?.synopsis) {
-        primitives.push({
-          title: 'Synopsis',
-          content: extractedData.synopsis,
-          primitiveType: 'synopsis',
-          order: 2,
-          ownerId: user.uid,
-          subcollection: 'brief_primitives'
-        });
-      }
-
-      if (extractedData?.productionNotes) {
-        primitives.push({
-          title: 'Production Notes',
-          content: extractedData.productionNotes,
-          primitiveType: 'production_notes',
-          order: 3,
-          ownerId: user.uid,
-          subcollection: 'brief_primitives'
-        });
-      }
-
-      addToast(t('common.generatingProject', { defaultValue: 'Initialisation du projet...' }), 'info');
-      await initProjectWithPrims({ projectId: docId, projectData, primitives }).unwrap();
-
-      // STEP 2: Redirect only after successful initialization
-      handleProjectSelect(docId, newProject);
-      
-      setSyncStatus('synced');
+      handleProjectSelect(projectId, optimistic);
     } catch (error) {
-      console.error('Project creation failed:', error);
-      const classified = classifyError(error);
-      addToast(`Failed to create project: ${classified.userMessage}`, 'error');
-      setSyncStatus('error');
+      console.error('[project] create failed', error);
+      addToast(`${i18n.t('notifications.projectCreateFailed')} ${errorMessage(error)}`, 'error');
       throw error;
     } finally {
-      setIsTyping(false);
+      setBusy(false);
     }
-  };
+  });
 
-  return {
-    handleProjectDelete,
-    handleProjectCreate,
-  };
+  /** Deletes a project the user owns (content, legacy collections, then the document). Errors are shown. */
+  const handleProjectDelete = useEvent(async (projectId: string) => {
+    if (!user) return;
+    const project = currentProject?.id === projectId ? currentProject : projects.find((p) => p.id === projectId);
+    // Old projects have no ownerId: the rules decide (only the owner, or an admin, may delete).
+    if (project?.ownerId && project.ownerId !== user.uid) {
+      addToast(i18n.t('notifications.projectDeleteNotOwner'), 'error');
+      return;
+    }
+    if (currentProject?.id === projectId) handleProjectExit();
+    try {
+      await deleteProject(projectId);
+    } catch (error) {
+      console.error('[project] delete failed', error);
+      addToast(`${i18n.t('notifications.projectDeleteFailed')} ${errorMessage(error)}`, 'error');
+      throw error;
+    }
+  });
+
+  return { handleProjectCreate, handleProjectDelete };
 }

@@ -1,9 +1,8 @@
-import { store } from "../../store";
-import { firebaseService } from "../firebaseService";
+import { readProjectOnce, readSubcollectionOnce } from "../firebase/readOnce";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";
-import { PromptPayload } from "../../types/context";
-import { WorkflowStage, ContentPrimitive, Project, Sequence, Character } from '../../types';
+import { type PromptPayload } from "../../types/context";
+import { type WorkflowStage, type ContentPrimitive, type Project, type Sequence, type Character } from '../../types';
 import { buildCascadingContext } from "./cascadingContext";
 import { getStageStructure } from "./stageStructure";
 
@@ -42,13 +41,11 @@ export async function buildPromptPayload(
   currentStage: WorkflowStage, 
   activePrimitiveId?: string
 ): Promise<PromptPayload> {
-  const projectResult = await store.dispatch(firebaseService.endpoints.getProjectById.initiate(projectId));
-  const project = projectResult.data;
+  const project = await readProjectOnce(projectId);
   if (!project) throw new Error("Project not found");
 
   // Get Story Bible primitives (which now contains both characters and locations)
-  const bibleResult = await store.dispatch(firebaseService.endpoints.getSubcollection.initiate({ projectId, collectionName: "bible_primitives" }));
-  const biblePrimitives = (bibleResult.data || []) as unknown as ContentPrimitive[];
+  const biblePrimitives = (await readSubcollectionOnce({ projectId, collectionName: "bible_primitives" })) as unknown as ContentPrimitive[];
   
   const allCharacters = biblePrimitives.filter(p => p.primitiveType === 'character');
   const allLocations = biblePrimitives.filter(p => p.primitiveType === 'location');
@@ -95,8 +92,7 @@ export async function buildPromptPayload(
 
   if (activePrimitiveId && (currentStage === "Sequencer" || currentStage === "Dialogue Continuity" || currentStage === "Treatment")) {
     const collName = stageRegistry.getCollectionName(currentStage);
-    const seqsResult = await store.dispatch(firebaseService.endpoints.getSubcollection.initiate({ projectId, collectionName: collName, orderByField: "order" }));
-    const allSeqs = (seqsResult.data || []) as unknown as Sequence[];
+    const allSeqs = (await readSubcollectionOnce({ projectId, collectionName: collName, orderByField: "order" })) as unknown as Sequence[];
     const currentSeqIndex = allSeqs.findIndex(s => s.id === activePrimitiveId);
     
     if (currentSeqIndex !== -1) {

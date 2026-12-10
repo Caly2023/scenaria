@@ -1,14 +1,13 @@
 import { cn } from '@/lib/utils';
 
-/** iOS-style switch, display only: the row around it handles the tap. */
+/** iOS-style switch, display only: the row around it is the switch (role, state, tap). */
 export function Switch({ checked }: { checked: boolean }) {
   return (
     <span
-      role="switch"
-      aria-checked={checked}
+      aria-hidden
       className={cn(
         'relative inline-flex h-[31px] w-[51px] flex-shrink-0 rounded-full transition-colors duration-200',
-        checked ? 'bg-[#D4AF37]' : 'bg-white/15',
+        checked ? 'bg-gold' : 'bg-white/15',
       )}
     >
       <span

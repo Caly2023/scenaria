@@ -1,15 +1,14 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
-import { getArgString, getArgArray } from "../../utils/scriptDoctorUtils";
-import { mapPrimitiveToDb, stripUndefined } from "../../utils/primitiveUtils";
-import { WorkflowStage } from "../../types";
+import { primitiveData } from "../../utils/scriptDoctorUtils";
+import { type WorkflowStage } from "../../types";
 import { registerUndoableAction } from "./safetyTools";
 
 export const updatePrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, stageContents, setRefiningBlockId, handleStageAnalyze, setLastUpdatedPrimitiveId, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const updatesArray = getArgArray(args, "updates") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const updatesArray = (args.updates as unknown[] | undefined) ?? [];
   
   telemetryService.setStatus("update_primitives", "📡", `Synchronizing structural updates for ${stage}...`);
   
@@ -27,7 +26,7 @@ export const updatePrimitives: ToolHandler = async (args, context) => {
       
       setRefiningBlockId(id);
       const previousItem = (stageContents[stage] || []).find(p => p.id === id);
-      const safeUpdates = stripUndefined(mapPrimitiveToDb(stage, fields));
+      const safeUpdates = primitiveData(stage, fields);
       
       await store.dispatch(
         firebaseService.endpoints.updateSubcollectionDoc.initiate({
@@ -41,7 +40,7 @@ export const updatePrimitives: ToolHandler = async (args, context) => {
       registerUndoableAction(currentProject.id, "update", {
         collectionName: sub,
         docId: id,
-        previousData: previousItem as Record<string, unknown> | undefined
+        previousData: previousItem ? primitiveData(stage, { ...previousItem }) : undefined
       });
       updatedIds.push(id);
     }
@@ -65,7 +64,7 @@ export const updatePrimitives: ToolHandler = async (args, context) => {
 
 export const executeMultiStageFix: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const fixes = getArgArray(args, "fixes") ?? [];
+  const fixes = (args.fixes as unknown[] | undefined) ?? [];
   telemetryService.setStatus("execute_multi_stage_fix", "🔗", `Coordinating multi-stage architectural fix...`);
   
   const { store } = await import("../../store");
@@ -75,7 +74,7 @@ export const executeMultiStageFix: ToolHandler = async (args, context) => {
     for (const fix of fixes as { id: string, stage: string, updates: Record<string, unknown> }[]) {
       const sub = subcollectionMap[fix.stage];
       if (!sub) continue;
-      const safe = stripUndefined(mapPrimitiveToDb(fix.stage, fix.updates));
+      const safe = primitiveData(fix.stage, fix.updates);
       await store.dispatch(
         firebaseService.endpoints.updateSubcollectionDoc.initiate({
           projectId: currentProject.id,
@@ -101,8 +100,8 @@ export const executeMultiStageFix: ToolHandler = async (args, context) => {
 
 export const addPrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, handleStageAnalyze, addToast, t } = context;
-  const stage = getArgString(args, "stage") ?? "";
-  const primitivesArray = getArgArray(args, "primitives") ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
+  const primitivesArray = (args.primitives as unknown[] | undefined) ?? [];
   
   telemetryService.setStatus("add_primitives", "➕", `Injecting new structural elements into ${stage}...`);
   const sub = subcollectionMap[stage];
@@ -114,12 +113,12 @@ export const addPrimitives: ToolHandler = async (args, context) => {
   const newDocIds: string[] = [];
   try {
     for (const primitive of primitivesArray as Record<string, unknown>[]) {
-      const safeData = stripUndefined(mapPrimitiveToDb(stage, {
-        title: (primitive.title as string) || (primitive.name as string) || "Untitled",
-        content: (primitive.content as string) || (primitive.description as string) || "",
-        order: (primitive.order as number) ?? 0,
+      const safeData = primitiveData(stage, {
         ...primitive,
-      }));
+        title: primitive.title ?? primitive.name ?? "Sans titre",
+        content: primitive.content ?? primitive.description ?? "",
+        order: typeof primitive.order === "number" ? primitive.order : 0,
+      });
       
       const newDocId = await store.dispatch(
         firebaseService.endpoints.addSubcollectionDoc.initiate({
@@ -150,8 +149,8 @@ export const addPrimitives: ToolHandler = async (args, context) => {
 
 export const deletePrimitives: ToolHandler = async (args, context) => {
   const { currentProject, subcollectionMap, stageContents, handleStageAnalyze, addToast, t } = context;
-  const ids = getArgArray(args, "ids") ?? [];
-  const stage = getArgString(args, "stage") ?? "";
+  const ids = (args.ids as unknown[] | undefined) ?? [];
+  const stage = (args.stage as string | undefined) ?? "";
   
   telemetryService.setStatus("delete_primitives", "🗑️", `Excising elements from ${stage}...`);
   const sub = subcollectionMap[stage];
@@ -175,7 +174,7 @@ export const deletePrimitives: ToolHandler = async (args, context) => {
       registerUndoableAction(currentProject.id, "delete", {
         collectionName: sub,
         docId: id,
-        previousData: previousItem as Record<string, unknown> | undefined
+        previousData: previousItem ? primitiveData(stage, { ...previousItem }) : undefined
       });
     }
   } catch (error: unknown) {

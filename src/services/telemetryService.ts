@@ -1,11 +1,15 @@
 /**
- * TELEMETRY SERVICE — Technical Data-Mapping & Firebase Feedback Loop
- * 
- * Maintains a live in-memory ID-Map of all primitives across stages,
- * classifies Firebase error codes, and implements retry/recovery protocol.
+ * TELEMETRY SERVICE
+ *
+ * Two jobs:
+ *  - the AI progress status ("Fetching stage...", "Saving...") shown by the Script Doctor, as an observable store
+ *    read through `useSyncExternalStore` (useTelemetry);
+ *  - the primitive ID-map given to the AI as context, built from the live stage contents of the open project
+ *    (`syncProject`) or from a stage the AI fetched itself (`hydrateStage`). Built lazily, only when read.
+ *
+ * Nothing is persisted: the map is rebuilt from the Firestore cache, which is the source of truth.
  */
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import type { ContentPrimitive } from '../types';
 
 interface PrimitiveEntry {
   primitive_id: string;
@@ -17,15 +21,6 @@ interface PrimitiveEntry {
   last_synced: number;
 }
 
-interface StageStructureEntry {
-  stage_id: string;
-  stage_name: string;
-  primitives: PrimitiveEntry[];
-  total_count: number;
-  last_fetched: number;
-}
-
-
 export interface TelemetryStatus {
   phase: string;
   emoji: string;
@@ -34,293 +29,153 @@ export interface TelemetryStatus {
   primitiveId?: string;
 }
 
-interface StageMetricSummary {
-  averageLatencyMs: number;
-  successRate: string;
-  totalRequests: number;
+type PrimitiveLike = {
+  id: string;
+  title?: string;
+  content?: unknown;
+  order?: number;
+  name?: string;
+  description?: unknown;
+};
+
+const toText = (value: unknown): string => (typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value));
+
+function toEntries(stageName: string, subcollection: string, primitives: readonly PrimitiveLike[], now: number): PrimitiveEntry[] {
+  return primitives.map((p, idx) => ({
+    primitive_id: p.id,
+    stage_id: stageName,
+    order_index: p.order ?? idx,
+    title: p.title || p.name || `Primitive ${idx + 1}`,
+    content_preview: toText(p.content || p.description).substring(0, 120),
+    subcollection,
+    last_synced: now,
+  }));
 }
 
-// ─── ID-Map Store ────────────────────────────────────────────────────────────
+/** Pure: the compact ID-map text given to the AI, from a stage → entries map. */
+function formatIdMapContext(snapshot: Record<string, PrimitiveEntry[]>): string {
+  const lines: string[] = ['[PRIMITIVE ID-MAP]'];
+  for (const [stageName, primitives] of Object.entries(snapshot)) {
+    if (primitives.length === 0) continue;
+    lines.push(`\n## ${stageName} (${primitives.length} primitives):`);
+    for (const p of primitives) {
+      lines.push(`  - ID: "${p.primitive_id}" | Order: ${p.order_index} | Title: "${p.title}" | Preview: "${p.content_preview}"`);
+    }
+  }
+  return lines.join('\n');
+}
+
+/** Pure: the ID-map text for a set of stage contents (stage id → primitives). */
+export function buildIdMapContext(
+  stageContents: Partial<Record<string, readonly ContentPrimitive[]>>,
+  collectionOf: (stageId: string) => string = () => '',
+): string {
+  const snapshot: Record<string, PrimitiveEntry[]> = {};
+  const now = Date.now();
+  for (const [stageId, primitives] of Object.entries(stageContents)) {
+    if (primitives) snapshot[stageId] = toEntries(stageId, collectionOf(stageId), primitives, now);
+  }
+  return formatIdMapContext(snapshot);
+}
+
+type Listener = () => void;
 
 class TelemetryStore {
-  private idMap: Map<string, PrimitiveEntry> = new Map();
-  private stageMap: Map<string, StageStructureEntry> = new Map();
-  private statusHistory: TelemetryStatus[] = [];
-  private _currentStatus: TelemetryStatus | null = null;
-  private _onStatusChange: ((status: TelemetryStatus | null) => void) | null = null;
-  private _failureLog: Map<string, number> = new Map(); // primitive_id -> consecutive failure count
+  private status: TelemetryStatus | null = null;
+  private listeners = new Set<Listener>();
 
-  constructor() {
-    this.restoreFromStorage();
-  }
+  /** Stages fetched by the AI itself (hydrateStage), on top of the live project contents. */
+  private hydrated = new Map<string, PrimitiveEntry[]>();
+  private live: { projectId: string | null; contents: Partial<Record<string, readonly ContentPrimitive[]>>; collectionOf: (stageId: string) => string } = {
+    projectId: null,
+    contents: {},
+    collectionOf: () => '',
+  };
+  private liveEntries: Record<string, PrimitiveEntry[]> | null = null;
 
-  private restoreFromStorage() {
-    try {
-      if (typeof window === 'undefined') return;
-      const storedIdMap = sessionStorage.getItem('scenaria_telemetry_idMap');
-      const storedStageMap = sessionStorage.getItem('scenaria_telemetry_stageMap');
-      if (storedIdMap) {
-        this.idMap = new Map(JSON.parse(storedIdMap));
-      }
-      if (storedStageMap) {
-        this.stageMap = new Map(JSON.parse(storedStageMap));
-      }
-    } catch (e) {
-      console.warn('Failed to restore telemetry map', e);
-    }
-  }
+  // ─── Status (observable) ──────────────────────────────────────────────────
 
-  private persistToStorage() {
-    try {
-      if (typeof window === 'undefined') return;
-      sessionStorage.setItem('scenaria_telemetry_idMap', JSON.stringify(Array.from(this.idMap.entries())));
-      sessionStorage.setItem('scenaria_telemetry_stageMap', JSON.stringify(Array.from(this.stageMap.entries())));
-    } catch (e) {
-      console.warn('Failed to persist telemetry map', e);
-    }
-  }
+  subscribe = (listener: Listener): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
 
-  // ─── Status Subscription ───────────────────────────────────────────────
+  getStatus = (): TelemetryStatus | null => this.status;
 
-  onStatusChange(callback: (status: TelemetryStatus | null) => void) {
-    this._onStatusChange = callback;
+  private emit() {
+    for (const listener of this.listeners) listener();
   }
 
   setStatus(phase: string, emoji: string, detail: string, primitiveId?: string) {
-    const status: TelemetryStatus = {
-      phase,
-      emoji,
-      detail,
-      timestamp: Date.now(),
-      primitiveId,
-    };
-    this._currentStatus = status;
-    this.statusHistory.push(status);
-    this._onStatusChange?.(status);
+    this.status = { phase, emoji, detail, timestamp: Date.now(), primitiveId };
+    this.emit();
   }
 
   clearStatus() {
-    this._currentStatus = null;
-    this._onStatusChange?.(null);
+    if (this.status === null) return;
+    this.status = null;
+    this.emit();
   }
 
   get currentStatus(): TelemetryStatus | null {
-    return this._currentStatus;
+    return this.status;
   }
 
-  // ─── ID-Map Operations ─────────────────────────────────────────────────
+  // ─── ID-map ───────────────────────────────────────────────────────────────
 
   /**
-   * Hydrates the ID-Map from a stage's primitives.
-   * Call this every time you fetch stage data.
+   * Points the ID-map at the open project's live stage contents. Cheap: stores references, the map is built when read.
+   * A different project drops the stages the AI fetched for the previous one.
    */
-  hydrateStage(
-    stageName: string,
-    subcollection: string,
-    primitives: Array<{
-      id: string;
-      title?: string;
-      content?: string;
-      order?: number;
-      name?: string;
-      description?: string;
-    }>
-  ): StageStructureEntry {
-    const entries: PrimitiveEntry[] = primitives.map((p, idx) => {
-      const rawContent = p.content || p.description || '';
-      const content = typeof rawContent === 'string' ? rawContent : JSON.stringify(rawContent);
-      
-      const entry: PrimitiveEntry = {
-        primitive_id: p.id,
-        stage_id: stageName,
-        order_index: p.order ?? idx,
-        title: p.title || p.name || `Primitive ${idx + 1}`,
-        content_preview: content.substring(0, 120),
-        subcollection,
-        last_synced: Date.now(),
-      };
-
-      // Store in global flat map
-      this.idMap.set(p.id, entry);
-      return entry;
-    });
-
-    const stageEntry: StageStructureEntry = {
-      stage_id: stageName,
-      stage_name: stageName,
-      primitives: entries,
-      total_count: entries.length,
-      last_fetched: Date.now(),
-    };
-
-    this.stageMap.set(stageName, stageEntry);
-    this.persistToStorage();
-    return stageEntry;
+  syncProject(
+    projectId: string | null,
+    stageContents: Partial<Record<string, readonly ContentPrimitive[]>>,
+    collectionOf: (stageId: string) => string = () => '',
+  ) {
+    if (projectId !== this.live.projectId) this.hydrated.clear();
+    if (projectId === this.live.projectId && stageContents === this.live.contents) return;
+    this.live = { projectId, contents: stageContents, collectionOf };
+    this.liveEntries = null;
   }
 
-  /**
-   * Resolve a primitive ID from various identifiers:
-   * - Direct ID match
-   * - Title-based lookup (fuzzy)
-   * - Stage + order index
-   */
-  resolvePrimitiveId(identifier: string, stageName?: string): PrimitiveEntry | null {
-    // 1. Direct ID match
-    if (this.idMap.has(identifier)) {
-      return this.idMap.get(identifier)!;
-    }
-
-    // 2. Title-based lookup
-    const lowerIdentifier = identifier.toLowerCase();
-    for (const entry of this.idMap.values()) {
-      if (entry.title.toLowerCase().includes(lowerIdentifier)) {
-        if (!stageName || entry.stage_id === stageName) {
-          return entry;
-        }
-      }
-    }
-
-    // 3. Index-based lookup within a stage
-    if (stageName) {
-      const stageEntry = this.stageMap.get(stageName);
-      if (stageEntry) {
-        const idx = parseInt(identifier);
-        if (!isNaN(idx) && idx >= 0 && idx < stageEntry.primitives.length) {
-          return stageEntry.primitives[idx];
-        }
-      }
-    }
-
-    return null;
+  /** Records a stage the AI fetched itself (stageStructure.getStageStructure). */
+  hydrateStage(stageName: string, subcollection: string, primitives: readonly PrimitiveLike[]) {
+    const entries = toEntries(stageName, subcollection, primitives, Date.now());
+    this.hydrated.set(stageName, entries);
+    const total_count = entries.length;
+    return { stage_id: stageName, stage_name: stageName, primitives: entries, total_count, last_fetched: Date.now() };
   }
 
-  /**
-   * Get the full stage structure with all IDs and metadata.
-   */
-  getStageStructure(stageName: string): StageStructureEntry | null {
-    return this.stageMap.get(stageName) || null;
-  }
-
-  /**
-   * Get the complete ID-Map as a serializable object for injection into AI context.
-   */
-  getIdMapSnapshot(): Record<string, PrimitiveEntry[]> {
-    const snapshot: Record<string, PrimitiveEntry[]> = {};
-    for (const [stageName, stageEntry] of this.stageMap.entries()) {
-      snapshot[stageName] = stageEntry.primitives;
-    }
-    return snapshot;
-  }
-
-  /**
-   * Get a compact string representation of the ID-Map for AI context injection.
-   */
-  getIdMapContext(): string {
-    const lines: string[] = ['[PRIMITIVE ID-MAP]'];
-    for (const [stageName, stageEntry] of this.stageMap.entries()) {
-      if (stageEntry.primitives.length === 0) continue;
-      lines.push(`\n## ${stageName} (${stageEntry.total_count} primitives):`);
-      for (const p of stageEntry.primitives) {
-        lines.push(`  - ID: "${p.primitive_id}" | Order: ${p.order_index} | Title: "${p.title}" | Preview: "${p.content_preview}"`);
-      }
-    }
-    return lines.join('\n');
-  }
-
-  /**
-   * Invalidate the map for a stage (triggers re-fetch on next access).
-   */
+  /** Forgets what the AI fetched for a stage (the live contents stay, they are always current). */
   invalidateStage(stageName: string) {
-    this.stageMap.delete(stageName);
-    // Remove all primitives belonging to that stage from the flat map
-    for (const [id, entry] of this.idMap.entries()) {
-      if (entry.stage_id === stageName) {
-        this.idMap.delete(id);
+    this.hydrated.delete(stageName);
+  }
+
+  getIdMapSnapshot(): Record<string, PrimitiveEntry[]> {
+    if (!this.liveEntries) {
+      const now = Date.now();
+      const built: Record<string, PrimitiveEntry[]> = {};
+      for (const [stageId, primitives] of Object.entries(this.live.contents)) {
+        if (primitives) built[stageId] = toEntries(stageId, this.live.collectionOf(stageId), primitives, now);
       }
+      this.liveEntries = built;
     }
-    this.persistToStorage();
+    // A stage the AI fetched after its last write is fresher than the live copy until the next snapshot arrives.
+    return { ...this.liveEntries, ...Object.fromEntries(this.hydrated) };
   }
 
-  /**
-   * Full cache invalidation — triggers a complete re-hydration.
-   */
-  invalidateAll() {
-    this.idMap.clear();
-    this.stageMap.clear();
-    this._failureLog.clear();
-    this.persistToStorage();
-  }
-  // ─── Recovery Protocol ─────────────────────────────────────────────────
-
-  /**
-   * Track consecutive failures for a given primitive.
-   * Returns the current failure count.
-   */
-  recordFailure(primitiveId: string): number {
-    const current = this._failureLog.get(primitiveId) || 0;
-    const next = current + 1;
-    this._failureLog.set(primitiveId, next);
-    return next;
+  getIdMapContext(): string {
+    return formatIdMapContext(this.getIdMapSnapshot());
   }
 
-  /**
-   * Clear failure count for a primitive (on success).
-   */
-  clearFailure(primitiveId: string) {
-    this._failureLog.delete(primitiveId);
-  }
-
-  /**
-   * Check if we've hit the recovery threshold (2 failures → full resync before 3rd attempt).
-   */
-  shouldTriggerFullResync(primitiveId: string): boolean {
-    return (this._failureLog.get(primitiveId) || 0) >= 2;
-  }
-
-  /**
-   * Get a summary of current failures for debugging.
-   */
-  getFailureSummary(): Record<string, number> {
-    const summary: Record<string, number> = {};
-    for (const [id, count] of this._failureLog.entries()) {
-      summary[id] = count;
-    }
-    return summary;
-  }
-
-  // ─── Observability & Metrics ─────────────────────────────────────────────
-
-  private _stageMetrics: Map<string, { totalLatency: number; requestCount: number; errors: number }> = new Map();
-
-  /**
-   * Track latency and errors for AI operations per stage.
-   * Useful for dashboarding or identifying slow workflows.
-   */
-  trackAiOperation(stageName: string, durationMs: number, isSuccess: boolean) {
-    const current = this._stageMetrics.get(stageName) || { totalLatency: 0, requestCount: 0, errors: 0 };
-    current.requestCount++;
-    if (isSuccess) {
-      current.totalLatency += durationMs;
-    } else {
-      current.errors++;
-    }
-    this._stageMetrics.set(stageName, current);
-  }
-
-  getStageMetricsSummary() {
-    const summary: Record<string, StageMetricSummary> = {};
-    for (const [stage, metrics] of this._stageMetrics.entries()) {
-      summary[stage] = {
-        averageLatencyMs: metrics.requestCount - metrics.errors > 0 
-          ? Math.round(metrics.totalLatency / (metrics.requestCount - metrics.errors)) 
-          : 0,
-        successRate: Math.round(((metrics.requestCount - metrics.errors) / metrics.requestCount) * 100) + '%',
-        totalRequests: metrics.requestCount
-      };
-    }
-    return summary;
+  /** Sign-out: forget everything about the previous account. */
+  reset() {
+    this.hydrated.clear();
+    this.live = { projectId: null, contents: {}, collectionOf: () => '' };
+    this.liveEntries = null;
+    this.status = null;
+    this.emit();
   }
 }
 
-// Singleton export
 export const telemetryService = new TelemetryStore();

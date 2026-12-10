@@ -32,7 +32,7 @@ export function useDiscoverySession(idea: string) {
     try {
       const reply = await discoveryChat({ idea, messages: toDiscoveryTurns(conversation) }, { signal: current.signal });
       if (current.signal.aborted) return;
-      setMessages([...conversation, newMessage('model', reply.text)]);
+      setMessages([...conversation, newMessage('model', reply.text, { questions: reply.questions })]);
       if (reply.extracted) setExtracted(reply.extracted);
     } catch (error) {
       if (current.signal.aborted) return;
@@ -64,9 +64,10 @@ export function useDiscoverySession(idea: string) {
     dispatch(setSession({ idea, messages, extractedData: extracted }));
   }, [dispatch, idea, messages, extracted]);
 
-  const send = (text: string) => {
+  /** Sends a user message; `kind: 'answers'` for the questionnaire's answers. */
+  const send = (text: string, kind?: DiscoveryMessage['kind']) => {
     if (!text.trim() || isTyping) return;
-    const next = [...messages, newMessage('user', text.trim())];
+    const next = [...messages, newMessage('user', text.trim(), { kind })];
     setMessages(next);
     void ask(next);
   };

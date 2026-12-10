@@ -41,7 +41,7 @@ contract **types** only (`import type … from '@/services/ai/server/contracts'`
 | `treatment`, `sequences`, `dialogueScenes` | creative | MEDIUM | `SequenceItem[]` |
 | `technicalBreakdown` (1-4 scenes per call) | creative | LOW | `Shot[][]` |
 | `scriptDoctor` | agent | from complexity: LOW / MEDIUM / HIGH | `{ message, invalidToolRequests }` |
-| `discoveryChat` | agent | MEDIUM | `{ text, extracted }` |
+| `discoveryChat` | agent | MEDIUM | `{ text, extracted, questions }` |
 | `characterImage` | image (paid) | n/a | image data URLs |
 
 ## Model chains
@@ -97,6 +97,20 @@ way to generate a stage: it generates first and replaces second (a failure never
 deletes content) and runs one generation per `projectId:stage` at a time.
 Agents throw on failure; `evaluate()` falls back to a neutral analysis.
 Evaluations persist analysis only (`persistAgentOutput(..., { analysisOnly })`).
+
+## Discovery questionnaire
+
+`discoveryChat` offers the model two tools, both returned without running
+(`returnToolRequests`): `extractProjectData` (end of discovery) and
+`askQuestions` (1-5 questions, each with 2-4 short proposals). The flow
+normalizes the questionnaire (`normalizeQuestions`: trims, dedupes, caps) and
+drops it once the concept is extracted; a bad questionnaire only means no
+questions. When questions come back, the reply text is a short introduction.
+The client stores them on the assistant message and sends them back with that
+turn (`messages[].questions`), so the model sees what it asked. The answers
+come back as one Markdown user message (`buildAnswersMessage` in
+`components/home/discovery/questionnaire.ts`). Sessions saved before have no
+`questions` and still work.
 
 ## Script Doctor
 

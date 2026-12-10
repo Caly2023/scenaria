@@ -1,10 +1,12 @@
-import type { ExtractedData } from '@/types';
+import type { DiscoveryQuestion, ExtractedData } from '@/types';
 import { callFlow } from './client';
 
-/** One visible turn of the discovery chat (plain text only). */
+/** One visible turn of the discovery chat. */
 export interface DiscoveryTurn {
   role: 'user' | 'model';
   text: string;
+  /** The questionnaire of an assistant turn, sent back so the assistant remembers what it asked. */
+  questions?: DiscoveryQuestion[];
 }
 
 export interface DiscoveryReply {
@@ -12,6 +14,8 @@ export interface DiscoveryReply {
   text: string;
   /** Set once the assistant judges the concept ready (the "Créer le projet" card). */
   extracted: ExtractedData | null;
+  /** Questions to answer in the questionnaire sheet (empty when none). */
+  questions: DiscoveryQuestion[];
 }
 
 /**
@@ -24,5 +28,6 @@ export async function discoveryChat(
   options: { signal?: AbortSignal } = {},
 ): Promise<DiscoveryReply> {
   const reply = await callFlow('discoveryChat', { idea: input.idea, messages: input.messages }, options);
-  return { text: reply.text, extracted: reply.extracted };
+  // An older server (during a deploy) answers without questions.
+  return { text: reply.text, extracted: reply.extracted, questions: reply.questions ?? [] };
 }

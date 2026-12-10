@@ -192,6 +192,18 @@ export const fr = {
     discovery: {
       typing: 'L’assistant écrit…',
       empty: 'Non renseigné',
+      questions: {
+        openOne: 'Répondre à la question',
+        openMany: 'Répondre aux {{count}} questions',
+        title: 'Questions',
+        progress: 'Question {{current}} sur {{total}}',
+        other: 'Autre réponse…',
+        otherLabel: 'Votre propre réponse',
+        previous: 'Précédent',
+        next: 'Suivant',
+        skip: 'Passer',
+        send: 'Envoyer',
+      },
       synthesisRequest: 'Fais la synthèse du projet maintenant avec ce que tu sais. Je suis prêt à passer à la suite.',
       fields: {
         format: 'Format',

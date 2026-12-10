@@ -6,7 +6,7 @@ export type ProjectFormat = 'Short Film' | 'Feature' | 'Series' | 'Auto';
 export type { ContentPrimitive } from './stageContract';
 
 /** AI-produced shapes, derived from the flow contracts (types only). */
-export type { ExtractedData, StageInsight, Shot } from '../services/ai/server/contracts';
+export type { ExtractedData, StageInsight, Shot, DiscoveryQuestion } from '../services/ai/server/contracts';
 
 export type WorkflowStage = 
   | 'Project Brief'

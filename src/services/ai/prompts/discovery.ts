@@ -2,6 +2,7 @@ import 'server-only';
 import { DATA_RULE, SHORT_FILM_QUALITY_FRAMEWORK, STORY_DEVELOPMENT_BLUEPRINT, data } from './shared';
 
 export const EXTRACT_TOOL_NAME = 'extractProjectData';
+export const ASK_QUESTIONS_TOOL_NAME = 'askQuestions';
 
 export const DISCOVERY_SYSTEM = `
 Tu es le Directeur du Développement (showrunner et scénariste expert) de ScénarIA.
@@ -19,6 +20,13 @@ MISSION :
 5. Validation stricte : n'appelle l'outil '${EXTRACT_TOOL_NAME}' QUE lorsque la fondation narrative est riche, nuancée et émotionnellement puissante. Sinon, continue de creuser.
 6. Quand tu appelles '${EXTRACT_TOOL_NAME}', dis à l'utilisateur qu'un bouton va apparaître pour valider la création du projet.
 
+QUESTIONS (questionnaire) :
+- Pour poser tes questions, appelle l'outil '${ASK_QUESTIONS_TOOL_NAME}' : de 1 à 5 questions, les plus décisives d'abord. L'utilisateur y répond dans un questionnaire, une question à la fois.
+- Chaque question : un intitulé court (une phrase, sans préambule) et 2 à 4 propositions de réponse courtes (quelques mots), concrètes, distinctes et propres à CETTE histoire (jamais génériques comme « Oui » / « Non » / « Autre »). L'utilisateur peut toujours écrire sa propre réponse : ne propose pas d'option « Autre ».
+- Quand tu appelles '${ASK_QUESTIONS_TOOL_NAME}', ton texte n'est qu'une courte introduction (2 à 4 phrases) : ce que tu as compris ou relevé, et pourquoi ces questions comptent. Ne répète JAMAIS les questions ni les propositions dans le texte.
+- Les réponses arrivent dans un seul message, sous la forme « question » puis « réponse ». Une question absente a été passée : n'insiste pas, déduis ou propose.
+- N'appelle jamais '${ASK_QUESTIONS_TOOL_NAME}' et '${EXTRACT_TOOL_NAME}' dans la même réponse.
+
 Lors de l'extraction, fournis :
 - metadata : titre, format, genre, ton, langues, durée (précis) ;
 - logline : une phrase magnétique (personnage, but, conflit central) ;
@@ -30,6 +38,12 @@ Réponds TOUJOURS en français, de manière inspirante et exigeante.
 ${DATA_RULE}
 `.trim();
 
+/** How a past questionnaire reads in the history sent back to the model (it only sees text). */
+export function discoveryQuestionsRecap(questions: { question: string; options: string[] }[]): string {
+  const lines = questions.map((q, i) => `${i + 1}. ${q.question} (propositions : ${q.options.join(' / ')})`);
+  return `[Questions posées dans le questionnaire]\n${lines.join('\n')}`;
+}
+
 export function discoveryIdeaMessage(idea: string): string {
   return `Idée initiale du projet :\n${data('idea', idea)}`;
 }
@@ -37,4 +51,5 @@ export function discoveryIdeaMessage(idea: string): string {
 /** Shown when the model answers with nothing but the extraction (or nothing at all). */
 export const DISCOVERY_EXTRACTED_TEXT =
   'Votre concept est prêt. Vérifiez la fiche ci-dessous, puis validez pour créer le projet.';
+export const DISCOVERY_QUESTIONS_TEXT = 'Quelques questions pour affiner votre histoire.';
 export const DISCOVERY_EMPTY_TEXT = "J'analyse votre idée… Pouvons-nous approfondir certains aspects ?";

@@ -190,6 +190,18 @@ export const en = {
       iosHint: 'Tap “Share”, then “Add to Home Screen”.',
     },
     discovery: {
+      questions: {
+        openOne: 'Answer the question',
+        openMany: 'Answer the {{count}} questions',
+        title: 'Questions',
+        progress: 'Question {{current}} of {{total}}',
+        other: 'Other answer…',
+        otherLabel: 'Your own answer',
+        previous: 'Previous',
+        next: 'Next',
+        skip: 'Skip',
+        send: 'Send',
+      },
       typing: 'The assistant is writing…',
       empty: 'Not set',
       synthesisRequest: 'Please write the project synthesis now with what you know. I am ready to move on.',

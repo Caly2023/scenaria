@@ -2,18 +2,16 @@ import 'server-only';
 import { z, type MessageData } from 'genkit';
 import { ai, pick } from '@/lib/genkit';
 import {
-  DISCOVERY_QUESTION_LIMITS,
-  DiscoveryQuestionSchema,
+  QUESTION_LIMITS,
+  QuestionSchema,
   FLOW_CONTRACTS,
   ProjectExtractionSchema,
-  type DiscoveryQuestion,
+  type Question,
   type ProjectExtraction,
 } from '../server/contracts';
 import {
   ASK_QUESTIONS_TOOL_NAME,
-  DISCOVERY_EMPTY_TEXT,
-  DISCOVERY_EXTRACTED_TEXT,
-  DISCOVERY_QUESTIONS_TEXT,
+  DISCOVERY_FALLBACK_TEXT,
   DISCOVERY_SYSTEM,
   EXTRACT_TOOL_NAME,
   discoveryIdeaMessage,
@@ -33,7 +31,7 @@ const askQuestionsTool = ai.dynamicTool({
   description:
     "Pose tes questions à l'utilisateur sous forme de questionnaire : 1 à 5 questions, chacune avec 2 à 4 propositions de réponse courtes et concrètes.",
   inputSchema: z.object({
-    questions: z.array(DiscoveryQuestionSchema).min(1).max(DISCOVERY_QUESTION_LIMITS.questions),
+    questions: z.array(QuestionSchema).min(1).max(QUESTION_LIMITS.questions),
   }),
   outputSchema: z.object({ success: z.boolean() }),
 });
@@ -44,10 +42,10 @@ const askQuestionsTool = ai.dynamicTool({
  * dropped, at most 5 questions. Never throws: a bad questionnaire only means
  * the reply has no questions.
  */
-export function normalizeQuestions(raw: unknown): DiscoveryQuestion[] {
+export function normalizeQuestions(raw: unknown): Question[] {
   const list: unknown = (raw as { questions?: unknown } | null)?.questions;
   if (!Array.isArray(list)) return [];
-  const questions: DiscoveryQuestion[] = [];
+  const questions: Question[] = [];
   for (const item of list as unknown[]) {
     const entry = (item ?? {}) as { question?: unknown; options?: unknown };
     const question = typeof entry.question === 'string' ? entry.question.trim() : '';
@@ -56,16 +54,16 @@ export function normalizeQuestions(raw: unknown): DiscoveryQuestion[] {
       const text = typeof option === 'string' ? option.trim() : '';
       if (text && !options.some((o) => o.toLowerCase() === text.toLowerCase())) options.push(text);
     }
-    const parsed = DiscoveryQuestionSchema.safeParse({ question, options: options.slice(0, DISCOVERY_QUESTION_LIMITS.maxOptions) });
+    const parsed = QuestionSchema.safeParse({ question, options: options.slice(0, QUESTION_LIMITS.maxOptions) });
     if (parsed.success) questions.push(parsed.data);
-    if (questions.length === DISCOVERY_QUESTION_LIMITS.questions) break;
+    if (questions.length === QUESTION_LIMITS.questions) break;
   }
   return questions;
 }
 
 export const discoveryChat = ai.defineFlow(
   { name: 'discoveryChat', inputSchema: FLOW_CONTRACTS.discoveryChat.input, outputSchema: FLOW_CONTRACTS.discoveryChat.output },
-  async ({ idea, messages }, { abortSignal }) => {
+  async ({ idea, messages, language = 'fr' }, { abortSignal }) => {
     const history: MessageData[] = messages.map((m) => ({
       role: m.role,
       content: [{ text: m.questions?.length ? `${m.text}\n\n${discoveryQuestionsRecap(m.questions)}` : m.text }],
@@ -73,14 +71,14 @@ export const discoveryChat = ai.defineFlow(
     const response = await ai.generate({
       ...pick('agent', 'MEDIUM'),
       system: DISCOVERY_SYSTEM,
-      messages: [{ role: 'user', content: [{ text: discoveryIdeaMessage(idea) }] }, ...history],
+      messages: [{ role: 'user', content: [{ text: discoveryIdeaMessage(idea, language) }] }, ...history],
       tools: [extractTool, askQuestionsTool],
       returnToolRequests: true,
       abortSignal,
     });
 
     let extracted: ProjectExtraction | null = null;
-    let questions: DiscoveryQuestion[] = [];
+    let questions: Question[] = [];
     for (const request of response.toolRequests) {
       const { name, input } = request.toolRequest;
       if (name === EXTRACT_TOOL_NAME) {
@@ -94,7 +92,8 @@ export const discoveryChat = ai.defineFlow(
     }
     // Once the concept is extracted, the chat is over: no questionnaire.
     if (extracted) questions = [];
-    const fallback = extracted ? DISCOVERY_EXTRACTED_TEXT : questions.length ? DISCOVERY_QUESTIONS_TEXT : DISCOVERY_EMPTY_TEXT;
+    const texts = DISCOVERY_FALLBACK_TEXT[language];
+    const fallback = extracted ? texts.extracted : questions.length ? texts.questions : texts.empty;
     const text = response.text.trim() || fallback;
     return { text, extracted, questions };
   },

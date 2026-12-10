@@ -109,8 +109,14 @@ questions. When questions come back, the reply text is a short introduction.
 The client stores them on the assistant message and sends them back with that
 turn (`messages[].questions`), so the model sees what it asked. The answers
 come back as one Markdown user message (`buildAnswersMessage` in
-`components/home/discovery/questionnaire.ts`). Sessions saved before have no
-`questions` and still work.
+`src/lib/questionnaire.ts`). Sessions saved before have no `questions` and
+still work. The input's optional `language` (`fr` | `en`, French by default)
+is the interface language: the assistant answers, asks and proposes in it.
+
+The Script Doctor has the same questionnaire through its client-side tool
+`ask_questions` (same `QuestionSchema`): the handler stores the questions on
+the answer being written; the sheet (`components/ui/QuestionnaireSheet.tsx`)
+and the answers message are shared with discovery.
 
 ## Script Doctor
 

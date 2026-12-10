@@ -11,7 +11,7 @@
  */
 import 'server-only';
 import { z } from 'genkit';
-import { STAGE_NAMES, StageInsightSchema, StageNameSchema } from './contracts';
+import { QUESTION_LIMITS, QuestionSchema, STAGE_NAMES, StageInsightSchema, StageNameSchema } from './contracts';
 
 const id = () => z.string().min(1).max(256).describe('primitive_id exact, tiré de la carte des IDs');
 const text = (max = 100_000) => z.string().max(max);
@@ -138,6 +138,12 @@ export const SCRIPT_DOCTOR_TOOLS = [
     name: 'set_suggested_actions',
     description: "Propose 2 ou 3 actions courtes à l'utilisateur.",
     input: z.object({ actions: z.array(text(200)).max(5) }),
+  },
+  {
+    name: 'ask_questions',
+    description:
+      "Pose tes questions sous forme de questionnaire : 1 à 5 questions, chacune avec 2 à 4 propositions de réponse courtes et concrètes. L'utilisateur répond dans un seul message.",
+    input: z.object({ questions: z.array(QuestionSchema).min(1).max(QUESTION_LIMITS.questions) }),
   },
 
   // ── Workflow ───────────────────────────────────────────────────────────────

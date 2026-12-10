@@ -1,5 +1,5 @@
 import type { ContentPrimitive } from "./stageContract";
-import type { Project, WorkflowStage } from "./index";
+import type { Project, Question, WorkflowStage } from "./index";
 import type { ChatMessage, ChatPart } from "../services/ai/server/contracts";
 
 export type { ChatMessage, ChatPart };
@@ -14,6 +14,10 @@ export interface ScriptDoctorMessage {
   thinking?: string;
   reasoning?: string;
   suggested_actions?: string[];
+  /** Assistant: its questionnaire (ask_questions), answered from a sheet. */
+  questions?: Question[];
+  /** User: the answers of a questionnaire, in Markdown. */
+  kind?: "answers";
   active_tool?: string;
   timestamp: number;
   /**

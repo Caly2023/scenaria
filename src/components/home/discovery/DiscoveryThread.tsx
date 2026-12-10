@@ -1,9 +1,8 @@
-import { ListChecks } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ChatMessage } from '../../ui/ChatMessage';
 import { TypingDots } from '../../ui/TypingDots';
 import { InlineAlert } from '../../ui/InlineAlert';
-import { Button } from '../../ui/Button';
+import { QuestionnaireButton } from '../../ui/QuestionnaireButton';
 import type { DiscoveryMessage } from './discoverySession';
 
 interface DiscoveryThreadProps {
@@ -26,17 +25,7 @@ export function DiscoveryThread({ messages, isTyping, errorKey, onRetry, onDismi
           <div key={message.id}>
             <ChatMessage role={message.role === 'user' ? 'user' : 'assistant'} text={message.content} markdown={message.kind === 'answers'} />
             {questionnaire?.messageId === message.id && (
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={ListChecks}
-                aria-haspopup="dialog"
-                disabled={questionnaire.disabled}
-                onClick={questionnaire.onOpen}
-                className="mt-1 !bg-gold/15 !text-gold"
-              >
-                {questionnaire.count === 1 ? t('discovery.questions.openOne') : t('discovery.questions.openMany', { count: questionnaire.count })}
-              </Button>
+              <QuestionnaireButton count={questionnaire.count} onOpen={questionnaire.onOpen} disabled={questionnaire.disabled} className="mt-1" />
             )}
           </div>
         ))}

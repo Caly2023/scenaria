@@ -13,10 +13,18 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISSED_KEY = 'scenaria_pwa_prompt_dismissed_until';
 const isIOSDevice = () => typeof window !== 'undefined' && /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
-/** Phones, in the browser: suggests adding the app to the home screen, at most once a day. */
-export function PWAInstallPrompt() {
+/** How long a calm moment must last before the suggestion shows. */
+const CALM_DELAY = 4000;
+
+/**
+ * Phones, in the browser: suggests adding the app to the home screen, at most
+ * once a day, and only at a calm moment (`ready`: a project is open, nothing
+ * else on screen), never over the first conversation with the assistant.
+ */
+export function PWAInstallPrompt({ ready }: { ready: boolean }) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [isEligible, setIsEligible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS] = useState(isIOSDevice);
 
@@ -26,25 +34,30 @@ export function PWAInstallPrompt() {
     const dismissedUntil = Number(localStorage.getItem(DISMISSED_KEY) ?? 0);
     if (isStandalone || window.innerWidth >= 768 || Date.now() < dismissedUntil) return;
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
       setDeferredPrompt(event as BeforeInstallPromptEvent);
-      clearTimeout(timer);
-      timer = setTimeout(() => setIsOpen(true), 2000);
+      setIsEligible(true);
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     // iOS has no install event: the sheet explains the Share menu instead.
-    if (isIOSDevice()) timer = setTimeout(() => setIsOpen(true), 3000);
-
+    const timer = isIOSDevice() ? setTimeout(() => setIsEligible(true), 0) : undefined;
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       clearTimeout(timer);
     };
   }, []);
 
+  // Opens once the moment has stayed calm for a few seconds.
+  useEffect(() => {
+    if (!isEligible || !ready || isOpen) return;
+    const timer = setTimeout(() => setIsOpen(true), CALM_DELAY);
+    return () => clearTimeout(timer);
+  }, [isEligible, ready, isOpen]);
+
   const later = () => {
     localStorage.setItem(DISMISSED_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
+    setIsEligible(false);
     setIsOpen(false);
   };
 
@@ -53,7 +66,10 @@ export function PWAInstallPrompt() {
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     setDeferredPrompt(null);
-    if (outcome === 'accepted') setIsOpen(false);
+    if (outcome === 'accepted') {
+      setIsEligible(false);
+      setIsOpen(false);
+    }
   };
 
   return (

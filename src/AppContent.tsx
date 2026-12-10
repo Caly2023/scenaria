@@ -29,7 +29,7 @@ export function AppContent() {
   const toasts = useToasts();
   const { currentProject, activeStage, isProjectLoading, isProjectNotFound, stageContents } = useProjectData();
   const { handleProjectExit, handleProjectCreate, handleStageChange, handleSubcollectionUpdate, handleAiMagic } = useProjectActions();
-  const { handleToggleDoctor } = useDoctor();
+  const { handleToggleDoctor, isDoctorOpen } = useDoctor();
   const { isFocusMode, handleCloseFocus, focusedPrimitiveId, focusedStageId } = useProjectUi();
 
   const {
@@ -162,7 +162,7 @@ export function AppContent() {
         />
       )}
 
-      <PWAInstallPrompt />
+      <PWAInstallPrompt ready={!!currentProject && !isProjectLoading && !isFocusMode && !isProjectDrawerOpen && !isSettingsDrawerOpen && !isHelpOpen && !isHistoryOpen && !isDoctorOpen} />
     </>
   );
 }

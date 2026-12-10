@@ -1,4 +1,4 @@
-import type { DiscoveryQuestion, ExtractedData } from '@/types';
+import type { Question, ExtractedData } from '@/types';
 import type { DiscoveryTurn } from '@/services/ai/discovery';
 
 export interface DiscoveryMessage {
@@ -6,7 +6,7 @@ export interface DiscoveryMessage {
   role: 'user' | 'model';
   content: string;
   /** Assistant turn: the questions of its questionnaire (absent in older sessions). */
-  questions?: DiscoveryQuestion[];
+  questions?: Question[];
   /** User turn sent from the questionnaire: Markdown, shown as such. */
   kind?: 'answers';
 }

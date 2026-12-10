@@ -1,4 +1,4 @@
-import type { DiscoveryQuestion } from '@/types';
+import type { Question } from '@/types';
 
 /** The answer to one question: a proposed choice, or the user's own words (which win). */
 export interface QuestionAnswer {
@@ -29,14 +29,14 @@ export function startQuestionnaire(count: number): QuestionnaireState {
 }
 
 /** What the user answered, as text ('' when the question has no answer). */
-export function answerText(question: DiscoveryQuestion, answer: QuestionAnswer | undefined): string {
+export function answerText(question: Question, answer: QuestionAnswer | undefined): string {
   if (!answer) return '';
   const custom = answer.custom.trim();
   if (custom) return custom;
   return answer.choice === null ? '' : (question.options[answer.choice] ?? '');
 }
 
-export const isAnswered = (question: DiscoveryQuestion, answer: QuestionAnswer | undefined) => answerText(question, answer) !== '';
+export const isAnswered = (question: Question, answer: QuestionAnswer | undefined) => answerText(question, answer) !== '';
 
 export function questionnaireReducer(state: QuestionnaireState, action: QuestionnaireAction): QuestionnaireState {
   const last = state.answers.length - 1;
@@ -64,12 +64,17 @@ export function questionnaireReducer(state: QuestionnaireState, action: Question
  * its answer below (Markdown, readable as plain text too). Skipped questions
  * are left out; '' when nothing was answered.
  */
-export function buildAnswersMessage(questions: DiscoveryQuestion[], answers: QuestionAnswer[]): string {
+export function buildAnswersMessage(questions: Question[], answers: QuestionAnswer[]): string {
   return questions
     .map((question, i) => ({ question: question.question.trim(), answer: answerText(question, answers[i]) }))
     .filter(({ answer }) => answer !== '')
-    .map(({ question, answer }) => `**${escapeMarkdown(question)}**  \n${escapeMarkdown(answer).replace(/\n+/g, '  \n')}`)
+    .map(({ question, answer }) => `**${escapeMarkdown(keepPunctuationAttached(question))}**  \n${escapeMarkdown(answer).replace(/\n+/g, '  \n')}`)
     .join('\n\n');
+}
+
+/** French punctuation: a no-break space before ? ! : ; so they never start a line. */
+export function keepPunctuationAttached(text: string): string {
+  return text.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 }
 
 /** Keeps the user's asterisks, underscores and the like as text. */

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import type { RootState } from '@/store';
 import { setSession, clearSession } from '@/store/discoverySlice';
 import type { ExtractedData } from '@/types';
@@ -13,6 +14,7 @@ import { newMessage, startMessages, toDiscoveryTurns, type DiscoveryMessage } fr
  */
 export function useDiscoverySession(idea: string) {
   const dispatch = useDispatch();
+  const { i18n } = useTranslation();
   const persisted = useSelector((state: RootState) => state.discovery.sessions[idea.substring(0, 50)]);
   // Read once: the store follows this hook, never the other way round.
   const [initial] = useState(() => persisted);
@@ -30,7 +32,8 @@ export function useDiscoverySession(idea: string) {
     setIsTyping(true);
     setErrorKey(null);
     try {
-      const reply = await discoveryChat({ idea, messages: toDiscoveryTurns(conversation) }, { signal: current.signal });
+      const language = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'fr';
+      const reply = await discoveryChat({ idea, language, messages: toDiscoveryTurns(conversation) }, { signal: current.signal });
       if (current.signal.aborted) return;
       setMessages([...conversation, newMessage('model', reply.text, { questions: reply.questions })]);
       if (reply.extracted) setExtracted(reply.extracted);

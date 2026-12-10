@@ -24,6 +24,8 @@ interface SheetProps {
    * dialog on desktop.
    */
   size?: 'tall' | 'auto';
+  /** Opened over another sheet (e.g. from the Script Doctor): drawn above it, backdrop included. */
+  stacked?: boolean;
   /** Extra classes for the panel, e.g. a wider drawer. */
   className?: string;
   children: ReactNode;
@@ -33,7 +35,7 @@ interface SheetProps {
  * Every overlay of the app: bottom sheet on phones (drag the header down to
  * dismiss), drawer or dialog on desktop. Rendered in <body>, above everything.
  */
-export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, size = 'tall', className, children }: SheetProps) {
+export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, size = 'tall', stacked = false, className, children }: SheetProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const dragControls = useDragControls();
@@ -78,10 +80,11 @@ export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, 
       className={cn(
         'pointer-events-auto flex flex-col bg-[#111111] shadow-2xl outline-none',
         isMobile
-          ? cn('fixed inset-x-0 bottom-0 z-[5010] rounded-t-[28px] border-t border-white/10', size === 'tall' ? 'h-[92dvh]' : 'max-h-[92dvh]')
+          ? cn('fixed inset-x-0 bottom-0 rounded-t-[28px] border-t border-white/10', size === 'tall' ? 'h-[92dvh]' : 'max-h-[92dvh]')
           : isDialog
             ? 'max-h-[85dvh] w-[calc(100%-2rem)] max-w-[440px] rounded-[28px] border border-white/10'
-            : 'fixed top-0 right-0 bottom-0 z-[5010] w-[34%] min-w-[360px] max-w-[480px] border-l border-white/10',
+            : 'fixed top-0 right-0 bottom-0 w-[34%] min-w-[360px] max-w-[480px] border-l border-white/10',
+        !isDialog && (stacked ? 'z-[5110]' : 'z-[5010]'),
         className,
       )}
     >
@@ -145,10 +148,10 @@ export function Sheet({ isOpen, onClose, title, onBack, isBusy = false, footer, 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={close}
-            className="fixed inset-0 z-[5000] bg-black/60 backdrop-blur-[2px]"
+            className={cn('fixed inset-0 bg-black/60 backdrop-blur-[2px]', stacked ? 'z-[5100]' : 'z-[5000]')}
           />
           {isDialog ? (
-            <div key="sheet-dialog" className="pointer-events-none fixed inset-0 z-[5010] flex items-center justify-center">
+            <div key="sheet-dialog" className={cn('pointer-events-none fixed inset-0 flex items-center justify-center', stacked ? 'z-[5110]' : 'z-[5010]')}>
               {panel}
             </div>
           ) : (

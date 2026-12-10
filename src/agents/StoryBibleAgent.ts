@@ -76,7 +76,7 @@ export class StoryBibleAgent extends BaseStageAgent {
     return this.withEvaluation([...characters, ...locations], context);
   }
 
-  async evaluate(content: ContentPrimitive[], context: ProjectContext) {
+  override async evaluate(content: ContentPrimitive[], context: ProjectContext) {
     const hasCharacters = content.some((p) => p.primitiveType === 'character');
     const hasLocations = content.some((p) => p.primitiveType === 'location');
     if (content.length > 0 && (!hasCharacters || !hasLocations)) {
@@ -91,7 +91,7 @@ export class StoryBibleAgent extends BaseStageAgent {
   }
 
   /** Characters and locations are long: the evaluation gets a summary. */
-  protected insightText(content: ContentPrimitive[]): string {
+  protected override insightText(content: ContentPrimitive[]): string {
     const field = (p: ContentPrimitive, key: string) => {
       const value = (p as unknown as Record<string, unknown>)[key];
       return typeof value === 'string' && value ? value : undefined;

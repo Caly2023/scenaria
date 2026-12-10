@@ -1,3 +1,4 @@
+import type { StageState, StageAnalysis } from './stageContract';
 /** 'Auto' lets the AI pick the format from the idea (the value stored by project creation). */
 export type ProjectFormat = 'Short Film' | 'Feature' | 'Series' | 'Auto';
 
@@ -84,9 +85,9 @@ export interface Project {
   validatedStages: WorkflowStage[];
   // ── NEW: Multi-agent architecture fields ──────────────────────────────────
   /** Stage quality state enum, keyed by stage name */
-  stageStates?: Record<string, import('./stageContract').StageState>;
+  stageStates?: Record<string, StageState>;
   /** Structured AI analysis for each stage, keyed by stage name */
-  stageAnalyses?: Record<string, import('./stageContract').StageAnalysis>;
+  stageAnalyses?: Record<string, StageAnalysis>;
   // ── End new fields ────────────────────────────────────────────────────────
   collaborators: string[];
   /** Last stage validated (written on validate). The UI's current stage comes from the URL. */

@@ -1,3 +1,4 @@
+import type { ContentPrimitive } from "./stageContract";
 import type { Project, WorkflowStage } from "./index";
 import type { ChatMessage, ChatPart } from "../services/ai/server/contracts";
 
@@ -39,7 +40,7 @@ export interface ToolResult {
 export interface UseScriptDoctorProps {
   currentProject: Project | null;
   activeStage: WorkflowStage;
-  stageContents: Record<string, import("./stageContract").ContentPrimitive[]>;
+  stageContents: Record<string, ContentPrimitive[]>;
   addToast: (msg: string, type: "error" | "info" | "success") => void;
   setRefiningBlockId: (id: string | null) => void;
   setLastUpdatedPrimitiveId?: (id: string | null) => void;

@@ -29,7 +29,6 @@ export async function migrateProjectIfNeeded(project: Project): Promise<void> {
     }
     updates.stageStates = stageStates;
     needsUpdate = true;
-    console.info('[Migration] stageStates derived from validatedStages');
   }
 
   // ── 2. Migrate stageAnalyses from insights ────────────────────────────────
@@ -51,7 +50,6 @@ export async function migrateProjectIfNeeded(project: Project): Promise<void> {
     }
     updates.stageAnalyses = stageAnalyses;
     needsUpdate = true;
-    console.info('[Migration] stageAnalyses derived from insights');
   }
 
   // ── 3. Apply top-level project document updates ────────────────────────────
@@ -61,7 +59,6 @@ export async function migrateProjectIfNeeded(project: Project): Promise<void> {
         ...updates,
         updatedAt: serverTimestamp(),
       });
-      console.info('[Migration] Project document updated with stageStates/stageAnalyses');
     } catch (e) {
       console.warn('[Migration] Failed to update project document:', e);
     }

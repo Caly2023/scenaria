@@ -64,7 +64,7 @@ function buildNewProject(uid: string, format: ProjectFormat | 'Auto' | undefined
   const primitives: InitialPrimitive[] = [
     { title: 'Logline', content: logline, primitiveType: 'logline', order: 1, subcollection },
     { title: 'Synopsis', content: synopsis, primitiveType: 'synopsis', order: 2, subcollection },
-    { title: 'Production Notes', content: productionNotes, primitiveType: 'production_notes', order: 3, subcollection },
+    { title: 'Notes de production', content: productionNotes, primitiveType: 'production_notes', order: 3, subcollection },
   ].filter((p) => p.content);
 
   return { projectData, primitives, now };

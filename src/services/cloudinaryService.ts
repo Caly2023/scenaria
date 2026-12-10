@@ -51,7 +51,7 @@ export const cloudinaryService = {
     }
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
+      const errorData = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
       throw new Error(`Cloudinary upload failed: ${errorData.error?.message || response.statusText}`);
     }
     return (await response.json()) as CloudinaryUploadResponse;

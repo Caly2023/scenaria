@@ -1,3 +1,4 @@
+import type { ContentPrimitive } from "../types/stageContract";
 import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,7 @@ import { type ScriptDoctorMessage, type ToolCall, type ToolResult } from "../typ
 
 interface UseScriptDoctorToolsProps {
   currentProject: Project | null;
-  stageContents: Record<string, import("../types/stageContract").ContentPrimitive[]>;
+  stageContents: Record<string, ContentPrimitive[]>;
   addToast: (msg: string, type: "error" | "info" | "success") => void;
   setRefiningBlockId: (id: string | null) => void;
   setLastUpdatedPrimitiveId?: (id: string | null) => void;

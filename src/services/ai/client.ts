@@ -70,7 +70,7 @@ async function attempt<K extends FlowName>(name: K, input: FlowInput<K>, signal?
 async function toAiError(response: Response): Promise<AiError> {
   let body: { code?: unknown; error?: unknown; requestId?: unknown } = {};
   try {
-    body = await response.json();
+    body = (await response.json()) as typeof body;
   } catch {
     // Non-JSON error page (proxy, timeout): fall back to the HTTP status.
   }

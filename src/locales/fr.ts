@@ -229,15 +229,15 @@ export const fr = {
     stages: {
 
       'Project Brief': {
-        generating: 'Écriture du brief…',
-        label: 'Project Brief',
-        title: 'Le Brief du Projet',
+        generating: 'Écriture de la fiche projet…',
+        label: 'Fiche projet',
+        title: 'La fiche projet',
         subtitle: 'La source de vérité canonique de votre histoire : métadonnées, logline et synopsis.',
-        validateLabel: 'Valider et passer à la Story Bible'
+        validateLabel: 'Valider et passer à la Bible'
       },
       'Story Bible': {
         generating: 'Création des personnages et des lieux…',
-        label: 'Story Bible',
+        label: 'Bible',
         title: 'La Bible de l\'Histoire',
         subtitle: 'Définissez vos personnages et vos lieux dans un univers cohérent.',
         validateLabel: 'Valider et passer au Traitement'

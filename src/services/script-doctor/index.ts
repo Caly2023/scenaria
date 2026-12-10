@@ -4,7 +4,7 @@ import { fetchProjectState, syncMetadata, updateStageInsight, runProjectDiagnost
 import { getStageStructure, researchContext, restructureStage } from "./structureTools";
 import { fetchCharacterDetails, searchProjectContent } from "./contentTools";
 import { updatePrimitives, executeMultiStageFix, addPrimitives, deletePrimitives } from "./primitiveTools";
-import { updateAgentStatus, setSuggestedActions } from "./uiTools";
+import { updateAgentStatus, setSuggestedActions, askQuestions } from "./uiTools";
 import { triggerStageGenerationHandler, approveStage } from "./workflowTools";
 import { navigateToStage } from "./navigationTools";
 import { undoLastAction } from "./safetyTools";
@@ -34,6 +34,7 @@ export const scriptDoctorToolHandlers: Record<ScriptDoctorToolName, ToolHandler>
   // ── UI Feedback ───────────────────────────────────────────────────────────
   update_agent_status: updateAgentStatus,
   set_suggested_actions: setSuggestedActions,
+  ask_questions: askQuestions,
 
   // ── Workflow / Orchestration ──────────────────────────────────────────────
   trigger_stage_generation: triggerStageGenerationHandler,

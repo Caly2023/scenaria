@@ -33,7 +33,7 @@ Lors de l'extraction, fournis :
 - synopsis : narration complète et immersive (600 à 800 mots) : battements dramatiques, évolution psychologique, obstacles, points de bascule, climax, résolution ;
 - productionNotes : note d'intention et vision de réalisation (800 mots ou plus) : intentions, esthétique visuelle, mise en scène, univers sonore, symbolisme, couleurs, références.
 
-Réponds TOUJOURS en français, de manière inspirante et exigeante.
+Réponds TOUJOURS dans la langue de l'interface indiquée dans le premier message (texte, questions et propositions), de manière inspirante et exigeante. Les langues du film (metadata.languages) sont une autre question : déduis-les de l'histoire.
 
 ${DATA_RULE}
 `.trim();
@@ -44,12 +44,24 @@ export function discoveryQuestionsRecap(questions: { question: string; options: 
   return `[Questions posées dans le questionnaire]\n${lines.join('\n')}`;
 }
 
-export function discoveryIdeaMessage(idea: string): string {
-  return `Idée initiale du projet :\n${data('idea', idea)}`;
+export type DiscoveryLanguage = 'fr' | 'en';
+
+const LANGUAGE_NAMES: Record<DiscoveryLanguage, string> = { fr: 'français', en: 'anglais (English)' };
+
+export function discoveryIdeaMessage(idea: string, language: DiscoveryLanguage = 'fr'): string {
+  return `Langue de l'interface : ${LANGUAGE_NAMES[language]}. Réponds dans cette langue.\n\nIdée initiale du projet :\n${data('idea', idea)}`;
 }
 
-/** Shown when the model answers with nothing but the extraction (or nothing at all). */
-export const DISCOVERY_EXTRACTED_TEXT =
-  'Votre concept est prêt. Vérifiez la fiche ci-dessous, puis validez pour créer le projet.';
-export const DISCOVERY_QUESTIONS_TEXT = 'Quelques questions pour affiner votre histoire.';
-export const DISCOVERY_EMPTY_TEXT = "J'analyse votre idée… Pouvons-nous approfondir certains aspects ?";
+/** Shown when the model answers with nothing but the extraction, only questions, or nothing at all. */
+export const DISCOVERY_FALLBACK_TEXT: Record<DiscoveryLanguage, { extracted: string; questions: string; empty: string }> = {
+  fr: {
+    extracted: 'Votre concept est prêt. Vérifiez la fiche ci-dessous, puis validez pour créer le projet.',
+    questions: 'Quelques questions pour affiner votre histoire.',
+    empty: "J'analyse votre idée… Pouvons-nous approfondir certains aspects ?",
+  },
+  en: {
+    extracted: 'Your concept is ready. Review the summary below, then confirm to create the project.',
+    questions: 'A few questions to sharpen your story.',
+    empty: "I'm looking at your idea… Shall we dig deeper into a few aspects?",
+  },
+};

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ExtractedData } from '@/types';
@@ -9,8 +9,8 @@ import { Composer, ComposerDock } from '../ui/Composer';
 import { Button } from '../ui/Button';
 import { useDiscoverySession } from './discovery/useDiscoverySession';
 import { MIN_MESSAGES_FOR_SYNTHESIS, openQuestionnaire, type DiscoveryMessage } from './discovery/discoverySession';
-import { startQuestionnaire, type QuestionnaireState } from './discovery/questionnaire';
-import { QuestionnaireSheet } from './discovery/QuestionnaireSheet';
+import { startQuestionnaire, type QuestionnaireState } from '@/lib/questionnaire';
+import { QuestionnaireSheet } from '../ui/QuestionnaireSheet';
 import { DiscoveryThread } from './discovery/DiscoveryThread';
 import { SynthesisReview } from './discovery/SynthesisReview';
 
@@ -31,6 +31,17 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
   const [isHidden, setIsHidden] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  // The dock (composer, and "Synthétiser" above it) floats over the thread: the
+  // thread keeps that much room at its end, so the last message is never hidden.
+  const [dockHeight, setDockHeight] = useState(120);
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const observer = new ResizeObserver(() => setDockHeight(dock.offsetHeight));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, [session.extracted]);
   const pending = session.extracted ? null : openQuestionnaire(session.messages);
   const [isAnswering, setIsAnswering] = useState(false);
   // The questionnaire last opened (kept mounted while its sheet slides away) and
@@ -80,7 +91,10 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
         </button>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 pb-[calc(120px+env(safe-area-inset-bottom))] pt-4 md:pb-8">
+      <div
+        className="mx-auto w-full max-w-3xl flex-1 space-y-8 pb-[calc(var(--dock-height)+16px)] pt-4 md:pb-8"
+        style={{ '--dock-height': `${dockHeight}px` } as CSSProperties}
+      >
         {isHidden ? (
           <p className="py-16 text-center text-subhead text-white/40">{t('common.assistantIdle')}</p>
         ) : (
@@ -111,7 +125,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
             onDismissError={() => onClearError?.()}
           />
         )}
-        <div ref={bottomRef} aria-hidden />
+        <div ref={bottomRef} aria-hidden className="scroll-mb-[calc(var(--dock-height)+16px)]" />
       </div>
 
       {sheetFor && (
@@ -130,7 +144,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
       )}
 
       {!session.extracted && (
-        <ComposerDock className="md:sticky md:bottom-0 md:mx-auto md:w-full md:max-w-3xl md:bg-gradient-to-t md:from-background md:from-70% md:to-transparent md:pb-2 md:pt-6">
+        <ComposerDock ref={dockRef} className="md:sticky md:bottom-0 md:mx-auto md:w-full md:max-w-3xl md:bg-gradient-to-t md:from-background md:from-70% md:to-transparent md:pb-2 md:pt-6">
           {canSynthesize && (
             <Button size="sm" variant="secondary" icon={Check} disabled={!isOnline} onClick={() => session.send(t('discovery.synthesisRequest'))} className="mb-2 !bg-gold/15 !text-gold">
               {t('common.synthesize')}

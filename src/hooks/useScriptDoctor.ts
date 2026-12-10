@@ -168,7 +168,7 @@ export function useScriptDoctor({
     finish();
   }, [updateMessage, finish]);
 
-  const handleDoctorMessage = useCallback(async (content: string) => {
+  const handleDoctorMessage = useCallback(async (content: string, kind?: ScriptDoctorMessage["kind"]) => {
     if (!currentProject) return;
     if (pausedRef.current) cancelPending();
     else if (typingRef.current) return;
@@ -195,7 +195,7 @@ export function useScriptDoctor({
     const botMsgId = crypto.randomUUID();
     updateMessages((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), role: "user", content: resolvedContent, timestamp: Date.now() },
+      { id: crypto.randomUUID(), role: "user", content: resolvedContent, timestamp: Date.now(), ...(kind ? { kind } : {}) },
       {
         id: botMsgId,
         role: "assistant",

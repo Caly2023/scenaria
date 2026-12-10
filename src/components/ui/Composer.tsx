@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { ArrowUp, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -131,6 +131,10 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
  * Pins the composer to the bottom of the screen on phones, right above the
  * keyboard when it shows; on larger screens it stays in the page flow.
  */
-export function ComposerDock({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('composer-dock', className)}>{children}</div>;
+export function ComposerDock({ children, className, ref }: { children: ReactNode; className?: string; ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className={cn('composer-dock', className)}>
+      {children}
+    </div>
+  );
 }

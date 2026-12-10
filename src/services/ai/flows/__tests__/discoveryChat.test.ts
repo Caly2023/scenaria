@@ -87,6 +87,30 @@ describe('discoveryChat flow', () => {
   });
 });
 
+describe('discoveryChat language', () => {
+  it('tells the model the interface language and answers its fallbacks in it', async () => {
+    const generate = simulateModel('', [{ toolRequest: { name: 'askQuestions', input: { questions: QUESTIONS } } }]);
+    const reply = await discoveryChat({ idea: 'A lighthouse', language: 'en', messages: [{ role: 'user', text: 'A lighthouse' }] });
+    const request = generate.mock.calls[0][0] as unknown as { messages: { content: { text: string }[] }[] };
+    expect(request.messages[0].content[0].text).toMatch(/anglais \(English\)/);
+    expect(reply.text).toBe('A few questions to sharpen your story.');
+  });
+
+  it('stays in French when no language is given (older clients)', async () => {
+    const generate = simulateModel('');
+    const reply = await discoveryChat({ idea: 'Un phare', messages: [{ role: 'user', text: 'Un phare' }] });
+    const request = generate.mock.calls[0][0] as unknown as { messages: { content: { text: string }[] }[] };
+    expect(request.messages[0].content[0].text).toMatch(/français/);
+    expect(reply.text).toMatch(/J'analyse votre idée/);
+  });
+
+  it('accepts only French or English', () => {
+    const input = FLOW_CONTRACTS.discoveryChat.input;
+    expect(input.safeParse({ idea: 'x', language: 'en', messages: [] }).success).toBe(true);
+    expect(input.safeParse({ idea: 'x', language: 'de', messages: [] }).success).toBe(false);
+  });
+});
+
 describe('normalizeQuestions', () => {
   it('trims, removes duplicate options, cuts at 4 options and 5 questions', () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ question: ` Q${i} `, options: ['A', 'a', ' B ', 'C', 'D', 'E'] }));

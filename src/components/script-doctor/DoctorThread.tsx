@@ -1,7 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDoctor, useProjectData } from '@/contexts/ProjectContext';
 import { useTts } from '../ui/useTts';
+import { QuestionnaireSheet } from '../ui/QuestionnaireSheet';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { startQuestionnaire, type QuestionnaireState } from '@/lib/questionnaire';
+import type { ScriptDoctorMessage } from '@/types/scriptDoctor';
 import { DoctorMessage } from './DoctorMessage';
 import { DoctorStatus } from './DoctorStatus';
 
@@ -16,6 +21,15 @@ export function DoctorThread() {
   const { speakingId, toggle } = useTts();
   const languages = currentProject?.metadata?.languages ?? [];
   const lastCount = useRef(messages.length);
+  const isMobile = useIsMobile();
+  const isOnline = useOnlineStatus();
+  // The questionnaire of the last answer, kept mounted while its sheet closes,
+  // and the answers in progress per message (kept when the sheet is closed).
+  const last = messages[messages.length - 1];
+  const pending = !isDoctorTyping && !pendingToolCall && last?.role === 'assistant' && last.questions?.length ? last : null;
+  const [sheetFor, setSheetFor] = useState<ScriptDoctorMessage | null>(null);
+  const [isAnswering, setIsAnswering] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, QuestionnaireState>>({});
 
   useEffect(() => {
     if (messages.length <= lastCount.current) {
@@ -60,9 +74,33 @@ export function DoctorThread() {
             if (text) void handleDoctorMessage(text);
           }}
           onSpeak={() => toggle(message.id, message.content, languages)}
+          questionsDisabled={!isOnline}
+          onOpenQuestions={
+            pending?.id === message.id
+              ? () => {
+                  setSheetFor(message);
+                  setIsAnswering(true);
+                }
+              : undefined
+          }
         />
       ))}
       {isDoctorTyping && <DoctorStatus activeTool={activeTool} isHeavyThinking={isHeavyThinking} />}
+      {sheetFor && (
+        <QuestionnaireSheet
+          isOpen={isAnswering && pending?.id === sheetFor.id}
+          onClose={() => setIsAnswering(false)}
+          questions={sheetFor.questions ?? []}
+          state={drafts[sheetFor.id] ?? startQuestionnaire(sheetFor.questions?.length ?? 0)}
+          onChange={(state) => setDrafts((all) => ({ ...all, [sheetFor.id]: state }))}
+          disabled={!isOnline}
+          stacked={isMobile}
+          onSubmit={(message) => {
+            setIsAnswering(false);
+            void handleDoctorMessage(message, 'answers');
+          }}
+        />
+      )}
     </div>
   );
 }

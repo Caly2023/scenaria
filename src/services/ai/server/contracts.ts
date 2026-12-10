@@ -156,15 +156,15 @@ export const ProjectExtractionSchema = z.object({
 });
 
 /** Limits of the discovery questionnaire (one assistant turn). */
-export const DISCOVERY_QUESTION_LIMITS = { questions: 5, minOptions: 2, maxOptions: 4, question: 200, option: 120 } as const;
+export const QUESTION_LIMITS = { questions: 5, minOptions: 2, maxOptions: 4, question: 200, option: 120 } as const;
 
 /** One question of the discovery questionnaire: a short label and 2 to 4 short answers to pick from. */
-export const DiscoveryQuestionSchema = z.object({
-  question: z.string().trim().min(1).max(DISCOVERY_QUESTION_LIMITS.question).describe('Intitulé court de la question (une phrase).'),
+export const QuestionSchema = z.object({
+  question: z.string().trim().min(1).max(QUESTION_LIMITS.question).describe('Intitulé court de la question (une phrase).'),
   options: z
-    .array(z.string().trim().min(1).max(DISCOVERY_QUESTION_LIMITS.option))
-    .min(DISCOVERY_QUESTION_LIMITS.minOptions)
-    .max(DISCOVERY_QUESTION_LIMITS.maxOptions)
+    .array(z.string().trim().min(1).max(QUESTION_LIMITS.option))
+    .min(QUESTION_LIMITS.minOptions)
+    .max(QUESTION_LIMITS.maxOptions)
     .describe('2 à 4 réponses possibles, courtes et concrètes, propres à cette histoire.'),
 });
 
@@ -299,13 +299,15 @@ export const FLOW_CONTRACTS = {
   discoveryChat: {
     input: z.object({
       idea: longText(),
+      /** Language of the interface: the assistant answers in it (French when absent). */
+      language: z.enum(['fr', 'en']).optional(),
       messages: z
         .array(
           z.object({
             role: z.enum(['user', 'model']),
             text: longText(),
             /** The questionnaire the assistant asked in this turn, so it remembers its questions. */
-            questions: z.array(DiscoveryQuestionSchema).max(DISCOVERY_QUESTION_LIMITS.questions).optional(),
+            questions: z.array(QuestionSchema).max(QUESTION_LIMITS.questions).optional(),
           }),
         )
         .max(100),
@@ -314,7 +316,7 @@ export const FLOW_CONTRACTS = {
       text: z.string(),
       extracted: ProjectExtractionSchema.nullable(),
       /** Questions to answer in the questionnaire; empty when there are none (or once extracted). */
-      questions: z.array(DiscoveryQuestionSchema).max(DISCOVERY_QUESTION_LIMITS.questions),
+      questions: z.array(QuestionSchema).max(QUESTION_LIMITS.questions),
     }),
   },
   characterImage: {
@@ -347,7 +349,7 @@ export type ProjectBrief = z.infer<typeof ProjectBriefSchema>;
 export type StoryBible = z.infer<typeof StoryBibleSchema>;
 export type ProjectExtraction = z.infer<typeof ProjectExtractionSchema>;
 export type ExtractedData = z.infer<typeof ExtractedDataSchema>;
-export type DiscoveryQuestion = z.infer<typeof DiscoveryQuestionSchema>;
+export type Question = z.infer<typeof QuestionSchema>;
 export type ChatPart = z.infer<typeof ChatPartSchema>;
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 export type Complexity = z.infer<typeof ComplexitySchema>;

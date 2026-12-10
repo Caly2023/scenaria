@@ -6,6 +6,7 @@ import { ChatMessage } from '../ui/ChatMessage';
 import { InlineAlert } from '../ui/InlineAlert';
 import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
+import { QuestionnaireButton } from '../ui/QuestionnaireButton';
 import { ToolConfirmation } from './ToolConfirmation';
 
 interface DoctorMessageProps {
@@ -19,16 +20,19 @@ interface DoctorMessageProps {
   onAction: (action: string) => void;
   onRetry: () => void;
   onSpeak: () => void;
+  /** Set on the last answer while its questionnaire waits for answers. */
+  onOpenQuestions?: () => void;
+  questionsDisabled?: boolean;
 }
 
 const isErrorMessage = (message: ScriptDoctorMessage) =>
   message.status === '❌ Error' || String(message.content).startsWith('Error:');
 
-export function DoctorMessage({ message, isStreaming, pendingToolCall, isSpeaking, onConfirmTool, onCancelTool, onAction, onRetry, onSpeak }: DoctorMessageProps) {
+export function DoctorMessage({ message, isStreaming, pendingToolCall, isSpeaking, onConfirmTool, onCancelTool, onAction, onRetry, onSpeak, onOpenQuestions, questionsDisabled = false }: DoctorMessageProps) {
   const { t } = useTranslation();
   const anchor = `msg-${message.id}`;
 
-  if (message.role === 'user') return <ChatMessage id={anchor} role="user" text={message.content} />;
+  if (message.role === 'user') return <ChatMessage id={anchor} role="user" text={message.content} markdown={message.kind === 'answers'} />;
 
   if (isErrorMessage(message)) {
     return <InlineAlert message={String(message.content).replace(/^Error:\s*/, '') || t('errors.ai.AI_ERROR')} onRetry={onRetry} />;
@@ -54,6 +58,9 @@ export function DoctorMessage({ message, isStreaming, pendingToolCall, isSpeakin
 
       {!isStreaming && !pendingToolCall && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {onOpenQuestions && message.questions?.length ? (
+            <QuestionnaireButton count={message.questions.length} onOpen={onOpenQuestions} disabled={questionsDisabled} />
+          ) : null}
           {message.suggested_actions?.map((action) => (
             <Button key={action} size="sm" variant="secondary" onClick={() => (action === 'Retry' ? onRetry() : onAction(action))}>
               {action === 'Retry' ? t('common.retry') : action}

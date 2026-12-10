@@ -20,7 +20,8 @@ export interface DoctorState {
   aiStatus: string | null;
   pendingToolCall: { call: ToolCall; botMsgId: string } | null;
   telemetryStatus: TelemetryStatus | null;
-  handleDoctorMessage: (content: string) => Promise<void>;
+  /** `kind: 'answers'` for the answers of a questionnaire (shown as Markdown). */
+  handleDoctorMessage: (content: string, kind?: 'answers') => Promise<void>;
   handleConfirmTool: () => Promise<void>;
   handleCancelTool: () => void;
   handleToggleDoctor: () => void;
@@ -70,7 +71,7 @@ export function ProjectProvider({ user, addToast, children }: { user: User | nul
   const telemetryStatus = useTelemetry();
 
   const { setIsDoctorOpen } = doctor;
-  const handleDoctorMessage = useEvent((content: string) => doctor.handleDoctorMessage(content));
+  const handleDoctorMessage = useEvent((content: string, kind?: 'answers') => doctor.handleDoctorMessage(content, kind));
   const handleConfirmTool = useEvent(() => doctor.handleConfirmTool());
   const handleCancelTool = useEvent(() => doctor.handleCancelTool());
   const handleToggleDoctor = useEvent(() => setIsDoctorOpen((open) => !open));

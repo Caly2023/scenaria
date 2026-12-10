@@ -1,4 +1,4 @@
-import type { DiscoveryQuestion, ExtractedData } from '@/types';
+import type { Question, ExtractedData } from '@/types';
 import { callFlow } from './client';
 
 /** One visible turn of the discovery chat. */
@@ -6,7 +6,7 @@ export interface DiscoveryTurn {
   role: 'user' | 'model';
   text: string;
   /** The questionnaire of an assistant turn, sent back so the assistant remembers what it asked. */
-  questions?: DiscoveryQuestion[];
+  questions?: Question[];
 }
 
 export interface DiscoveryReply {
@@ -15,7 +15,7 @@ export interface DiscoveryReply {
   /** Set once the assistant judges the concept ready (the "Créer le projet" card). */
   extracted: ExtractedData | null;
   /** Questions to answer in the questionnaire sheet (empty when none). */
-  questions: DiscoveryQuestion[];
+  questions: Question[];
 }
 
 /**
@@ -24,10 +24,10 @@ export interface DiscoveryReply {
  * Throws `AiError` (see ./errors) on failure; never retries model errors.
  */
 export async function discoveryChat(
-  input: { idea: string; messages: DiscoveryTurn[] },
+  input: { idea: string; messages: DiscoveryTurn[]; language?: 'fr' | 'en' },
   options: { signal?: AbortSignal } = {},
 ): Promise<DiscoveryReply> {
-  const reply = await callFlow('discoveryChat', { idea: input.idea, messages: input.messages }, options);
+  const reply = await callFlow('discoveryChat', { idea: input.idea, messages: input.messages, language: input.language }, options);
   // An older server (during a deploy) answers without questions.
   return { text: reply.text, extracted: reply.extracted, questions: reply.questions ?? [] };
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DiscoveryQuestion } from '@/types';
-import { answerText, buildAnswersMessage, isAnswered, questionnaireReducer, startQuestionnaire, type QuestionnaireAction } from '../questionnaire';
+import type { Question } from '@/types';
+import { answerText, buildAnswersMessage, isAnswered, keepPunctuationAttached, questionnaireReducer, startQuestionnaire, type QuestionnaireAction } from '../questionnaire';
 
-const QUESTIONS: DiscoveryQuestion[] = [
+const QUESTIONS: Question[] = [
   { question: 'Que cherche Léa ?', options: ['Son frère disparu', 'Une vengeance', 'Le pardon'] },
   { question: 'Où se passe l’histoire ?', options: ['Un phare breton', 'Une île déserte'] },
   { question: 'Quelle fin ?', options: ['Ouverte', 'Tragique', 'Lumineuse'] },
@@ -68,18 +68,25 @@ describe('answers message', () => {
   it('gathers every answered question in one Markdown message, in order', () => {
     const state = run({ type: 'choose', choice: 0 }, { type: 'next' }, { type: 'write', text: '  Un phare en Islande ' }, { type: 'next' }, { type: 'choose', choice: 2 });
     expect(buildAnswersMessage(QUESTIONS, state.answers)).toBe(
-      '**Que cherche Léa ?**  \nSon frère disparu\n\n**Où se passe l’histoire ?**  \nUn phare en Islande\n\n**Quelle fin ?**  \nLumineuse',
+      '**Que cherche Léa\u00a0?**  \nSon frère disparu\n\n**Où se passe l’histoire\u00a0?**  \nUn phare en Islande\n\n**Quelle fin\u00a0?**  \nLumineuse',
     );
   });
 
   it('leaves out skipped questions, and is empty when nothing was answered', () => {
     const state = run({ type: 'skip' }, { type: 'choose', choice: 1 });
-    expect(buildAnswersMessage(QUESTIONS, state.answers)).toBe('**Où se passe l’histoire ?**  \nUne île déserte');
+    expect(buildAnswersMessage(QUESTIONS, state.answers)).toBe('**Où se passe l’histoire\u00a0?**  \nUne île déserte');
     expect(buildAnswersMessage(QUESTIONS, startQuestionnaire(3).answers)).toBe('');
   });
 
   it('keeps line breaks and Markdown characters typed by the user as text', () => {
     const state = run({ type: 'write', text: 'Deux *frères*\nsans _nom_' });
-    expect(buildAnswersMessage(QUESTIONS, state.answers)).toBe('**Que cherche Léa ?**  \nDeux \\*frères\\*  \nsans \\_nom\\_');
+    expect(buildAnswersMessage(QUESTIONS, state.answers)).toBe('**Que cherche Léa\u00a0?**  \nDeux \\*frères\\*  \nsans \\_nom\\_');
+  });
+});
+
+describe('French punctuation', () => {
+  it('keeps ? ! : ; and quotes attached to their word', () => {
+    expect(keepPunctuationAttached('Faut-il garder « ce » monologue ? Oui !')).toBe('Faut-il garder «\u00a0ce\u00a0» monologue\u00a0? Oui\u00a0!');
+    expect(keepPunctuationAttached('What now?')).toBe('What now?');
   });
 });

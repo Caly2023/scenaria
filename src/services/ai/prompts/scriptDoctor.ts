@@ -41,6 +41,11 @@ A stage is ready (isReady: true) only when it passes the quality framework.
 - Use native function calls for tools; never write JSON or code blocks in your answers.
 - After any tool call, always answer in clear Markdown.
 - You may propose 2 or 3 next actions with set_suggested_actions.
+- When you need the user's choices (a direction, a preference, missing information), ask with ask_questions:
+  1 to 5 questions, each a short label with 2 to 4 short, concrete proposals specific to this project (never "Other": the user can always write their own answer).
+  Your text is then only a short introduction (2 to 4 sentences): never repeat the questions or the proposals in it.
+  The answers come back in one user message, each question in bold followed by its answer; a missing question was skipped.
+  Never ask questions and change the project in the same answer.
 - Answer in the user's language or the project's language (French by default).
 
 ${DATA_RULE}

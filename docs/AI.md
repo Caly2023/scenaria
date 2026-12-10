@@ -98,6 +98,38 @@ deletes content) and runs one generation per `projectId:stage` at a time.
 Agents throw on failure; `evaluate()` falls back to a neutral analysis.
 Evaluations persist analysis only (`persistAgentOutput(..., { analysisOnly })`).
 
+## Network resilience (jobs)
+
+Every text flow is sent as a **job**: the browser picks a UUID and sends it in
+`X-AI-Job-Id` (`callFlow`, src/services/ai/client.ts). The route then
+
+- runs the flow on its own time limit, not the connection's (closing the app,
+  locking the phone or losing the network does not stop it), kept alive with
+  Next `after` (waitUntil on Vercel);
+- saves the outcome to `users/{uid}/aiJobs/{jobId}` (JSON text or error code,
+  `expiresAt` one day later) through the Firestore REST API **with the user's
+  own ID token**, so `firestore.rules` apply and no service account is needed
+  (src/lib/server/aiJobs.ts).
+
+The browser (src/services/ai/jobs.ts) takes whichever comes first: the HTTP
+answer or the saved copy (an `onSnapshot` listener). Then:
+
+| Situation | What happens |
+|---|---|
+| offline when sending | the request waits for the `online` event (`onWaiting('offline')`), then leaves |
+| connection lost mid-answer | waits for the saved copy until the server's deadline (125 s after sending, background time included), then asks once more with the same job id (`onWaiting('reconnecting')`) |
+| app closed while waiting | the discovery session keeps `pendingJobId` (localStorage); on return `callFlow({ jobId, resume: true })` reads the saved answer first |
+| rules not deployed / signed out | jobs are skipped silently: plain HTTP with one resend |
+
+The used copy is deleted by the app. Images (`characterImage`) are not jobs
+(too large). Firestore keeps the job documents of answers that nobody came
+back for: add a TTL policy on the `aiJobs` collection group, field
+`expiresAt` (Firestore console, TTL), so they are deleted automatically.
+
+On-demand modules are loaded once when the service worker is ready
+(src/lib/offlineWarmup.ts), so the Script Doctor and generation also work
+after an offline start.
+
 ## Discovery questionnaire
 
 `discoveryChat` offers the model two tools, both returned without running

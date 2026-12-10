@@ -18,7 +18,7 @@ export const en = {
       projectSettings: 'Project Settings',
       deleteProject: 'Delete Project',
       refinePlaceholder: 'Refine your idea…',
-      offlinePlaceholder: 'Offline, waiting for a connection',
+      offlinePlaceholder: 'Offline: write anyway, it will be sent when you are back online',
       showConversation: 'Show',
       hideConversation: 'Hide',
       synthesize: 'Synthesize',
@@ -188,6 +188,10 @@ export const en = {
       install: 'Install',
       later: 'Later',
       iosHint: 'Tap “Share”, then “Add to Home Screen”.',
+    },
+    network: {
+      offlineWaiting: 'Offline. Your message will be sent as soon as you are back online.',
+      reconnecting: 'Connection lost. The answer is still being written and will show up here.',
     },
     questionnaire: {
       openOne: 'Answer the question',

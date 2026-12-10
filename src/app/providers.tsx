@@ -6,6 +6,7 @@ import { MotionConfig } from 'motion/react';
 import { store } from '@/store';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import i18n from '@/i18n';
+import { warmUpOnDemandModules } from '@/lib/offlineWarmup';
 
 /**
  * Registers the service worker in production builds only (in development it
@@ -19,6 +20,9 @@ function useServiceWorker() {
       navigator.serviceWorker
         .register('/sw.js')
         .then((registration) => registration.update())
+        // Once the worker runs, every on-demand part is loaded once so it is cached for offline use.
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => warmUpOnDemandModules())
         .catch((err) => console.warn('SW registration failed:', err));
     };
     if (document.readyState === 'complete') register();

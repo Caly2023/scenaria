@@ -18,7 +18,7 @@ export const fr = {
       projectSettings: 'Paramètres du projet',
       deleteProject: 'Supprimer le projet',
       refinePlaceholder: 'Affinez votre idée…',
-      offlinePlaceholder: 'Hors ligne, en attente de connexion',
+      offlinePlaceholder: 'Hors ligne : écrivez, ça partira au retour du réseau',
       showConversation: 'Afficher',
       hideConversation: 'Masquer',
       synthesize: 'Synthétiser',
@@ -188,6 +188,10 @@ export const fr = {
       install: 'Installer',
       later: 'Plus tard',
       iosHint: 'Touchez « Partager », puis « Sur l’écran d’accueil ».',
+    },
+    network: {
+      offlineWaiting: 'Hors ligne. Votre message partira dès le retour de la connexion.',
+      reconnecting: 'Connexion perdue. La réponse continue de s’écrire et s’affichera ici.',
     },
     questionnaire: {
       openOne: 'Répondre à la question',

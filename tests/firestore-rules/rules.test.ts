@@ -10,7 +10,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -181,5 +181,40 @@ describe('users', () => {
 
   it("a user cannot read someone else's profile", async () => {
     await assertFails(getDoc(doc(db(OWNER), 'users/' + STRANGER)));
+  });
+});
+
+describe('AI jobs', () => {
+  const job = (extra: Record<string, unknown> = {}) => ({
+    flow: 'discoveryChat',
+    status: 'done',
+    output: '{"text":"ok"}',
+    createdAt: Timestamp.now(),
+    expiresAt: Timestamp.now(),
+    ...extra,
+  });
+
+  it('a user saves, reads and deletes their own answers', async () => {
+    const path = `users/${STRANGER}/aiJobs/job-1`;
+    await assertSucceeds(setDoc(doc(db(STRANGER), path), job()));
+    await assertSucceeds(getDoc(doc(db(STRANGER), path)));
+    await assertSucceeds(setDoc(doc(db(STRANGER), path), job({ status: 'error', code: 'AI_QUOTA', output: '' })));
+    await assertSucceeds(deleteDoc(doc(db(STRANGER), path)));
+  });
+
+  it("nobody else can read or write someone's answers", async () => {
+    const path = `users/${STRANGER}/aiJobs/job-1`;
+    await assertSucceeds(setDoc(doc(db(STRANGER), path), job()));
+    await assertFails(getDoc(doc(db(OWNER), path)));
+    await assertFails(setDoc(doc(db(OWNER), path), job()));
+    await assertFails(getDoc(doc(db(null), path)));
+  });
+
+  it('answers have a fixed shape', async () => {
+    const path = `users/${STRANGER}/aiJobs/job-2`;
+    await assertFails(setDoc(doc(db(STRANGER), path), job({ status: 'running' })));
+    await assertFails(setDoc(doc(db(STRANGER), path), job({ role: 'admin' })));
+    await assertFails(setDoc(doc(db(STRANGER), path), job({ output: { text: 'not a string' } })));
+    await assertFails(setDoc(doc(db(STRANGER), path), job({ createdAt: 'yesterday' })));
   });
 });

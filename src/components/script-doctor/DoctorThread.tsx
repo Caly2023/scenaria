@@ -4,7 +4,6 @@ import { useDoctor, useProjectData } from '@/contexts/ProjectContext';
 import { useTts } from '../ui/useTts';
 import { QuestionnaireSheet } from '../ui/QuestionnaireSheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { startQuestionnaire, type QuestionnaireState } from '@/lib/questionnaire';
 import type { ScriptDoctorMessage } from '@/types/scriptDoctor';
 import { DoctorMessage } from './DoctorMessage';
@@ -16,13 +15,12 @@ const APPLY = /apply|fix|refactor|appliquer|corriger/i;
 export function DoctorThread() {
   const { t } = useTranslation();
   const { activeStage, currentProject } = useProjectData();
-  const { doctorMessages: messages, isDoctorTyping, isHeavyThinking, activeTool, pendingToolCall, handleDoctorMessage, handleConfirmTool, handleCancelTool } =
+  const { doctorMessages: messages, isDoctorTyping, isHeavyThinking, activeTool, networkWaiting, pendingToolCall, handleDoctorMessage, handleConfirmTool, handleCancelTool } =
     useDoctor();
   const { speakingId, toggle } = useTts();
   const languages = currentProject?.metadata?.languages ?? [];
   const lastCount = useRef(messages.length);
   const isMobile = useIsMobile();
-  const isOnline = useOnlineStatus();
   // The questionnaire of the last answer, kept mounted while its sheet closes,
   // and the answers in progress per message (kept when the sheet is closed).
   const last = messages[messages.length - 1];
@@ -74,7 +72,6 @@ export function DoctorThread() {
             if (text) void handleDoctorMessage(text);
           }}
           onSpeak={() => toggle(message.id, message.content, languages)}
-          questionsDisabled={!isOnline}
           onOpenQuestions={
             pending?.id === message.id
               ? () => {
@@ -85,7 +82,7 @@ export function DoctorThread() {
           }
         />
       ))}
-      {isDoctorTyping && <DoctorStatus activeTool={activeTool} isHeavyThinking={isHeavyThinking} />}
+      {isDoctorTyping && <DoctorStatus activeTool={activeTool} isHeavyThinking={isHeavyThinking} waiting={networkWaiting} />}
       {sheetFor && (
         <QuestionnaireSheet
           isOpen={isAnswering && pending?.id === sheetFor.id}
@@ -93,7 +90,6 @@ export function DoctorThread() {
           questions={sheetFor.questions ?? []}
           state={drafts[sheetFor.id] ?? startQuestionnaire(sheetFor.questions?.length ?? 0)}
           onChange={(state) => setDrafts((all) => ({ ...all, [sheetFor.id]: state }))}
-          disabled={!isOnline}
           stacked={isMobile}
           onSubmit={(message) => {
             setIsAnswering(false);

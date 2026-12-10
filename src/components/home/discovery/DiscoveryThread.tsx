@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ChatMessage } from '../../ui/ChatMessage';
-import { TypingDots } from '../../ui/TypingDots';
+import { AiWaiting } from '../../ui/AiWaiting';
+import type { FlowWaiting } from '@/services/ai/client';
 import { InlineAlert } from '../../ui/InlineAlert';
 import { QuestionnaireButton } from '../../ui/QuestionnaireButton';
 import type { DiscoveryMessage } from './discoverySession';
@@ -8,6 +9,8 @@ import type { DiscoveryMessage } from './discoverySession';
 interface DiscoveryThreadProps {
   messages: DiscoveryMessage[];
   isTyping: boolean;
+  /** Why the answer is late, if it is (network). */
+  waiting?: FlowWaiting | null;
   errorKey: string | null;
   onRetry: () => void;
   onDismissError: () => void;
@@ -15,7 +18,7 @@ interface DiscoveryThreadProps {
   questionnaire?: { messageId: string; count: number; onOpen: () => void; disabled?: boolean } | null;
 }
 
-export function DiscoveryThread({ messages, isTyping, errorKey, onRetry, onDismissError, questionnaire = null }: DiscoveryThreadProps) {
+export function DiscoveryThread({ messages, isTyping, waiting = null, errorKey, onRetry, onDismissError, questionnaire = null }: DiscoveryThreadProps) {
   const { t } = useTranslation();
   return (
     <div className="space-y-5 md:space-y-7">
@@ -29,7 +32,7 @@ export function DiscoveryThread({ messages, isTyping, errorKey, onRetry, onDismi
             )}
           </div>
         ))}
-      {isTyping && <TypingDots label={t('discovery.typing')} />}
+      {isTyping && <AiWaiting waiting={waiting} label={t('discovery.typing')} />}
       {errorKey && <InlineAlert message={t(errorKey)} onRetry={onRetry} onDismiss={onDismissError} />}
     </div>
   );

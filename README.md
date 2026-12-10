@@ -138,6 +138,8 @@ npx firebase login
 npx firebase deploy --only firestore
 ```
 
+Les réponses de l’IA sont aussi enregistrées dans `users/{uid}/aiJobs` pour survivre à une coupure (voir `docs/AI.md`, « Network resilience ») : ces règles doivent être déployées, et une politique TTL sur le champ `expiresAt` du groupe de collections `aiJobs` (console Firestore, TTL) supprime les réponses jamais relues.
+
 `firebase.json` cible la base Firestore nommée du projet, et `.firebaserc` le projet Firebase par défaut. `firebase-tools` est une dépendance de développement : `npx firebase` utilise la version du projet.
 
 ## Documentation

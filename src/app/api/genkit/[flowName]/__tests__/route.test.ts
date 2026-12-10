@@ -13,6 +13,12 @@ vi.mock('@/services/ai/flows', () => ({
   },
 }));
 
+const saveJobMock = vi.fn(async () => true);
+vi.mock('@/lib/server/aiJobs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/server/aiJobs')>();
+  return { ...actual, saveJob: (...args: unknown[]) => saveJobMock(...(args as [])) };
+});
+
 vi.mock('@/lib/server/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/server/auth')>();
   return { ...actual, verifyFirebaseIdToken: (token: string) => verifyMock(token) };
@@ -42,6 +48,7 @@ let uidCounter = 0;
 
 beforeEach(() => {
   flowMock.mockReset();
+  saveJobMock.mockClear();
   verifyMock.mockReset();
   const uid = `user-${++uidCounter}`;
   verifyMock.mockImplementation(async (token: string) => {
@@ -112,6 +119,34 @@ describe('POST /api/genkit/[flowName]', () => {
     const rejected = await call('discoveryChat', { body: JSON.stringify(bad) });
     expect(rejected.status).toBe(400);
     expect((await rejected.json()).code).toBe('INVALID_INPUT');
+  });
+
+  it('runs a job to the end without the connection, and saves its outcome', async () => {
+    const jobId = '11111111-1111-4111-8111-111111111111';
+    flowMock.mockResolvedValue({ evaluation: 'ok' });
+    const res = await call('stageInsight', { headers: { 'x-ai-job-id': jobId } });
+    expect(res.status).toBe(200);
+    const [, options] = flowMock.mock.calls[0];
+    expect(options.abortSignal).toBeInstanceOf(AbortSignal);
+    expect(options.abortSignal.aborted).toBe(false);
+    expect(saveJobMock).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId, token: 'good-token', flow: 'stageInsight', uid: expect.stringMatching(/^user-/) }),
+      { status: 'done', output: { evaluation: 'ok' } },
+    );
+  });
+
+  it('saves a failed job as an error code', async () => {
+    flowMock.mockRejectedValue(new GenkitError({ status: 'RESOURCE_EXHAUSTED', message: 'quota' }));
+    const res = await call('stageInsight', { headers: { 'x-ai-job-id': '11111111-1111-4111-8111-111111111111' } });
+    expect(res.status).toBe(429);
+    expect(saveJobMock).toHaveBeenCalledWith(expect.anything(), { status: 'error', code: 'AI_QUOTA' });
+  });
+
+  it('saves nothing without a valid job id', async () => {
+    flowMock.mockResolvedValue({});
+    await call('stageInsight');
+    await call('stageInsight', { headers: { 'x-ai-job-id': '../other-user' } });
+    expect(saveJobMock).not.toHaveBeenCalled();
   });
 
   it('rejects a reference image from another host', async () => {

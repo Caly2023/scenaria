@@ -8,7 +8,9 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Composer, ComposerDock } from '../ui/Composer';
 import { Button } from '../ui/Button';
 import { useDiscoverySession } from './discovery/useDiscoverySession';
-import { MIN_MESSAGES_FOR_SYNTHESIS } from './discovery/discoverySession';
+import { MIN_MESSAGES_FOR_SYNTHESIS, openQuestionnaire, type DiscoveryMessage } from './discovery/discoverySession';
+import { startQuestionnaire, type QuestionnaireState } from './discovery/questionnaire';
+import { QuestionnaireSheet } from './discovery/QuestionnaireSheet';
 import { DiscoveryThread } from './discovery/DiscoveryThread';
 import { SynthesisReview } from './discovery/SynthesisReview';
 
@@ -29,6 +31,12 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
   const [isHidden, setIsHidden] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const pending = session.extracted ? null : openQuestionnaire(session.messages);
+  const [isAnswering, setIsAnswering] = useState(false);
+  // The questionnaire last opened (kept mounted while its sheet slides away) and
+  // the answers in progress per assistant message, kept while the sheet is closed.
+  const [sheetFor, setSheetFor] = useState<DiscoveryMessage | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, QuestionnaireState>>({});
 
   // Keep the latest message in view (the page scrolls on phones, the panel on desktop).
   useEffect(() => {
@@ -82,6 +90,14 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
             errorKey={session.errorKey}
             onRetry={session.retry}
             onDismissError={session.dismissError}
+            questionnaire={
+              pending && !session.isTyping
+                ? { messageId: pending.id, count: pending.questions?.length ?? 0, onOpen: () => {
+                      setSheetFor(pending);
+                      setIsAnswering(true);
+                    }, disabled: !isOnline }
+                : null
+            }
           />
         )}
 
@@ -97,6 +113,21 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
         )}
         <div ref={bottomRef} aria-hidden />
       </div>
+
+      {sheetFor && (
+        <QuestionnaireSheet
+          isOpen={isAnswering && !session.isTyping && pending?.id === sheetFor.id}
+          onClose={() => setIsAnswering(false)}
+          questions={sheetFor.questions ?? []}
+          state={drafts[sheetFor.id] ?? startQuestionnaire(sheetFor.questions?.length ?? 0)}
+          onChange={(state) => setDrafts((all) => ({ ...all, [sheetFor.id]: state }))}
+          disabled={!isOnline}
+          onSubmit={(message) => {
+            setIsAnswering(false);
+            session.send(message, 'answers');
+          }}
+        />
+      )}
 
       {!session.extracted && (
         <ComposerDock className="md:sticky md:bottom-0 md:mx-auto md:w-full md:max-w-3xl md:bg-gradient-to-t md:from-background md:from-70% md:to-transparent md:pb-2 md:pt-6">

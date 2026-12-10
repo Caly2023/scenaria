@@ -1,11 +1,13 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ExtractedData } from '../types';
+import type { DiscoveryQuestion, ExtractedData } from '../types';
 
 /** One message of the discovery chat (HomePage → DiscoveryFlow). */
 interface DiscoveryMessage {
   id: string;
   role: 'user' | 'model';
   content: string;
+  questions?: DiscoveryQuestion[];
+  kind?: 'answers';
 }
 
 interface DiscoverySession {

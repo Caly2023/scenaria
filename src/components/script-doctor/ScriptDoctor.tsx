@@ -67,7 +67,6 @@ function DoctorComposer({ autoFocus = false }: { autoFocus?: boolean }) {
         setValue('');
       }}
       placeholder={isOnline ? t('common.askTheDoctor') : t('common.offlinePlaceholder')}
-      disabled={!isOnline}
       isSending={isDoctorTyping}
     />
   );

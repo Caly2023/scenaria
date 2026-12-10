@@ -101,6 +101,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
           <DiscoveryThread
             messages={session.messages}
             isTyping={session.isTyping}
+            waiting={session.waiting}
             errorKey={session.errorKey}
             onRetry={session.retry}
             onDismissError={session.dismissError}
@@ -109,7 +110,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
                 ? { messageId: pending.id, count: pending.questions?.length ?? 0, onOpen: () => {
                       setSheetFor(pending);
                       setIsAnswering(true);
-                    }, disabled: !isOnline }
+                    } }
                 : null
             }
           />
@@ -135,7 +136,6 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
           questions={sheetFor.questions ?? []}
           state={drafts[sheetFor.id] ?? startQuestionnaire(sheetFor.questions?.length ?? 0)}
           onChange={(state) => setDrafts((all) => ({ ...all, [sheetFor.id]: state }))}
-          disabled={!isOnline}
           onSubmit={(message) => {
             setIsAnswering(false);
             session.send(message, 'answers');
@@ -146,7 +146,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
       {!session.extracted && (
         <ComposerDock ref={dockRef} className="md:sticky md:bottom-0 md:mx-auto md:w-full md:max-w-3xl md:bg-gradient-to-t md:from-background md:from-70% md:to-transparent md:pb-2 md:pt-6">
           {canSynthesize && (
-            <Button size="sm" variant="secondary" icon={Check} disabled={!isOnline} onClick={() => session.send(t('discovery.synthesisRequest'))} className="mb-2 !bg-gold/15 !text-gold">
+            <Button size="sm" variant="secondary" icon={Check} onClick={() => session.send(t('discovery.synthesisRequest'))} className="mb-2 !bg-gold/15 !text-gold">
               {t('common.synthesize')}
             </Button>
           )}
@@ -158,7 +158,7 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
               setInput('');
             }}
             placeholder={isOnline ? t('common.refinePlaceholder') : t('common.offlinePlaceholder')}
-            disabled={session.isTyping || !isOnline}
+            disabled={session.isTyping}
             isSending={session.isTyping}
           />
         </ComposerDock>

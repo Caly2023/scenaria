@@ -1,5 +1,5 @@
 import type { Question, ExtractedData } from '@/types';
-import { callFlow } from './client';
+import { callFlow, type CallFlowOptions } from './client';
 
 /** One visible turn of the discovery chat. */
 export interface DiscoveryTurn {
@@ -25,7 +25,7 @@ export interface DiscoveryReply {
  */
 export async function discoveryChat(
   input: { idea: string; messages: DiscoveryTurn[]; language?: 'fr' | 'en' },
-  options: { signal?: AbortSignal } = {},
+  options: CallFlowOptions = {},
 ): Promise<DiscoveryReply> {
   const reply = await callFlow('discoveryChat', { idea: input.idea, messages: input.messages, language: input.language }, options);
   // An older server (during a deploy) answers without questions.

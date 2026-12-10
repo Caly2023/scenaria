@@ -78,9 +78,12 @@ export function AppContent() {
     }
   }, [signOut, addToast]);
 
+  // Offline: one notice. Back online: it goes away at once (it no longer says the truth).
   useEffect(() => {
-    if (isOffline) addToast(t("notifications.offlineNotice"), "info");
-  }, [isOffline, addToast, t]);
+    const notice = t("notifications.offlineNotice");
+    if (isOffline) addToast(notice, "info");
+    else setToasts((prev) => prev.filter((toast) => toast.message !== notice));
+  }, [isOffline, addToast, setToasts, t]);
 
   const [isTtsPlaying, setIsTtsPlaying] = useState(false);
   const handleTts = useCallback((id: string, text: string) => {

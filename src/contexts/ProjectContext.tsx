@@ -1,3 +1,4 @@
+import type { FlowWaiting } from '@/services/ai/client';
 import { createContext, useContext, useMemo, useState, type Context, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import type { ToastFn, WorkflowStage } from '../types';
@@ -17,6 +18,8 @@ export interface DoctorState {
   isDoctorTyping: boolean;
   isHeavyThinking: boolean;
   activeTool: string | null;
+  /** Why the Doctor's answer is late (network), if it is. */
+  networkWaiting: FlowWaiting | null;
   aiStatus: string | null;
   pendingToolCall: { call: ToolCall; botMsgId: string } | null;
   telemetryStatus: TelemetryStatus | null;
@@ -86,6 +89,7 @@ export function ProjectProvider({ user, addToast, children }: { user: User | nul
       isDoctorTyping: doctor.isDoctorTyping,
       isHeavyThinking: doctor.isHeavyThinking,
       activeTool: doctor.activeTool,
+      networkWaiting: doctor.networkWaiting,
       aiStatus: doctor.aiStatus,
       pendingToolCall: doctor.pendingToolCall,
       telemetryStatus,
@@ -102,6 +106,7 @@ export function ProjectProvider({ user, addToast, children }: { user: User | nul
       doctor.doctorMessages,
       doctor.isDoctorTyping,
       doctor.isHeavyThinking,
+      doctor.networkWaiting,
       doctor.activeTool,
       doctor.aiStatus,
       doctor.pendingToolCall,

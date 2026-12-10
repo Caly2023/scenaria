@@ -13,6 +13,10 @@ service cloud.firestore {
     //   createdAt                  set on create, never changed
     //   activeStage, validatedStages, stageStates, stageAnalyses, updatedAt ...
     //
+    // users/{uid}/aiJobs/{jobId}
+    //   flow, status ('done' | 'error'), output (JSON text) or code, createdAt, expiresAt.
+    //   Written by the API route with the user's own ID token; read back by the app.
+    //
     // projects/{projectId}/{stage collection}/{docId}
     //   One block for every subcollection (brief_primitives, bible_primitives, ... and legacy ones).
     //   title, content, primitiveType: strings; order: number (each optional).
@@ -109,6 +113,22 @@ service cloud.firestore {
         (request.auth.uid == userId && request.resource.data.get('role', 'user') == resource.data.get('role', 'user')) || 
         isAdmin()
       );
+
+      // Answers of the AI, saved by the API route with the user's own token so they survive
+      // the user leaving the app (src/lib/server/aiJobs.ts). Private to the user.
+      match /aiJobs/{jobId} {
+        allow read, delete: if isAuthenticated() && request.auth.uid == userId;
+        allow create, update: if isAuthenticated() && request.auth.uid == userId && isValidAiJob(request.resource.data);
+      }
+    }
+
+    function isValidAiJob(data) {
+      return data.keys().hasOnly(['flow', 'status', 'output', 'code', 'createdAt', 'expiresAt']) &&
+             data.flow is string && data.flow.size() <= 64 &&
+             data.status in ['done', 'error'] &&
+             data.get('output', '') is string && data.get('output', '').size() <= 1000000 &&
+             data.get('code', '') is string && data.get('code', '').size() <= 64 &&
+             data.createdAt is timestamp && data.expiresAt is timestamp;
     }
 
     // ── System documents (read-only for signed-in users) ──────────────

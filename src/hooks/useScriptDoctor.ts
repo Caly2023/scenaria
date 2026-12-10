@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import type { ChatMessage, ChatPart, ScriptDoctorMessage, ToolCall, UseScriptDoctorProps } from "../types/scriptDoctor";
 import type { Complexity } from "../services/ai/server/contracts";
+import type { FlowWaiting } from "../services/ai/client";
 import {
   buildHistory,
   classifyComplexity,
@@ -55,6 +56,8 @@ export function useScriptDoctor({
   const [isHeavyThinking, setIsHeavyThinking] = useState(false);
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<string | null>(null);
+  /** Why the answer is late (offline, connection lost); the loop keeps going once the network is back. */
+  const [networkWaiting, setNetworkWaiting] = useState<FlowWaiting | null>(null);
   const [pendingToolCall, setPendingToolCall] = useState<{ call: ToolCall; botMsgId: string } | null>(null);
   const messagesRef = useRef<ScriptDoctorMessage[]>([]);
   const pausedRef = useRef<PausedState | null>(null);
@@ -96,6 +99,7 @@ export function useScriptDoctor({
     setIsHeavyThinking(false);
     setActiveTool(null);
     setAiStatus(null);
+    setNetworkWaiting(null);
   }, []);
 
   const runLoop = useCallback(async (botMsgId: string, complexity: Complexity) => {
@@ -113,7 +117,7 @@ export function useScriptDoctor({
         activeStage,
         complexity,
         callModel: ({ messages, context, activeStage: stage, complexity: level }) =>
-          geminiService.scriptDoctorAgent(messages, context, stage, level),
+          geminiService.scriptDoctorAgent(messages, context, stage, level, { onWaiting: setNetworkWaiting }),
         isSensitive: (name) => SENSITIVE_TOOLS.has(name),
         executeTool: (call) => executeToolCall(call, 0, botMsgId),
         onThought: (thought) =>
@@ -246,6 +250,7 @@ export function useScriptDoctor({
     isHeavyThinking,
     activeTool,
     aiStatus,
+    networkWaiting,
     handleDoctorMessage,
     pendingToolCall,
     handleConfirmTool,
@@ -257,6 +262,7 @@ export function useScriptDoctor({
     isHeavyThinking,
     activeTool,
     aiStatus,
+    networkWaiting,
     pendingToolCall,
     handleDoctorMessage,
     handleConfirmTool,

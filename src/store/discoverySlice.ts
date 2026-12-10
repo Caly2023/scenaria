@@ -13,6 +13,8 @@ interface DiscoveryMessage {
 interface DiscoverySession {
   messages: DiscoveryMessage[];
   extractedData: ExtractedData | null;
+  /** The answer being written when the app was left (see services/ai/jobs.ts). */
+  pendingJobId?: string | null;
   lastIdea: string;
   updatedAt: number;
 }
@@ -37,11 +39,15 @@ const discoverySlice = createSlice({
   name: 'discovery',
   initialState,
   reducers: {
-    setSession: (state, action: PayloadAction<{ idea: string; messages: DiscoveryMessage[]; extractedData: ExtractedData | null }>) => {
-      const { idea, messages, extractedData } = action.payload;
+    setSession: (
+      state,
+      action: PayloadAction<{ idea: string; messages: DiscoveryMessage[]; extractedData: ExtractedData | null; pendingJobId?: string | null }>,
+    ) => {
+      const { idea, messages, extractedData, pendingJobId = null } = action.payload;
       state.sessions[discoverySessionKey(idea)] = {
         messages,
         extractedData,
+        pendingJobId,
         lastIdea: idea,
         updatedAt: Date.now(),
       };

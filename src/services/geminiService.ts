@@ -1,4 +1,4 @@
-import { callFlow } from './ai/client';
+import { callFlow, type CallFlowOptions } from './ai/client';
 import type {
   ChatMessage,
   Complexity,
@@ -35,7 +35,7 @@ export const geminiService = {
     context: string,
     activeStage: StageName,
     complexity: Complexity = 'moderate',
-    options: { signal?: AbortSignal } = {},
+    options: CallFlowOptions = {},
   ): Promise<FlowOutput<'scriptDoctor'>> {
     return callFlow('scriptDoctor', { messages, context, activeStage, complexity }, options);
   },

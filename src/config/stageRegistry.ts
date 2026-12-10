@@ -49,7 +49,7 @@ const STAGES: StageDefinition[] = [
     primitiveTypes: ['metadata', 'logline', 'synopsis', 'production_notes'],
     description: 'The canonical source of truth for your project.',
     icon: FileText,
-    hydrationLabel: 'Rédaction du brief…',
+    hydrationLabel: 'Rédaction de la fiche projet…',
     requires: [],
     orderField: 'order',
     prompts: {

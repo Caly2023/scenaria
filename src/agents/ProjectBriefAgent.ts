@@ -11,7 +11,7 @@ export class ProjectBriefAgent extends BaseStageAgent {
     const content: ContentPrimitive[] = [
       this.buildPrimitive('brief_logline', 'Logline', brief.logline, 'logline', 1),
       this.buildPrimitive('brief_synopsis', 'Synopsis', brief.synopsis, 'synopsis', 2),
-      this.buildPrimitive('brief_notes', 'Production Notes', brief.productionNotes, 'notes', 3),
+      this.buildPrimitive('brief_notes', 'Notes de production', brief.productionNotes, 'notes', 3),
     ];
     return this.withEvaluation(content, context);
   }

@@ -78,7 +78,10 @@ function chain(models: readonly string[], config: Record<string, unknown>, optio
   return {
     model: googleAI.model(primary, config),
     use: [
+      // The middleware package's declarations resolve to `any` under this tsconfig; the calls are typed by its docs.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       ...(options.retries ? [retry({ maxRetries: 1, statuses: RETRY_STATUSES, initialDelayMs: 1500 })] : []),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       ...(rest.length > 0
         ? [fallback({ models: rest.map((name) => googleAI.model(name, config)), statuses: FALLBACK_STATUSES })]
         : []),

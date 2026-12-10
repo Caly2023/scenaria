@@ -163,7 +163,7 @@ class StageRegistry {
   }
 
   /** Get definition for a stage by ID. Throws if unknown. */
-  get(stageId: WorkflowStage | string): StageDefinition {
+  get(stageId: string): StageDefinition {
     let def = this._stages.get(stageId as WorkflowStage);
     
     if (!def) {
@@ -192,12 +192,12 @@ class StageRegistry {
   }
 
   /** Get the Firestore subcollection name for a stage */
-  getCollectionName(stageId: WorkflowStage | string): string {
+  getCollectionName(stageId: string): string {
     return this.get(stageId).collectionName;
   }
 
   /** Get the category for a stage */
-  getCategory(stageId: WorkflowStage | string): StageCategory {
+  getCategory(stageId: string): StageCategory {
     return this.get(stageId).category;
   }
 

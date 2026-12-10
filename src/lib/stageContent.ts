@@ -23,7 +23,7 @@ const str = (value: unknown): string | undefined => (typeof value === 'string' ?
  * - `metadata` = the nested map plus every root-level extra (role, views, deepDevelopment, shot fields...),
  *   the root copy winning except for `images`, which only the nested map holds authoritatively.
  */
-export function fromDoc(raw: PrimitiveDoc, stage: WorkflowStage | string): ContentPrimitive {
+export function fromDoc(raw: PrimitiveDoc, stage: string): ContentPrimitive {
   const isBible = stageRegistry.has(stage) && stageRegistry.getCategory(stage) === 'BIBLE';
   const nested = isPlainObject(raw.metadata) ? raw.metadata : {};
   const extras: Record<string, unknown> = {};

@@ -3,8 +3,9 @@ import { telemetryService, buildIdMapContext } from "../telemetryService";
 import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 import { stripUndefined } from "../../utils/primitiveUtils";
+import { asText } from "../../utils/scriptDoctorUtils";
 
-export const fetchProjectState: ToolHandler = async (args, context) => {
+export const fetchProjectState: ToolHandler = async (_args, context) => {
   const { currentProject, stageContents } = context;
   telemetryService.setStatus("fetch_project_state", "🧠", "Loading full project state...");
   
@@ -153,7 +154,7 @@ export const updateStageInsight: ToolHandler = async (args, context) => {
       
       const insightData = stripUndefined({
         title: "AI Analysis",
-        content: String(insight.content || insight.evaluation || insight.analysis || ""),
+        content: asText(insight.content || insight.evaluation || insight.analysis || ""),
         order: 0,
         primitiveType: "ai_insight",
         metadata: {
@@ -196,7 +197,7 @@ export const updateStageInsight: ToolHandler = async (args, context) => {
 /**
  * run_project_diagnostics
  */
-export const runProjectDiagnostics: ToolHandler = async (args, context) => {
+export const runProjectDiagnostics: ToolHandler = async (_args, context) => {
   const { currentProject, stageContents } = context;
   telemetryService.setStatus("run_project_diagnostics", "🔍", "Running deep project diagnostics...");
 

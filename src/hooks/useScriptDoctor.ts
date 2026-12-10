@@ -176,7 +176,7 @@ export function useScriptDoctor({
     let resolvedContent = content;
     try {
       if (content.startsWith("{")) {
-        const parsed = JSON.parse(content);
+        const parsed = JSON.parse(content) as { type?: string; msgId?: string; action?: string } | null;
         if (parsed?.type === "apply_suggestion") {
           const referencedMsg = messagesRef.current.find((m) => m.id === parsed.msgId);
           const extra = referencedMsg ? `\nContext: ${referencedMsg.content}` : "";

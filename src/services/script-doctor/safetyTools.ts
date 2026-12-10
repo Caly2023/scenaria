@@ -41,7 +41,7 @@ export function registerUndoableAction(
   if (stack.length > 20) stack.shift();
 }
 
-export const undoLastAction: ToolHandler = async (args, context) => {
+export const undoLastAction: ToolHandler = async (_args, context) => {
   const { currentProject, addToast, t } = context;
 
   telemetryService.setStatus("undo_last_action", "↩️", `Reverting last action...`);

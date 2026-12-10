@@ -8,7 +8,7 @@ import { stripUndefined, isTemporaryId, mapPrimitiveToDb } from '../../utils/pri
 function asText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (value === undefined || value === null) return '';
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return typeof value === 'object' ? JSON.stringify(value) : String(value as string | number | boolean | bigint);
 }
 
 function toDoc(projectId: string, stageName: string, prim: ContentPrimitive, index: number): Record<string, unknown> {

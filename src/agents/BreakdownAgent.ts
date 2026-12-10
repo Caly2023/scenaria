@@ -134,7 +134,7 @@ export class BreakdownAgent extends BaseStageAgent {
 
   // ── Evaluate ─────────────────────────────────────────────────────────────────
 
-  protected emptyAnalysis() {
+  protected override emptyAnalysis() {
     return this.buildAnalysis(
       'Aucun plan dans le découpage technique.',
       ['Découpage technique vide'],
@@ -143,7 +143,7 @@ export class BreakdownAgent extends BaseStageAgent {
   }
 
   /** Statistics plus the first shots: the full list would be too long. */
-  protected insightText(content: ContentPrimitive[]): string {
+  protected override insightText(content: ContentPrimitive[]): string {
     const scenes = new Set(content.map((p) => p.metadata?.parentSceneId).filter(Boolean)).size;
     const average = scenes > 0 ? (content.length / scenes).toFixed(1) : '—';
     const sample = content

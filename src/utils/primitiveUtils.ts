@@ -1,4 +1,3 @@
-import { type WorkflowStage } from "../types";
 import { stageRegistry } from "../config/stageRegistry";
 import { isPlainObject } from "../services/firebase/utils";
 
@@ -10,7 +9,7 @@ import { isPlainObject } from "../services/firebase/utils";
  *   only `metadata.images` stays nested.
  * Use it for every user, AI and Script Doctor write; `fromDoc` (lib/stageContent.ts) is the matching reader.
  */
-export function mapPrimitiveToDb(stage: WorkflowStage | string, data: Record<string, unknown>): Record<string, unknown> {
+export function mapPrimitiveToDb(stage: string, data: Record<string, unknown>): Record<string, unknown> {
   const { metadata, ...rest } = data;
   const out: Record<string, unknown> = { ...rest };
 

@@ -50,11 +50,11 @@ export function DiscoveryFlow({ initialIdea, onValidate, onCancel, error = null,
   };
 
   const canSynthesize = !session.extracted && !session.isTyping && session.messages.length >= MIN_MESSAGES_FOR_SYNTHESIS;
-  const textButton = 'flex h-11 items-center gap-1 border-none bg-transparent px-1 text-body text-white/60 transition-colors active:opacity-60 md:hover:text-white';
+  const textButton = 'flex h-10 items-center gap-1 border-none bg-transparent px-1 text-subhead text-white/55 transition-colors active:opacity-60 md:hover:text-white';
 
   return (
     <div className="relative z-10 flex w-full flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-between py-1 md:py-2">
+      <div className="mx-auto flex w-full max-w-3xl items-center justify-between md:py-2">
         <button
           type="button"
           className={cn(textButton, '-ml-1')}

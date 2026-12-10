@@ -2,12 +2,13 @@ import { type ReactNode, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { MarkdownDisplay } from './MarkdownDisplay';
 
 const LONG_MESSAGE = 300;
 
 interface ChatMessageProps {
   role: 'user' | 'assistant';
-  /** Plain text (user messages are clamped to three lines when long). */
+  /** User: plain text, clamped to three lines when long. Assistant: markdown. */
   text?: string;
   /** Rich content instead of text (e.g. markdown for the assistant). */
   children?: ReactNode;
@@ -27,8 +28,8 @@ export function ChatMessage({ role, text, children, id }: ChatMessageProps) {
     );
   }
   return (
-    <div id={id} className="w-full select-text text-body leading-relaxed text-white/90">
-      {children ?? <p className="whitespace-pre-wrap">{text}</p>}
+    <div id={id} className="w-full select-text text-white/90">
+      {children ?? <MarkdownDisplay content={text ?? ''} className="chat-markdown" />}
     </div>
   );
 }
@@ -39,7 +40,7 @@ function UserBubble({ text }: { text: string }) {
   const [isCollapsed, setIsCollapsed] = useState(isLong);
 
   return (
-    <div className="max-w-[85%] select-text rounded-[22px] rounded-tr-md bg-white/[0.07] px-4 py-3 text-body leading-relaxed text-white/90">
+    <div className="max-w-[85%] select-text rounded-[22px] rounded-tr-md bg-white/[0.07] px-4 py-2.5 text-[16px] leading-[1.5] text-white/90">
       <p className={cn('whitespace-pre-wrap break-words', isCollapsed && 'line-clamp-3')}>{text}</p>
       {isLong && (
         <button

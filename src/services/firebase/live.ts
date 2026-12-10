@@ -135,11 +135,3 @@ export function livePeek<T>(key: string): { value: T } | null {
   return entry?.unsubscribe && entry.hasValue ? { value: entry.value as T } : null;
 }
 
-/** Number of open listeners (tests and diagnostics). */
-export function liveListenerCount(): number {
-  let count = 0;
-  entries.forEach((entry) => {
-    if (entry.unsubscribe) count++;
-  });
-  return count;
-}

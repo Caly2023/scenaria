@@ -41,7 +41,7 @@ export interface ProjectUi extends ProjectUiState {
   handleCancelDelete: () => void;
 }
 
-export type ProjectContextType = ProjectData & ProjectActions & DoctorState & ProjectUi;
+type ProjectContextType = ProjectData & ProjectActions & DoctorState & ProjectUi;
 
 const DataContext = createContext<ProjectData | undefined>(undefined);
 const ActionsContext = createContext<ProjectActions | undefined>(undefined);

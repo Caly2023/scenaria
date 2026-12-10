@@ -55,7 +55,7 @@ export function fromDoc(raw: PrimitiveDoc, stage: WorkflowStage | string): Conte
 }
 
 /** Stable sort by `order`; documents without an order keep their relative position at the end. */
-export function sortByOrder(primitives: ContentPrimitive[]): ContentPrimitive[] {
+function sortByOrder(primitives: ContentPrimitive[]): ContentPrimitive[] {
   return primitives
     .map((p, index) => ({ p, index }))
     .sort((a, b) => a.p.order - b.p.order || a.index - b.index)

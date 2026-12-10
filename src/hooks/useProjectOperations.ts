@@ -22,7 +22,7 @@ interface UseProjectOperationsProps {
 }
 
 /** The project document and first brief primitives created from the discovery conversation. */
-export function buildNewProject(uid: string, format: ProjectFormat | 'Auto' | undefined, extracted: ExtractedData | undefined) {
+function buildNewProject(uid: string, format: ProjectFormat | 'Auto' | undefined, extracted: ExtractedData | undefined) {
   const meta = (extracted?.metadata ?? {}) as Partial<Record<string, unknown>>;
   const str = (value: unknown) => (typeof value === 'string' ? value : '');
   const title = (str(meta.title).trim() || i18n.t('notifications.untitledProject')).slice(0, TITLE_MAX);

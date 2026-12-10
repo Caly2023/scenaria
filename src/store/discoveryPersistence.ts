@@ -8,7 +8,7 @@ import type { DiscoveryState } from './discoverySlice';
  */
 const PREFIX = 'scenaria:discovery:';
 
-export const discoveryStorageKey = (uid: string) => `${PREFIX}${uid}`;
+const discoveryStorageKey = (uid: string) => `${PREFIX}${uid}`;
 
 function storage(): Storage | null {
   try {

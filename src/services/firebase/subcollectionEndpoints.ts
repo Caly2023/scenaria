@@ -14,7 +14,7 @@ export interface SubcollectionItem extends Record<string, unknown> {
 
 export type { SubcollectionArgs };
 
-export const subscribeSubcollection = ({ projectId, collectionName, orderByField }: SubcollectionArgs): Subscribe<SubcollectionItem[]> =>
+const subscribeSubcollection = ({ projectId, collectionName, orderByField }: SubcollectionArgs): Subscribe<SubcollectionItem[]> =>
   (next, fail) => {
     const base = collection(db, "projects", projectId, collectionName);
     return onSnapshot(

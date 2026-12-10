@@ -1,4 +1,4 @@
-export type ImageSlotState = 'locked' | 'ready' | 'generating' | 'pending' | 'validated';
+type ImageSlotState = 'locked' | 'ready' | 'generating' | 'pending' | 'validated';
 
 export interface ImageSlotModel {
   index: number;

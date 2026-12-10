@@ -11,7 +11,7 @@ import { snapshotData } from "./utils";
 const hasTitle = (p: Project) => typeof p.metadata?.title === "string" && p.metadata.title.trim() !== "";
 
 /** Projects the user is a member of, most recent first (needs the composite index in firestore.indexes.json). */
-export const subscribeProjects = (userId: string): Subscribe<Project[]> => (next, fail) =>
+const subscribeProjects = (userId: string): Subscribe<Project[]> => (next, fail) =>
   onSnapshot(
     query(collection(db, "projects"), where("collaborators", "array-contains", userId), orderBy("updatedAt", "desc")),
     (snap) => next(snap.docs.map((d) => snapshotData<Project>(d)).filter(hasTitle)),
@@ -19,7 +19,7 @@ export const subscribeProjects = (userId: string): Subscribe<Project[]> => (next
   );
 
 /** One project document; `null` when it does not exist. */
-export const subscribeProject = (projectId: string): Subscribe<Project | null> => (next, fail) =>
+const subscribeProject = (projectId: string): Subscribe<Project | null> => (next, fail) =>
   onSnapshot(
     doc(db, "projects", projectId),
     (snap) => next(snap.exists() ? snapshotData<Project>(snap) : null),

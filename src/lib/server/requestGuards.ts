@@ -60,7 +60,3 @@ export function assertAllowedMediaUrls(urls: Iterable<string | undefined>): void
   }
 }
 
-/** Collects every media URL found in a list of chat messages. */
-function mediaUrlsIn(messages: { content: { media?: { url: string } }[] }[]): string[] {
-  return messages.flatMap((m) => m.content.map((part) => part.media?.url).filter((u): u is string => !!u));
-}

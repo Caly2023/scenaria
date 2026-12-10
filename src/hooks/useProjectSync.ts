@@ -9,7 +9,7 @@ import { registerBeforeSignOut } from '../contexts/AuthContext';
 import { PendingWrites } from './pendingWrites';
 import { useEvent } from './useEvent';
 
-export const EDIT_DEBOUNCE_MS = 500;
+const EDIT_DEBOUNCE_MS = 500;
 
 export interface ProjectSync {
   syncStatus: SyncStatus;

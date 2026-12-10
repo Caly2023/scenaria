@@ -156,7 +156,7 @@ export const ProjectExtractionSchema = z.object({
 });
 
 /** What the client stores and edits after discovery (every field optional). */
-const ExtractedDataSchema = z.object({
+export const ExtractedDataSchema = z.object({
   metadata: z
     .object({
       title: z.string().optional(),
@@ -320,8 +320,6 @@ export type Shot = z.infer<typeof ShotSchema>;
 export type DeepCharacter = z.infer<typeof DeepCharacterSchema>;
 export type ProjectBrief = z.infer<typeof ProjectBriefSchema>;
 export type StoryBible = z.infer<typeof StoryBibleSchema>;
-type StoryBibleCharacter = z.infer<typeof StoryBibleCharacterSchema>;
-type StoryBibleLocation = z.infer<typeof StoryBibleLocationSchema>;
 export type ProjectExtraction = z.infer<typeof ProjectExtractionSchema>;
 export type ExtractedData = z.infer<typeof ExtractedDataSchema>;
 export type ChatPart = z.infer<typeof ChatPartSchema>;

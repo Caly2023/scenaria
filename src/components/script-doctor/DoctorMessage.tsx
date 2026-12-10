@@ -21,7 +21,7 @@ interface DoctorMessageProps {
   onSpeak: () => void;
 }
 
-export const isErrorMessage = (message: ScriptDoctorMessage) =>
+const isErrorMessage = (message: ScriptDoctorMessage) =>
   message.status === '❌ Error' || String(message.content).startsWith('Error:');
 
 export function DoctorMessage({ message, isStreaming, pendingToolCall, isSpeaking, onConfirmTool, onCancelTool, onAction, onRetry, onSpeak }: DoctorMessageProps) {

@@ -9,7 +9,7 @@ import { useEvent } from './useEvent';
 const TYPED_FIELDS = new Set(['title', 'content', 'name', 'description']);
 
 /** Type of an item the user adds by hand (the UI sends title, content and order only). */
-export function defaultPrimitiveType(stage: WorkflowStage): string {
+function defaultPrimitiveType(stage: WorkflowStage): string {
   if (stage === 'Project Brief') return 'note';
   return stageRegistry.get(stage).primitiveTypes[0] ?? 'note';
 }

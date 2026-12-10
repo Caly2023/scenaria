@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { firebaseService } from '../services/firebaseService';
 import discoveryReducer, { hydrateDiscovery, resetDiscovery } from './discoverySlice';
 import { loadDiscovery, saveDiscovery } from './discoveryPersistence';
@@ -20,7 +20,6 @@ export const store = configureStore({
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
-export const useAppSelector = useSelector.withTypes<RootState>();
 
 let unbindDiscovery: (() => void) | null = null;
 
@@ -63,16 +62,3 @@ export function resetDataCache(): void {
   store.dispatch(firebaseService.util.resetApiState());
 }
 
-/**
- * @deprecated Compatibility shim for `<PersistGate persistor={persistor}>` in src/app/providers.tsx, which the
- * UI layer removes. redux-persist is gone: there is nothing to rehydrate, so the gate opens immediately.
- */
-export const persistor = {
-  pause() {},
-  persist() {},
-  purge: () => Promise.resolve(),
-  flush: () => Promise.resolve(),
-  dispatch: <A>(action: A): A => action,
-  getState: () => ({ registry: [] as string[], bootstrapped: true }),
-  subscribe: (_callback: () => unknown) => () => undefined,
-};

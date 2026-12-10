@@ -4,7 +4,7 @@ import { FieldPath, Timestamp, type DocumentSnapshot } from "firebase/firestore"
  * Recursively converts Firestore Timestamps to plain numbers (milliseconds).
  * Ensures Redux state remains serializable.
  */
-export function serializeData<T>(data: unknown): T {
+function serializeData<T>(data: unknown): T {
   if (data === null || data === undefined) return data as unknown as T;
 
   if (data instanceof Timestamp) {

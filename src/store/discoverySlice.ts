@@ -2,13 +2,13 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import type { ExtractedData } from '../types';
 
 /** One message of the discovery chat (HomePage → DiscoveryFlow). */
-export interface DiscoveryMessage {
+interface DiscoveryMessage {
   id: string;
   role: 'user' | 'model';
   content: string;
 }
 
-export interface DiscoverySession {
+interface DiscoverySession {
   messages: DiscoveryMessage[];
   extractedData: ExtractedData | null;
   lastIdea: string;
@@ -27,9 +27,9 @@ const initialState: DiscoveryState = {
 
 /**
  * Key of a discovery session. DiscoveryFlow still reads `sessions[idea.substring(0, 50)]` directly, so the key
- * stays the 50-character prefix until it reads through `selectDiscoverySession`.
+ * stays the 50-character prefix until it is read back.
  */
-export const discoverySessionKey = (idea: string): string => idea.substring(0, 50);
+const discoverySessionKey = (idea: string): string => idea.substring(0, 50);
 
 const discoverySlice = createSlice({
   name: 'discovery',
@@ -59,6 +59,3 @@ const discoverySlice = createSlice({
 export const { setSession, setCurrentIdea, clearSession, resetDiscovery, hydrateDiscovery } = discoverySlice.actions;
 export default discoverySlice.reducer;
 
-export const selectCurrentIdea = (state: { discovery: DiscoveryState }) => state.discovery.currentIdea;
-export const selectDiscoverySession = (state: { discovery: DiscoveryState }, idea: string): DiscoverySession | undefined =>
-  state.discovery.sessions[discoverySessionKey(idea)];

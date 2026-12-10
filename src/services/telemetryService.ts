@@ -11,7 +11,7 @@
  */
 import type { ContentPrimitive } from '../types';
 
-export interface PrimitiveEntry {
+interface PrimitiveEntry {
   primitive_id: string;
   stage_id: string;
   order_index: number;
@@ -53,7 +53,7 @@ function toEntries(stageName: string, subcollection: string, primitives: readonl
 }
 
 /** Pure: the compact ID-map text given to the AI, from a stage → entries map. */
-export function formatIdMapContext(snapshot: Record<string, PrimitiveEntry[]>): string {
+function formatIdMapContext(snapshot: Record<string, PrimitiveEntry[]>): string {
   const lines: string[] = ['[PRIMITIVE ID-MAP]'];
   for (const [stageName, primitives] of Object.entries(snapshot)) {
     if (primitives.length === 0) continue;

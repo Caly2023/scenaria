@@ -14,7 +14,7 @@ interface KeyboardShortcutsProps {
 }
 
 /** Typing somewhere (inputs, the rich-text editor) or inside an open dialog: shortcuts are off. */
-export function isTypingTarget(target: EventTarget | null): boolean {
+function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (target instanceof HTMLElement && target.isContentEditable) return true;
   return !!target.closest(
@@ -25,7 +25,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 export type Shortcut = 'switchProject' | 'toggleDoctor' | 'help' | 'previousStage' | 'nextStage';
 
 /** The shortcut of a key event, by physical key (`event.code`: Option on macOS changes `event.key`). */
-export function shortcutOf(event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'code' | 'key'>): Shortcut | null {
+function shortcutOf(event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'code' | 'key'>): Shortcut | null {
   const { altKey, ctrlKey, metaKey, shiftKey } = event;
   if (altKey && !ctrlKey && !metaKey) {
     if (event.code === 'KeyS') return 'switchProject';

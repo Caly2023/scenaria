@@ -30,7 +30,7 @@ export const researchContext: ToolHandler = async (args, context) => {
   const stageName = (args.stageName as string | undefined) ?? "";
   telemetryService.setStatus("research_context", "🔍", `Context search: ${stageName}...`);
   
-  let items: { id?: string, title?: string, name?: string, content?: string, description?: string, order?: number, primitive_id?: string }[] = [];
+  let items: { id?: string, title?: string, name?: string, content?: string, description?: string, order?: number, primitive_id?: string }[];
   
   try {
     const sDef = stageRegistry.get(stageName);

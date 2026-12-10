@@ -123,8 +123,9 @@ answer or the saved copy (an `onSnapshot` listener). Then:
 
 The used copy is deleted by the app. Images (`characterImage`) are not jobs
 (too large). Firestore keeps the job documents of answers that nobody came
-back for: add a TTL policy on the `aiJobs` collection group, field
-`expiresAt` (Firestore console, TTL), so they are deleted automatically.
+back for: the TTL policy on the `aiJobs` collection group, field `expiresAt`,
+deletes them; it is kept by the Deploy Firestore rules workflow, which also
+publishes `firestore.rules`.
 
 On-demand modules are loaded once when the service worker is ready
 (src/lib/offlineWarmup.ts), so the Script Doctor and generation also work

@@ -1,8 +1,8 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
 import { primitiveData } from "../../utils/scriptDoctorUtils";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 import { registerUndoableAction } from "./safetyTools";
 
 export const updatePrimitives: ToolHandler = async (args, context) => {

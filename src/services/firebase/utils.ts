@@ -72,7 +72,7 @@ export function nestDottedKeys(data: Record<string, unknown>): Record<string, un
     }
     const last = parts[parts.length - 1];
     target[last] = isPlainObject(value) && isPlainObject(target[last])
-      ? { ...(target[last] as Record<string, unknown>), ...value }
+      ? { ...(target[last]), ...value }
       : value;
   }
   return out;

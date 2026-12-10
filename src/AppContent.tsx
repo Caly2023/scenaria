@@ -16,7 +16,7 @@ import { useAuth } from "./contexts/AuthContext";
 import { useToast, useToasts } from "./contexts/ToastContext";
 import { errorMessage } from "./utils/actionUtils";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import { ContentPrimitive } from "./types/stageContract";
+import { type ContentPrimitive } from "./types/stageContract";
 import { stageRegistry } from "./config/stageRegistry";
 import { isStageUnlocked } from "./lib/stageContent";
 import { useAppSettings } from "./hooks/useAppSettings";

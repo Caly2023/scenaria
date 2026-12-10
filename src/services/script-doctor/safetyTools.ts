@@ -1,4 +1,4 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 
 /**

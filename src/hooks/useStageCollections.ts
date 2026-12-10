@@ -5,7 +5,6 @@ import { stageRegistry } from '../config/stageRegistry';
 import { subcollectionApi, type SubcollectionArgs } from '../services/firebase/subcollectionEndpoints';
 import { subcollectionKey } from '../services/firebase/keys';
 import type { RawCollections } from '../lib/stageContent';
-import type { PrimitiveDoc } from '../types';
 
 const endpoint = subcollectionApi.endpoints.getSubcollection;
 type EntrySelector = ReturnType<typeof endpoint.select>;
@@ -74,7 +73,7 @@ export const selectStageCollections = createSelector(
     const statuses = [s0, s1, s2, s3, s4, s5];
     const data: RawCollections = {};
     stageQueryArgs(projectId).forEach((args, i) => {
-      data[args.collectionName] = (datas[i] ?? []) as PrimitiveDoc[];
+      data[args.collectionName] = (datas[i] ?? []);
     });
     return {
       data,

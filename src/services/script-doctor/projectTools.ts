@@ -1,6 +1,6 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService, buildIdMapContext } from "../telemetryService";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 import { stripUndefined } from "../../utils/primitiveUtils";
 

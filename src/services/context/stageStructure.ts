@@ -1,4 +1,4 @@
-import { ContentPrimitive } from "../../types";
+import { type ContentPrimitive } from "../../types";
 import { readSubcollectionOnce } from "../firebase/readOnce";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";

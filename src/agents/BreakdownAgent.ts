@@ -1,5 +1,5 @@
 import { BaseStageAgent } from './BaseStageAgent';
-import { AgentOutput, ContentPrimitive, ProjectContext } from '../types/stageContract';
+import { type AgentOutput, type ContentPrimitive, type ProjectContext } from '../types/stageContract';
 import { geminiService } from '../services/geminiService';
 import type { Shot } from '../types';
 

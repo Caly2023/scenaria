@@ -1,8 +1,8 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
 import { contextAssembler } from "../context";
 import { primitiveData } from "../../utils/scriptDoctorUtils";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 import { stageRegistry } from "../../config/stageRegistry";
 
 export const getStageStructure: ToolHandler = async (args, context) => {
@@ -36,11 +36,11 @@ export const researchContext: ToolHandler = async (args, context) => {
     const sDef = stageRegistry.get(stageName);
     
     if (sDef.collectionName === "characters") {
-        items = characters as typeof items;
+        items = characters;
     } else if (sDef.collectionName === "locations") {
-        items = locations as typeof items;
+        items = locations;
     } else if (stageContents[stageName] && stageContents[stageName].length > 0) {
-        items = (stageContents[stageName] || []) as typeof items;
+        items = (stageContents[stageName] || []);
     } else {
       items = await contextAssembler.getStageStructure(currentProject.id, stageName);
     }

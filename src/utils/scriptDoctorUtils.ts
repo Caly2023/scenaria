@@ -92,7 +92,7 @@ export function buildHistory(messages: ScriptDoctorMessage[]): ChatMessage[] {
 /** `title`, `content`, `name` and `description` must be strings (Firestore rules): coerce anything else. */
 function asText(value: unknown): string {
   if (typeof value === "string") return value;
-  return typeof value === "object" ? JSON.stringify(value) : String(value as string | number | boolean);
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 /**

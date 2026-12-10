@@ -1,4 +1,4 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 
 export const updateAgentStatus: ToolHandler = async (args, context) => {
   const { setAiStatus, setDoctorMessages, botMsgId } = context;

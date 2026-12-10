@@ -8,7 +8,7 @@ export * from './promptFormatter';
 export * from './stageStructure';
 
 import type { PromptPayload } from '../../types/context';
-import { Project, WorkflowStage, ContentPrimitive } from "../../types";
+import { type Project, type WorkflowStage, type ContentPrimitive } from "../../types";
 import { getStageStructure, hydrateFullIdMap } from './stageStructure';
 import { buildPromptPayload, buildPayloadFromProjectContext } from './payloadBuilder';
 import { formatPrompt } from './promptFormatter';

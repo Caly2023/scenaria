@@ -1,4 +1,4 @@
-import { PromptPayload } from "../../types/context";
+import { type PromptPayload } from "../../types/context";
 
 /**
  * Project context as plain data. System instructions belong to the server

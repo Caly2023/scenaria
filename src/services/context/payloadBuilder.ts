@@ -1,8 +1,8 @@
 import { readProjectOnce, readSubcollectionOnce } from "../firebase/readOnce";
 import { telemetryService } from "../telemetryService";
 import { stageRegistry } from "../../config/stageRegistry";
-import { PromptPayload } from "../../types/context";
-import { WorkflowStage, ContentPrimitive, Project, Sequence, Character } from '../../types';
+import { type PromptPayload } from "../../types/context";
+import { type WorkflowStage, type ContentPrimitive, type Project, type Sequence, type Character } from '../../types';
 import { buildCascadingContext } from "./cascadingContext";
 import { getStageStructure } from "./stageStructure";
 

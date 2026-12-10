@@ -1,4 +1,4 @@
-import { WorkflowStage } from '../types';
+import { type WorkflowStage } from '../types';
 
 /**
  * STAGE REGISTRY — Single Source of Truth for all stage definitions.

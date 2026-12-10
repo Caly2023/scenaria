@@ -1,12 +1,13 @@
-import React, { useCallback, useMemo } from "react";
+import type React from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { stageRegistry } from "../config/stageRegistry";
 import { contextAssembler } from "../services/context";
 import {
-  Project,
-  WorkflowStage,
+  type Project,
+  type WorkflowStage,
 } from "../types";
-import { ScriptDoctorMessage, ToolCall, ToolResult } from "../types/scriptDoctor";
+import { type ScriptDoctorMessage, type ToolCall, type ToolResult } from "../types/scriptDoctor";
 
 interface UseScriptDoctorToolsProps {
   currentProject: Project | null;

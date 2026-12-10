@@ -50,7 +50,7 @@ export class PendingWrites {
     const existing = this.slots.get(key);
     if (existing) clearTimeout(existing.timer);
     const merged: PendingWrite = existing ? { ...write, data: { ...existing.write.data, ...write.data } } : write;
-    this.slots.set(key, { write: merged, timer: setTimeout(() => this.flushKey(key), this.delayMs) });
+    this.slots.set(key, { write: merged, timer: setTimeout(() => void this.flushKey(key), this.delayMs) });
     this.update();
   }
 

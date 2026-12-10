@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { flows } from '@/services/ai/flows';
 import { FLOW_CONTRACTS, isFlowName } from '@/services/ai/server/contracts';
 import type { AiErrorCode } from '@/services/ai/errors';

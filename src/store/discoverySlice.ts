@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ExtractedData } from '../types';
 
 /** One message of the discovery chat (HomePage → DiscoveryFlow). */

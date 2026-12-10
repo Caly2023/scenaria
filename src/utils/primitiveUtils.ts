@@ -1,4 +1,4 @@
-import { WorkflowStage } from "../types";
+import { type WorkflowStage } from "../types";
 import { stageRegistry } from "../config/stageRegistry";
 import { isPlainObject } from "../services/firebase/utils";
 

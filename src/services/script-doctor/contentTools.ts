@@ -1,4 +1,4 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 
 export const fetchCharacterDetails: ToolHandler = async (args, context) => {
   const { characters } = context;

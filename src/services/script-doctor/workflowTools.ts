@@ -1,6 +1,6 @@
-import { ToolHandler } from "./toolTypes";
+import { type ToolHandler } from "./toolTypes";
 import { telemetryService } from "../telemetryService";
-import { WorkflowStage } from "../../types";
+import { type WorkflowStage } from "../../types";
 
 /**
  * trigger_stage_generation

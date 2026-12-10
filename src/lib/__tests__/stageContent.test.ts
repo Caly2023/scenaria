@@ -26,13 +26,13 @@ describe('fromDoc', () => {
     const stored: PrimitiveDoc = { id: 'c1', name: 'Awa', description: 'x', title: 'Awa', primitiveType: 'character', order: 0 };
     const update = mapPrimitiveToDb('Story Bible', { title: 'Awa Diop' });
     expect(update).toMatchObject({ title: 'Awa Diop', name: 'Awa Diop' });
-    expect(fromDoc({ ...stored, ...update } as PrimitiveDoc, 'Story Bible').title).toBe('Awa Diop');
+    expect(fromDoc({ ...stored, ...update }, 'Story Bible').title).toBe('Awa Diop');
   });
 
   it('reads user-added items without a primitiveType and shows deep-developed text', () => {
     const added = mapPrimitiveToDb('Story Bible', { title: 'Nouveau personnage', content: '', order: 3 });
     const developed = mapPrimitiveToDb('Story Bible', { content: '## Now-Story' });
-    const p = fromDoc({ id: 'u1', ...added, ...developed } as PrimitiveDoc, 'Story Bible');
+    const p = fromDoc({ id: 'u1', ...added, ...developed }, 'Story Bible');
     expect(p.primitiveType).toBe('character');
     expect(p.content).toBe('## Now-Story');
   });

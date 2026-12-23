@@ -179,6 +179,11 @@ describe('users', () => {
     await assertFails(setDoc(doc(db(COLLAB), 'users/' + COLLAB), { role: 'admin' }));
   });
 
+  it('a user can delete their own profile, not someone else\'s', async () => {
+    await assertFails(deleteDoc(doc(db(OWNER), 'users/' + STRANGER)));
+    await assertSucceeds(deleteDoc(doc(db(STRANGER), 'users/' + STRANGER)));
+  });
+
   it("a user cannot read someone else's profile", async () => {
     await assertFails(getDoc(doc(db(OWNER), 'users/' + STRANGER)));
   });

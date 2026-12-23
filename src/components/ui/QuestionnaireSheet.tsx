@@ -13,7 +13,7 @@ import {
   questionnaireReducer,
   type QuestionnaireAction,
   type QuestionnaireState,
-} from '@/lib/questionnaire';
+} from '@/shared/questionnaire';
 
 interface QuestionnaireSheetProps {
   isOpen: boolean;

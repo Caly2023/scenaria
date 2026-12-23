@@ -1,6 +1,6 @@
 import { deleteDoc, doc, getDocFromServer, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
-import { AI_ERROR_CODES, type AiErrorCode } from './errors';
+import { parseJob as parseSharedJob, type JobOutcome, type JobWatch } from '../../shared/flowCaller';
 
 /**
  * The browser side of AI jobs (see src/lib/server/aiJobs.ts): the server
@@ -9,35 +9,16 @@ import { AI_ERROR_CODES, type AiErrorCode } from './errors';
  * from Firestore when the app returns, instead of being lost.
  */
 
-export type JobOutcome = { status: 'done'; output: unknown } | { status: 'error'; code: AiErrorCode };
+export type { JobOutcome, JobWatch } from '../../shared/flowCaller';
 
 /** Reads a saved job document; null while it is not a finished job. */
 export function parseJob(data: DocumentData | undefined): JobOutcome | null {
-  if (!data) return null;
-  if (data.status === 'done' && typeof data.output === 'string') {
-    try {
-      return { status: 'done', output: JSON.parse(data.output) as unknown };
-    } catch {
-      return null;
-    }
-  }
-  if (data.status === 'error') {
-    const code = AI_ERROR_CODES.includes(data.code as AiErrorCode) ? (data.code as AiErrorCode) : 'AI_ERROR';
-    return { status: 'error', code };
-  }
-  return null;
+  return parseSharedJob(data);
 }
 
 function jobRef(jobId: string) {
   const uid = auth.currentUser?.uid;
   return uid ? doc(db, 'users', uid, 'aiJobs', jobId) : null;
-}
-
-export interface JobWatch {
-  result: Promise<JobOutcome | null>;
-  stop: () => void;
-  /** True when the copy cannot be watched (signed out, rules not deployed): no point waiting for it. */
-  isUnavailable: () => boolean;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question } from '@/types';
+import type { Question } from '../api';
 import { answerText, buildAnswersMessage, isAnswered, keepPunctuationAttached, questionnaireReducer, startQuestionnaire, type QuestionnaireAction } from '../questionnaire';
 
 const QUESTIONS: Question[] = [

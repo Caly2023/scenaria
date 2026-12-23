@@ -111,7 +111,8 @@ Every text flow is sent as a **job**: the browser picks a UUID and sends it in
   own ID token**, so `firestore.rules` apply and no service account is needed
   (src/lib/server/aiJobs.ts).
 
-The browser (src/services/ai/jobs.ts) takes whichever comes first: the HTTP
+The caller itself is shared with the mobile app (`src/shared/flowCaller.ts`,
+platform pieces injected): the browser (src/services/ai/jobs.ts) takes whichever comes first: the HTTP
 answer or the saved copy (an `onSnapshot` listener). Then:
 
 | Situation | What happens |

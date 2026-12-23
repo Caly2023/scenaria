@@ -1,0 +1,55 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+# @generated expo skills start
+.claude/skills/expo-sqlite
+# @generated expo skills end
+
+# Native folders are generated from app.config.ts (Continuous Native Generation)
+/ios
+/android
+
+# Firebase app files: downloaded from the Firebase console, kept out of git (see README)
+/firebase/*
+!/firebase/README.md
+
+# Agent settings and skills written by @expo/agent-cli (local, regenerated)
+/.claude/

@@ -2,14 +2,11 @@ import { collection, doc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import i18n from '../i18n';
 import { db } from '../lib/firebase';
-import { deleteProject, initializeProjectWithPrimitives, type InitialPrimitive } from '../services/firebase/repo';
-import { stageRegistry } from '../config/stageRegistry';
+import { deleteProject, initializeProjectWithPrimitives } from '../services/firebase/repo';
 import { errorMessage } from '../utils/actionUtils';
-import type { ExtractedData, Project, ProjectFormat, ToastFn, WorkflowStage } from '../types';
-import type { StageState } from '../types/stageContract';
+import type { ExtractedData, Project, ProjectFormat, ToastFn } from '../types';
 import { useEvent } from './useEvent';
-
-const TITLE_MAX = 200; // firestore.rules: metadata.title is a string of at most 200 characters
+import { buildNewProject } from '../shared/newProject';
 
 interface UseProjectOperationsProps {
   user: User | null;
@@ -19,55 +16,6 @@ interface UseProjectOperationsProps {
   setBusy: (busy: boolean) => void;
   handleProjectSelect: (id: string, project?: Project) => void;
   handleProjectExit: () => void;
-}
-
-/** The project document and first brief primitives created from the discovery conversation. */
-function buildNewProject(uid: string, format: ProjectFormat | 'Auto' | undefined, extracted: ExtractedData | undefined) {
-  const meta = (extracted?.metadata ?? {}) as Partial<Record<string, unknown>>;
-  const str = (value: unknown) => (typeof value === 'string' ? value : '');
-  const title = (str(meta.title).trim() || i18n.t('notifications.untitledProject')).slice(0, TITLE_MAX);
-  const logline = extracted?.logline || str(meta.logline);
-  const synopsis = extracted?.synopsis || str(meta.synopsis);
-  const productionNotes = extracted?.productionNotes || str(meta.productionNotes);
-  const now = Date.now();
-
-  const projectData = {
-    metadata: {
-      title,
-      format: str(meta.format) || format || 'Auto',
-      genre: str(meta.genre),
-      tone: str(meta.tone),
-      logline,
-      languages: Array.isArray(meta.languages) ? meta.languages.filter((l): l is string => typeof l === 'string') : [],
-      targetDuration: str(meta.targetDuration),
-      productionNotes,
-      synopsis,
-    },
-    stageAnalyses: {
-      'Project Brief': {
-        evaluation: 'Project initialized from discovery conversation.',
-        isReady: true,
-        issues: [],
-        recommendations: [],
-        suggestedPrompt: '',
-        updatedAt: now,
-      },
-    },
-    stageStates: { 'Project Brief': 'excellent' as StageState },
-    collaborators: [uid],
-    ownerId: uid,
-    activeStage: 'Project Brief' as WorkflowStage,
-    validatedStages: [] as WorkflowStage[],
-  };
-
-  const subcollection = stageRegistry.getCollectionName('Project Brief');
-  const primitives: InitialPrimitive[] = [
-    { title: 'Logline', content: logline, primitiveType: 'logline', order: 1, subcollection },
-    { title: 'Synopsis', content: synopsis, primitiveType: 'synopsis', order: 2, subcollection },
-    { title: 'Notes de production', content: productionNotes, primitiveType: 'production_notes', order: 3, subcollection },
-  ].filter((p) => p.content);
-
-  return { projectData, primitives, now };
 }
 
 export function useProjectOperations({
@@ -82,13 +30,16 @@ export function useProjectOperations({
   /** Creates the project and opens it. Throws on failure (HomePage relies on it), after showing the error. */
   const handleProjectCreate = useEvent(async (_idea: string, format?: ProjectFormat, extractedData?: ExtractedData) => {
     if (!user) return;
-    const { projectData, primitives, now } = buildNewProject(user.uid, format, extractedData);
+    const { projectData, primitives, now } = buildNewProject(user.uid, extractedData, {
+      untitled: i18n.t('notifications.untitledProject'),
+      format,
+    });
     const projectId = doc(collection(db, 'projects')).id;
     const optimistic = { id: projectId, ...projectData, createdAt: now, updatedAt: now } as unknown as Project;
 
     setBusy(true);
     try {
-      const committed = initializeProjectWithPrimitives({ projectId, projectData, primitives });
+      const committed = initializeProjectWithPrimitives({ projectId, projectData, primitives: primitives.map((p) => ({ ...p })) });
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         // Offline: Firestore applies the batch locally now and sends it once online; open the project right away.
         committed.catch((error) => addToast(`${i18n.t('notifications.projectCreateFailed')} ${errorMessage(error)}`, 'error'));

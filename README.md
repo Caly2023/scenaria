@@ -43,6 +43,8 @@ Studio d’écriture de scénario assisté par IA (_Scénario + IA_). SCENARIA a
 | `src/store/`, `src/services/firebase/` | store Redux et accès Firestore (RTK Query) |
 | `src/locales/` | textes de l’interface (fr, en) |
 | `tests/firestore-rules/` | tests des règles Firestore dans l’émulateur |
+| `src/shared/` | code commun au site et à l’app mobile (TypeScript pur : types de l’API, appel IA résilient, questionnaire, Docteur) |
+| `mobile/` | l’application iPhone et Android (Expo), voir [`mobile/README.md`](mobile/README.md) |
 
 Le fonctionnement de la couche IA (flows, modèles, quotas, erreurs) est décrit dans [`docs/AI.md`](docs/AI.md).
 

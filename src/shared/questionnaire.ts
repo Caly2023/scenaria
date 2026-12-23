@@ -1,4 +1,4 @@
-import type { Question } from '@/types';
+import type { Question } from './api';
 
 /** The answer to one question: a proposed choice, or the user's own words (which win). */
 export interface QuestionAnswer {

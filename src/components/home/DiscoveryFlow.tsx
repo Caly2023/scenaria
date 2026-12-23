@@ -9,7 +9,7 @@ import { Composer, ComposerDock } from '../ui/Composer';
 import { Button } from '../ui/Button';
 import { useDiscoverySession } from './discovery/useDiscoverySession';
 import { MIN_MESSAGES_FOR_SYNTHESIS, openQuestionnaire, type DiscoveryMessage } from './discovery/discoverySession';
-import { startQuestionnaire, type QuestionnaireState } from '@/lib/questionnaire';
+import { startQuestionnaire, type QuestionnaireState } from '@/shared/questionnaire';
 import { QuestionnaireSheet } from '../ui/QuestionnaireSheet';
 import { DiscoveryThread } from './discovery/DiscoveryThread';
 import { SynthesisReview } from './discovery/SynthesisReview';

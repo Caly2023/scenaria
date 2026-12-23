@@ -4,7 +4,7 @@ import { useDoctor, useProjectData } from '@/contexts/ProjectContext';
 import { useTts } from '../ui/useTts';
 import { QuestionnaireSheet } from '../ui/QuestionnaireSheet';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { startQuestionnaire, type QuestionnaireState } from '@/lib/questionnaire';
+import { startQuestionnaire, type QuestionnaireState } from '@/shared/questionnaire';
 import type { ScriptDoctorMessage } from '@/types/scriptDoctor';
 import { DoctorMessage } from './DoctorMessage';
 import { DoctorStatus } from './DoctorStatus';

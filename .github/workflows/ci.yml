@@ -59,3 +59,27 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npm run test:rules
+
+  mobile:
+    name: Mobile app (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --ci
+      # Bundles the JavaScript for iOS and Android (every import resolved, src/shared included)
+      # and generates the typed routes the typecheck reads.
+      - run: npm run bundle:check
+      - run: npm run typecheck
+      # Dependency and config health checks (they need Expo's servers).
+      - run: npx expo-doctor

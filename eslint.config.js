@@ -52,7 +52,8 @@ const SERVER_MODULES = {
 };
 
 export default defineConfig([
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts']),
+  // mobile/ is the Expo app: its own package, lint and tests (mobile/eslint.config.js).
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'mobile/**']),
 
   // Must come before the Next presets, or the base no-unused-vars also fires on TS files.
   js.configs.recommended,
@@ -133,4 +134,16 @@ export default defineConfig([
 
   { files: ['public/sw.js'], languageOptions: { globals: { ...globals.serviceworker } } },
   { files: ['*.config.{js,mjs,ts}', 'tests/**'], languageOptions: { globals: { ...globals.node } } },
+
+  // Code shared with the mobile app: plain TypeScript, imports only its own files (src/shared/README.md).
+  {
+    files: ['src/shared/**/*.ts'],
+    ignores: ['src/shared/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(?!\\./)', message: 'src/shared is used by the mobile app too: import only ./ files from src/shared.' }] },
+      ],
+    },
+  },
 ]);

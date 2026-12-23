@@ -1,42 +1,48 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, radius, type } from '@/lib/theme';
+import { tick } from '@/lib/haptics';
+import { colors, radius, spacing, type } from '@/lib/theme';
 import { NativeIcon } from '../NativeIcon';
+import { Dock } from './Dock';
+
+/** What the server takes in one message, about fifty pages (src/services/ai/server/contracts.ts). */
+const MAX_LENGTH = 100_000;
 
 interface ComposerProps {
   onSend: (text: string) => void;
   placeholder: string;
   /** The assistant is answering: sending waits. */
   busy?: boolean;
-  /** Shown above the field (e.g. « Synthétiser »). */
+  /** Shown above the field (e.g. « Préparer la fiche projet »). */
   accessory?: ReactNode;
 }
 
 /**
  * The message field, pinned above the keyboard like ChatGPT's: it grows with
- * the text, and the send button lights up gold when there is something to send.
+ * the text, and the send button lights up when there is something to send.
  * Offline, the message is still sent: it leaves when the network comes back.
  */
 export function Composer({ onSend, placeholder, busy = false, accessory }: ComposerProps) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const [value, setValue] = useState('');
-  const canSend = value.trim().length > 0 && !busy;
+  const isTooLong = value.length > MAX_LENGTH;
+  const canSend = value.trim().length > 0 && !busy && !isTooLong;
 
   const send = () => {
-    if (!canSend) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    tick();
     onSend(value);
     setValue('');
   };
 
   return (
-    <KeyboardStickyView offset={{ opened: insets.bottom - 8 }} style={[styles.dock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+    <Dock>
       {accessory}
+      {isTooLong && (
+        <Text style={styles.tooLong} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {t('common.tooLong')}
+        </Text>
+      )}
       <View style={styles.field}>
         <TextInput
           value={value}
@@ -54,29 +60,31 @@ export function Composer({ onSend, placeholder, busy = false, accessory }: Compo
           accessibilityLabel={t('common.send')}
           accessibilityState={{ disabled: !canSend, busy }}
           disabled={!canSend}
+          hitSlop={6}
           onPress={send}
-          style={({ pressed }) => [styles.send, { backgroundColor: canSend ? colors.gold : 'rgba(255,255,255,0.10)' }, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.send, canSend && styles.ready, pressed && styles.pressed]}
         >
-          <NativeIcon name="send" size={18} color={canSend ? '#000000' : colors.textTertiary} />
+          <NativeIcon name="send" size={20} color={canSend ? colors.textInverse : colors.textTertiary} />
         </Pressable>
       </View>
-    </KeyboardStickyView>
+    </Dock>
   );
 }
 
 const styles = StyleSheet.create({
-  dock: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.background, gap: 8 },
+  tooLong: { ...type.subhead, color: colors.dangerText, paddingHorizontal: spacing.lg },
   field: {
     flexDirection: 'row',
     alignItems: 'flex-end',
+    gap: spacing.sm,
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.xl,
-    paddingLeft: 16,
+    paddingLeft: spacing.lg,
     paddingRight: 6,
     paddingVertical: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
-  input: { flex: 1, ...type.body, color: colors.text, maxHeight: 160, paddingTop: 8, paddingBottom: 8 },
-  send: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  input: { flex: 1, ...type.body, color: colors.text, maxHeight: 168, paddingTop: 8, paddingBottom: 8 },
+  send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.control },
+  ready: { backgroundColor: '#FFFFFF' },
+  pressed: { opacity: 0.7 },
 });

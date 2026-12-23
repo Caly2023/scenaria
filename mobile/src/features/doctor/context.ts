@@ -1,7 +1,7 @@
-import { collection, doc, getDoc, getDocs, orderBy, query } from '@react-native-firebase/firestore';
+import { collection, doc, getDoc, getDocs } from '@react-native-firebase/firestore';
 import { STAGES, type StageName } from '@shared/api';
 import { db } from '@/lib/firebase';
-import { toPrimitive, type Primitive } from '../projects/data';
+import { toStage, type Primitive } from '../projects/model';
 
 export interface ProjectSnapshot {
   id: string;
@@ -14,8 +14,8 @@ export async function loadProjectSnapshot(projectId: string): Promise<ProjectSna
   const project = await getDoc(doc(db, 'projects', projectId));
   const entries = await Promise.all(
     STAGES.map(async (stage) => {
-      const snapshot = await getDocs(query(collection(db, 'projects', projectId, stage.collection), orderBy('order')));
-      return [stage.id, snapshot.docs.map((d) => toPrimitive(d.id, d.data()))] as const;
+      const snapshot = await getDocs(collection(db, 'projects', projectId, stage.collection));
+      return [stage.id, toStage(stage.id, snapshot.docs.map((d) => ({ id: d.id, data: d.data() })))] as const;
     }),
   );
   return {

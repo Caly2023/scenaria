@@ -1,90 +1,98 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Stack, router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { DrawerActions } from 'expo-router/react-navigation';
-import { Button, FieldGroup, Host, Icon, Row, Spacer, Text as UIText } from '@expo/ui';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { STAGES, type StageName } from '@shared/api';
+import { STAGES } from '@shared/api';
 import { colors, spacing, type } from '@/lib/theme';
 import { IconButton } from '@/components/IconButton';
-import { ICONS } from '@/components/NativeIcon';
-import { useProject } from '@/features/projects/data';
+import { ListRow, ListSection } from '@/components/List';
+import { MenuButton } from '@/components/MenuButton';
+import { Page } from '@/components/Page';
+import { useDoctor } from '@/features/doctor/useDoctor';
+import { ProjectActions } from '@/features/projects/ProjectActions';
+import { ProjectGate } from '@/features/projects/ProjectGate';
+import { useProject, type Project } from '@/features/projects/data';
+import { isKnownFormat } from '@/features/projects/model';
 
-/** A project at a glance: its logline, the Script Doctor, and the six stages. */
+/** A project at a glance: its story in one line, the Script Doctor, and the six stages. */
 export default function ProjectScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const navigation = useNavigation();
-  const { data: project, loading } = useProject(id);
-
-  const header = (
-    <Stack.Screen
-      options={{
-        title: project?.title || '',
-        headerLeft: () => (
-          <IconButton icon="menu" label={t('drawer.openMenu')} onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())} />
-        ),
-        headerRight: () => <IconButton icon="newIdea" label={t('drawer.newIdea')} onPress={() => router.navigate('/')} />,
-      }}
-    />
-  );
-
-  if (!project) {
-    return (
-      <View style={styles.center}>
-        {header}
-        {!loading && <Text style={styles.muted}>{t('project.notFound')}</Text>}
-      </View>
-    );
-  }
-
-  const openStage = (stage: StageName) => router.push({ pathname: '/project/[id]/[stage]', params: { id: project.id, stage } });
-  const stageStatus = (stage: StageName) =>
-    project.validatedStages.includes(stage) ? t('project.ready') : project.activeStage === stage ? t('project.current') : '';
+  const live = useProject(id);
+  const project = live.data;
+  const [acting, setActing] = useState<Project | null>(null);
 
   return (
     <View style={styles.screen}>
-      {header}
-      <Host style={{ flex: 1 }}>
-        <FieldGroup>
-          {!!project.logline && (
-            <FieldGroup.Section>
-              <UIText textStyle={{ color: colors.text, fontSize: 17, lineHeight: 24 }}>{project.logline}</UIText>
-              {!!(project.format || project.genre) && (
-                <UIText textStyle={{ color: colors.textTertiary, fontSize: 13 }}>{[project.format, project.genre].filter(Boolean).join(' · ')}</UIText>
-              )}
-            </FieldGroup.Section>
-          )}
-          <FieldGroup.Section>
-            <Button variant="text" onPress={() => router.push({ pathname: '/project/[id]/doctor', params: { id: project.id } })}>
-              <Row spacing={12} alignment="center">
-                <Icon name={ICONS.doctor} size={20} color={colors.gold} />
-                <UIText textStyle={{ color: colors.text, fontSize: 17 }}>{t('project.doctor')}</UIText>
-                <Spacer />
-                <Icon name={ICONS.chevron} size={14} color={colors.textTertiary} />
-              </Row>
-            </Button>
-          </FieldGroup.Section>
-          <FieldGroup.Section title={t('project.stages')}>
-            {STAGES.map(({ id: stage }) => (
-              <Button key={stage} variant="text" onPress={() => openStage(stage)}>
-                <Row spacing={12} alignment="center">
-                  <Icon name={project.validatedStages.includes(stage) ? ICONS.check : ICONS.stage} size={20} color={project.validatedStages.includes(stage) ? colors.gold : colors.textSecondary} />
-                  <UIText textStyle={{ color: colors.text, fontSize: 17 }}>{t(`stages.${stage}`)}</UIText>
-                  <Spacer />
-                  <UIText textStyle={{ color: colors.textTertiary, fontSize: 15 }}>{stageStatus(stage)}</UIText>
-                  <Icon name={ICONS.chevron} size={14} color={colors.textTertiary} />
-                </Row>
-              </Button>
-            ))}
-          </FieldGroup.Section>
-        </FieldGroup>
-      </Host>
+      <Stack.Screen
+        options={{
+          title: project ? project.title || t('common.untitled') : '',
+          headerLeft: () => <MenuButton />,
+          headerRight: project ? () => <IconButton icon="more" label={t('project.actions')} onPress={() => setActing(project)} /> : undefined,
+        }}
+      />
+      <ProjectGate live={live}>{(current) => <Overview project={current} />}</ProjectGate>
+      <ProjectActions project={acting} onClose={() => setActing(null)} onDelete={() => router.navigate('/')} />
     </View>
+  );
+}
+
+function Overview({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const doctor = useDoctor(project.id);
+  // « Auto »: the website's way of saying that no format was chosen.
+  const format = isKnownFormat(project.format) ? t(`formats.${project.format}`) : project.format === 'Auto' ? '' : project.format;
+  const about = [format, project.genre].filter(Boolean).join(' · ');
+
+  return (
+    <Page>
+      {!!(project.logline || about) && (
+        <View style={styles.summary}>
+          {!!project.logline && (
+            <Text style={styles.logline} selectable>
+              {project.logline}
+            </Text>
+          )}
+          {!!about && <Text style={styles.about}>{about}</Text>}
+        </View>
+      )}
+
+      <ListSection>
+        <ListRow
+          icon="doctor"
+          iconColor={colors.gold}
+          title={t('doctor.title')}
+          subtitle={doctor.change ? t('doctor.awaiting') : doctor.isTyping ? t('doctor.answering') : t('doctor.hint')}
+          chevron
+          onPress={() => router.push({ pathname: '/project/[id]/doctor', params: { id: project.id } })}
+        />
+      </ListSection>
+
+      <ListSection title={t('project.stages')}>
+        {STAGES.map(({ id: stage }) => {
+          const isValidated = project.validatedStages.includes(stage);
+          return (
+            <ListRow
+              key={stage}
+              icon={isValidated ? 'check' : 'stage'}
+              iconColor={isValidated ? colors.gold : undefined}
+              iconLabel={isValidated ? t('project.validated') : undefined}
+              title={t(`stages.${stage}`)}
+              subtitle={t(`stageHints.${stage}`)}
+              value={!isValidated && project.activeStage === stage ? t('project.current') : undefined}
+              chevron
+              onPress={() => router.push({ pathname: '/project/[id]/[stage]', params: { id: project.id, stage } })}
+            />
+          );
+        })}
+      </ListSection>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
-  muted: { ...type.body, color: colors.textSecondary, textAlign: 'center' },
+  summary: { gap: spacing.xs },
+  logline: { ...type.body, color: colors.text },
+  about: { ...type.subhead, color: colors.textTertiary },
 });

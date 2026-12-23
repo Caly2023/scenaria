@@ -32,26 +32,34 @@ export function textOf(message: ChatMessage): string {
 }
 
 /**
+ * Tool requests of the last model turn that have no response yet, in order.
+ * Gemini does not always give a `ref`: two calls to the same tool are then told
+ * apart by counting, one response answering one request.
+ */
+export function unansweredRequests(turns: ChatMessage[]): ToolCall[] {
+  const lastModelIndex = turns.map((t) => t.role).lastIndexOf('model');
+  if (lastModelIndex === -1) return [];
+  const answered = turns
+    .slice(lastModelIndex + 1)
+    .flatMap((t) => t.content)
+    .flatMap((p) => (p.toolResponse ? [p.toolResponse.ref ?? p.toolResponse.name] : []));
+  return toolCallsOf(turns[lastModelIndex]).filter((call) => {
+    const index = answered.indexOf(call.ref ?? call.name);
+    if (index === -1) return true;
+    answered.splice(index, 1);
+    return false;
+  });
+}
+
+/**
  * Appends a tool turn answering every tool request of the last model turn
  * that has no response yet (cancelled), so the history is always valid.
  */
 export function closePendingRequests(turns: ChatMessage[], reason = "Annulé par l'utilisateur."): ChatMessage[] {
-  const lastModelIndex = turns.map((t) => t.role).lastIndexOf('model');
-  if (lastModelIndex === -1) return turns;
-  const answered = new Set(
-    turns
-      .slice(lastModelIndex + 1)
-      .flatMap((t) => t.content)
-      .map((p) => p.toolResponse?.ref ?? p.toolResponse?.name)
-      .filter(Boolean),
-  );
-  const missing = toolCallsOf(turns[lastModelIndex]).filter((call) => !answered.has(call.ref ?? call.name));
+  const missing = unansweredRequests(turns);
   if (missing.length === 0) return turns;
   const responses = missing.map((call) => toolResponsePart(call, { success: false, cancelled: true, error: reason }));
-  const after = turns.slice(lastModelIndex + 1);
-  const lastTool = after.length > 0 && after[after.length - 1].role === 'tool' ? after[after.length - 1] : null;
-  if (lastTool) {
-    return [...turns.slice(0, -1), { role: 'tool', content: [...lastTool.content, ...responses] }];
-  }
+  const last = turns[turns.length - 1];
+  if (last.role === 'tool') return [...turns.slice(0, -1), { role: 'tool', content: [...last.content, ...responses] }];
   return [...turns, { role: 'tool', content: responses }];
 }

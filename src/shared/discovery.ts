@@ -29,10 +29,18 @@ export const createMessage = (
   ...(extra.kind ? { kind: extra.kind } : {}),
 });
 
-/** The conversation as the discovery flow reads it: plain text turns, empty ones left out. */
+/** The most turns the server takes in one request (contracts.ts, `discoveryChat`). */
+const MAX_TURNS = 100;
+
+/**
+ * The conversation as the discovery flow reads it: plain text turns, empty ones
+ * left out. A very long one goes on without its oldest turns instead of being
+ * refused: the idea is sent apart, so it is never lost.
+ */
 export function toDiscoveryTurns(messages: DiscoveryMessage[]): DiscoveryTurn[] {
   return messages
     .filter((message) => message.content.trim() !== '')
+    .slice(-MAX_TURNS)
     .map(({ role, content, questions }) => (role === 'model' && questions?.length ? { role, text: content, questions } : { role, text: content }));
 }
 

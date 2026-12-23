@@ -1,6 +1,7 @@
 import '@/lib/i18n';
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { View } from 'react-native';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { DarkTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,13 +10,19 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useTranslation } from 'react-i18next';
 import { useAuthUser } from '@/lib/auth';
 import { colors } from '@/lib/theme';
+import { Message } from '@/components/Page';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** A link straight to the settings still has the app under them. */
+export const unstable_settings = { anchor: '(app)' };
 
 const theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, primary: colors.gold, background: colors.background, card: colors.background, text: colors.text, border: colors.border },
 };
+
+const screen = { flex: 1, backgroundColor: colors.background };
 
 /**
  * Root: signed out, only the sign-in screen exists; signed in, the app
@@ -24,7 +31,6 @@ const theme = {
  * offline too).
  */
 export default function RootLayout() {
-  const { t } = useTranslation();
   const user = useAuthUser();
   const ready = user !== undefined;
 
@@ -35,7 +41,7 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+    <GestureHandlerRootView style={screen}>
       <KeyboardProvider>
         <ThemeProvider value={theme}>
           <StatusBar style="light" />
@@ -49,10 +55,9 @@ export default function RootLayout() {
                 name="settings"
                 options={{
                   presentation: 'formSheet',
-                  sheetAllowedDetents: [0.6, 1],
+                  sheetAllowedDetents: [0.75, 1],
                   sheetGrabberVisible: true,
-                  headerShown: true,
-                  title: t('settings.title'),
+                  contentStyle: { backgroundColor: colors.surfaceRaised },
                 }}
               />
             </Stack.Protected>
@@ -60,5 +65,19 @@ export default function RootLayout() {
         </ThemeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** A page could not be drawn: a plain sentence and a way out, not a frozen or closed app. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation();
+  useEffect(() => {
+    console.warn('[app] a page crashed', error);
+    void SplashScreen.hideAsync();
+  }, [error]);
+  return (
+    <View style={screen}>
+      <Message text={t('errors.crash')} action={t('common.retry')} onAction={() => void retry()} />
+    </View>
   );
 }

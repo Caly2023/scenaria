@@ -12,9 +12,12 @@ et les projets, la conversation au centre, le champ de saisie en bas.
 
 - **Connexion** : Google, et Apple sur iPhone (obligatoire pour l’App Store dès qu’on propose Google).
 - **Nouvelle idée** : la conversation de découverte, avec le questionnaire en feuille native
-  (une question à la fois, propositions, réponse libre), puis la fiche et « Créer le projet ».
+  (une question à la fois, propositions, réponse libre), puis la fiche, corrigée ligne par
+  ligne, et « Créer le projet ».
 - **Projet** : la logline, les six étapes à lire, et le **Docteur Scénario** (questions,
-  questionnaire, modifications des éléments et de la fiche, toujours après « Appliquer »).
+  questionnaire, modifications des éléments et de la fiche : il montre chaque changement et
+  attend « Appliquer »). On renomme ou supprime un projet depuis sa page (« … ») ou par un
+  appui long dans le menu.
 - **Réglages** : langue (français, anglais ou celle du téléphone), déconnexion,
   **suppression du compte** (exigée par Apple) qui efface aussi les projets possédés.
 
@@ -30,7 +33,8 @@ Restent sur le site pour l’instant : la génération des étapes, la validatio
   ou si la connexion coupe, le serveur termine la réponse et l’app la récupère au retour
   (voir `docs/AI.md`, « Network resilience »).
 - La conversation de découverte et celle du Docteur sont gardées sur le téléphone
-  (SQLite), effacées à la déconnexion et à la suppression du compte.
+  (SQLite), avec la réponse ou l’accord en attente : on quitte l’écran ou l’app, puis on
+  reprend où l’on en était. Elles sont effacées à la déconnexion et à la suppression du compte.
 
 ## Code partagé avec le site
 
@@ -46,7 +50,7 @@ types restent identiques aux contrats du serveur.
 ```bash
 cd mobile
 npm install
-npm run lint && npm test && npm run typecheck   # vérifications
+npm run lint && npm test && npm run typecheck   # vérifications (parcours compris, sur les vrais écrans)
 npm run bundle:check                            # compile les bundles iOS et Android
 ```
 
@@ -82,7 +86,8 @@ Le serveur IA appelé est `https://scenaria-liard.vercel.app` (variable
 | Dossier | Rôle |
 |---|---|
 | `src/app/` | écrans (Expo Router) : connexion, menu des projets, nouvelle idée, projet, étape, Docteur, réglages |
-| `src/components/` | icônes natives, Markdown, messages, champ de saisie, questionnaire |
-| `src/features/` | découverte, projets (Firestore), Docteur (contexte, outils, conversation) |
-| `src/lib/` | Firebase, connexion, appels IA, réseau, langue, stockage, thème |
+| `src/components/` | bouton, listes, feuilles, icônes natives, Markdown, conversation, questionnaire |
+| `src/features/` | découverte, projets (menu, Firestore), Docteur (contexte, outils, conversation, changements à approuver) |
+| `src/lib/` | Firebase, connexion, appels IA, réseau, langue, stockage, thème, vibration |
 | `src/locales/` | textes français et anglais |
+| `src/__tests__/` | les parcours, testés sur les vrais écrans |

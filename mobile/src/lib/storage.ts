@@ -1,9 +1,9 @@
 import Storage from 'expo-sqlite/kv-store';
 
 /**
- * Small key-value store kept on the device (SQLite): settings and the
- * discovery conversation in progress. Never throws: a failed read is "nothing
- * saved", a failed write is skipped.
+ * Small key-value store kept on the device (SQLite): the language and the
+ * conversations. Never throws: a failed read is "nothing saved", a failed
+ * write is skipped.
  */
 export function readJson<T>(key: string): T | null {
   try {

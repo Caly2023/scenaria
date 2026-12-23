@@ -1,7 +1,11 @@
 import { collection, doc, serverTimestamp, updateDoc, writeBatch } from '@react-native-firebase/firestore';
 import { STAGES, isStageName, type Question, type StageName, type ToolCall } from '@shared/api';
+import { TITLE_MAX } from '@shared/newProject';
 import { db } from '@/lib/firebase';
+import { settleWrite } from '@/lib/writes';
 import { stageCollection } from '../projects/data';
+import { nextOrder } from '../projects/model';
+import { METADATA_FIELDS } from './change';
 import { loadProjectSnapshot } from './context';
 
 /**
@@ -22,19 +26,28 @@ export interface ToolContext {
   /** UI tools: what the assistant shows under its answer. */
   onQuestions: (questions: Question[]) => void;
   onSuggestedActions: (actions: string[]) => void;
-  onNavigate: (stage: StageName) => void;
+  /** A stage worth opening: offered as a button, the user stays where they are. */
+  onShowStage: (stage: StageName) => void;
 }
 
 type Result = Record<string, unknown> & { success: boolean };
 
 const str = (value: unknown, max = 100_000) => (typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value)).slice(0, max);
 
-/** The fields a block may hold (firestore.rules: strings and a numeric order). */
-function blockFields(fields: Record<string, unknown>): Record<string, unknown> {
+/**
+ * The fields a block may hold (firestore.rules: strings and a numeric order).
+ * The website reads characters and places (Story Bible) from `name` and
+ * `description` first: both copies change together, as it does itself.
+ */
+function blockFields(stage: StageName, fields: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (fields.title !== undefined) out.title = str(fields.title, 500);
   if (fields.content !== undefined) out.content = str(fields.content);
   if (fields.primitiveType !== undefined) out.primitiveType = str(fields.primitiveType, 64);
+  if (stage === 'Story Bible') {
+    if (out.title !== undefined) out.name = out.title;
+    if (out.content !== undefined) out.description = out.content;
+  }
   return out;
 }
 
@@ -91,36 +104,35 @@ export async function executeTool(call: ToolCall, ctx: ToolContext): Promise<Res
         const ids: string[] = [];
         for (const { id, fields } of updates) {
           if (!id || !fields) continue;
-          batch.update(doc(db, 'projects', ctx.projectId, stageCollection(stage), id), { ...blockFields(fields), updatedAt: serverTimestamp() });
+          batch.update(doc(db, 'projects', ctx.projectId, stageCollection(stage), id), { ...blockFields(stage, fields), updatedAt: serverTimestamp() });
           ids.push(id);
         }
-        await batch.commit();
+        await settleWrite(batch.commit());
         return { success: true, primitive_ids: ids };
       }
       case 'add_primitives': {
         const stage = stageArg(args);
         if (!stage) return { success: false, error: 'Étape inconnue.' };
         const snapshot = await loadProjectSnapshot(ctx.projectId);
-        let order = snapshot.stages[stage].reduce((max, p) => Math.max(max, p.order), 0);
+        const first = nextOrder(snapshot.stages[stage]);
         const items = (Array.isArray(args.primitives) ? args.primitives : []) as Record<string, unknown>[];
         const batch = writeBatch(db);
         const ids: string[] = [];
-        for (const item of items) {
+        items.forEach((item, i) => {
           const ref = doc(collection(db, 'projects', ctx.projectId, stageCollection(stage)));
-          order += 1;
           batch.set(ref, {
             title: '',
             content: '',
             primitiveType: '',
-            ...blockFields(item),
-            order,
+            ...blockFields(stage, item),
+            order: first + i,
             projectId: ctx.projectId,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
           ids.push(ref.id);
-        }
-        await batch.commit();
+        });
+        await settleWrite(batch.commit());
         return { success: true, primitive_ids: ids };
       }
       case 'delete_primitives': {
@@ -129,17 +141,19 @@ export async function executeTool(call: ToolCall, ctx: ToolContext): Promise<Res
         const ids = (Array.isArray(args.ids) ? args.ids : []).filter((id): id is string => typeof id === 'string');
         const batch = writeBatch(db);
         ids.forEach((id) => batch.delete(doc(db, 'projects', ctx.projectId, stageCollection(stage), id)));
-        await batch.commit();
+        await settleWrite(batch.commit());
         return { success: true, deleted: ids };
       }
       case 'sync_metadata': {
         const metadata = (args.metadata ?? {}) as Record<string, unknown>;
         const updates: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(metadata)) {
+        for (const key of METADATA_FIELDS) {
+          const value = metadata[key];
           if (value === undefined || value === null) continue;
-          updates[`metadata.${key}`] = Array.isArray(value) ? value.map((v) => str(v, 100)) : str(value, key === 'title' ? 200 : 100_000);
+          updates[`metadata.${key}`] = Array.isArray(value) ? value.map((v) => str(v, 100)) : str(value, key === 'title' ? TITLE_MAX : 100_000);
         }
-        await updateDoc(doc(db, 'projects', ctx.projectId), { ...updates, updatedAt: serverTimestamp() });
+        if (Object.keys(updates).length === 0) return { success: false, error: 'Aucun champ à mettre à jour.' };
+        await settleWrite(updateDoc(doc(db, 'projects', ctx.projectId), { ...updates, updatedAt: serverTimestamp() }));
         return { success: true };
       }
       case 'ask_questions': {
@@ -156,7 +170,7 @@ export async function executeTool(call: ToolCall, ctx: ToolContext): Promise<Res
         return { success: true };
       case 'navigate_to_stage': {
         const stage = stageArg(args);
-        if (stage) ctx.onNavigate(stage);
+        if (stage) ctx.onShowStage(stage);
         return { success: Boolean(stage) };
       }
       case 'update_agent_status':

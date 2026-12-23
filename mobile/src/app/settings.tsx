@@ -1,99 +1,116 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import { Button, FieldGroup, Host, Picker, Row, Spacer, Text } from '@expo/ui';
 import { useTranslation } from 'react-i18next';
-import { deleteAccount, signOut, useAuthUser } from '@/lib/auth';
+import { SignInCancelled, WrongAccount, accountName, deleteAccount, deletionProvider, signOut, useAuthUser } from '@/lib/auth';
 import { languageSetting, setLanguage, type LanguageSetting } from '@/lib/i18n';
+import { network } from '@/lib/network';
 import { removeByPrefix } from '@/lib/storage';
-import { colors } from '@/lib/theme';
+import { colors, spacing, type } from '@/lib/theme';
+import { Avatar } from '@/components/Avatar';
+import { IconButton } from '@/components/IconButton';
+import { ListRow, ListSection } from '@/components/List';
+import { Page } from '@/components/Page';
+import { forgetDoctor } from '@/features/doctor/session';
 import { deleteUserData } from '@/features/projects/data';
 
-/** Settings, as a native form sheet: account, language, sign-out, account deletion. */
+const LANGUAGES: LanguageSetting[] = ['system', 'fr', 'en'];
+
+/** Conversations kept on the phone belong to the account: they go with it. */
+function forgetConversations() {
+  removeByPrefix('scenaria:discovery:');
+  forgetDoctor();
+}
+
+/** Settings, as a sheet: the account, the language, sign-out, account deletion. */
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const user = useAuthUser();
   const [language, setLanguageState] = useState<LanguageSetting>(languageSetting);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'signOut' | 'delete' | null>(null);
 
-  const changeLanguage = (value: string) => {
-    const next = value as LanguageSetting;
+  const chooseLanguage = (next: LanguageSetting) => {
     setLanguageState(next);
     setLanguage(next);
   };
 
-  /** Conversations kept on the device belong to the account: they go with it. */
-  const forgetDeviceData = () => {
-    removeByPrefix('scenaria:discovery:');
-    removeByPrefix('scenaria:doctor:');
+  const leave = async () => {
+    setBusy('signOut');
+    try {
+      await signOut();
+      forgetConversations();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmSignOut = () =>
+    Alert.alert(t('settings.signOutTitle'), t('settings.signOutBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.signOut'), onPress: () => void leave() },
+    ]);
+
+  const remove = async () => {
+    setBusy('delete');
+    try {
+      await deleteAccount(deleteUserData);
+      forgetConversations();
+    } catch (error) {
+      setBusy(null);
+      if (error instanceof SignInCancelled) return;
+      console.warn('[settings] account deletion failed', error);
+      Alert.alert(t(error instanceof WrongAccount ? 'settings.deleteWrongAccount' : 'settings.deleteFailed'));
+    }
   };
 
   const confirmDelete = () => {
-    Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
+    if (network.isOffline()) {
+      Alert.alert(t('settings.deleteOffline'));
+      return;
+    }
+    Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody', { provider: deletionProvider() }), [
       { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('settings.deleteConfirm'),
-        style: 'destructive',
-        onPress: () => {
-          if (!user) return;
-          setBusy(true);
-          void (async () => {
-            try {
-              await deleteUserData(user.uid);
-              forgetDeviceData();
-              await deleteAccount();
-            } catch (error) {
-              console.warn('[settings] account deletion failed', error);
-              Alert.alert(t('settings.deleteFailed'));
-            } finally {
-              setBusy(false);
-            }
-          })();
-        },
-      },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void remove() },
     ]);
   };
 
-  const ink = { color: colors.text, fontSize: 17 };
-  const version = Constants.expoConfig?.version ?? '';
-
+  const name = accountName(user);
   return (
-    <Host style={{ flex: 1 }}>
-      <FieldGroup>
-        <FieldGroup.Section title={t('settings.account')}>
-          <Text textStyle={ink}>{user?.displayName || user?.email || ''}</Text>
-          {!!user?.email && user.displayName && <Text textStyle={{ color: colors.textTertiary, fontSize: 15 }}>{user.email}</Text>}
-        </FieldGroup.Section>
+    <Page>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          {t('settings.title')}
+        </Text>
+        <IconButton icon="close" label={t('common.close')} onPress={() => router.back()} style={styles.close} />
+      </View>
 
-        <FieldGroup.Section>
-          <Row alignment="center" spacing={12}>
-            <Text textStyle={ink}>{t('settings.language')}</Text>
-            <Spacer flexible />
-            <Picker selectedValue={language} onValueChange={changeLanguage}>
-              <Picker.Item label={t('settings.languages.system')} value="system" />
-              <Picker.Item label={t('settings.languages.fr')} value="fr" />
-              <Picker.Item label={t('settings.languages.en')} value="en" />
-            </Picker>
-          </Row>
-        </FieldGroup.Section>
+      {!!name && (
+        <ListSection>
+          <ListRow leading={<Avatar name={name} photo={user?.photoURL} size={40} />} title={name} subtitle={user?.email && user.email !== name ? user.email : undefined} />
+        </ListSection>
+      )}
 
-        <FieldGroup.Section>
-          <Button
-            variant="text"
-            label={t('settings.signOut')}
-            disabled={busy}
-            onPress={() => {
-              forgetDeviceData();
-              void signOut();
-            }}
-          />
-          <Button variant="text" label={t('settings.deleteAccount')} disabled={busy} onPress={confirmDelete} style={{ opacity: busy ? 0.4 : 1 }} />
-        </FieldGroup.Section>
+      <ListSection title={t('settings.language')}>
+        {LANGUAGES.map((value) => (
+          <ListRow key={value} title={t(`settings.languages.${value}`)} selected={language === value} onPress={() => chooseLanguage(value)} />
+        ))}
+      </ListSection>
 
-        <FieldGroup.Section title={t('settings.about')}>
-          <Text textStyle={{ color: colors.textTertiary, fontSize: 15 }}>{t('settings.version', { version })}</Text>
-        </FieldGroup.Section>
-      </FieldGroup>
-    </Host>
+      <ListSection>
+        <ListRow icon="signOut" title={t('settings.signOut')} loading={busy === 'signOut'} disabled={busy === 'delete'} onPress={confirmSignOut} />
+        <ListRow icon="remove" title={t('settings.deleteAccount')} danger loading={busy === 'delete'} disabled={busy === 'signOut'} onPress={confirmDelete} />
+      </ListSection>
+
+      <Text style={styles.version}>{t('settings.version', { version: Constants.expoConfig?.version ?? '' })}</Text>
+    </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { ...type.title, color: colors.text },
+  // The cross lines up with the edge of the rows; its touch area goes past it.
+  close: { marginRight: -spacing.md },
+  version: { ...type.caption, color: colors.textTertiary, textAlign: 'center' },
+});

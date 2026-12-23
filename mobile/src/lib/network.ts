@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import type { NetworkStatus } from '@shared/flowCaller';
 
@@ -18,6 +19,10 @@ function update(state: NetInfoState) {
 
 NetInfo.addEventListener(update);
 void NetInfo.fetch().then(update);
+// A check cut short while the app was in the background may have said "offline".
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') void NetInfo.refresh();
+});
 
 export const network: NetworkStatus = {
   isOffline: () => offline,

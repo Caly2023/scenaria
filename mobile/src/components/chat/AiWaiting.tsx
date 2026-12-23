@@ -19,7 +19,7 @@ export function AiWaiting({ waiting, label }: { waiting: FlowWaiting | null; lab
   const { t } = useTranslation();
   const line = waiting === 'offline' ? t('network.offlineWaiting') : waiting === 'reconnecting' ? t('network.reconnecting') : null;
   return (
-    <View style={styles.row} accessible accessibilityRole="progressbar" accessibilityLabel={line ?? label}>
+    <View style={styles.row} accessible accessibilityRole="progressbar" accessibilityLabel={line ?? label} accessibilityLiveRegion="polite">
       <View style={styles.dots}>
         <Dot delay={0} />
         <Dot delay={150} />

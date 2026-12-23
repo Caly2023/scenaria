@@ -119,7 +119,7 @@ answer or the saved copy (an `onSnapshot` listener). Then:
 |---|---|
 | offline when sending | the request waits for the `online` event (`onWaiting('offline')`), then leaves |
 | connection lost mid-answer | waits for the saved copy until the server's deadline (125 s after sending, background time included), then asks once more with the same job id (`onWaiting('reconnecting')`) |
-| app closed while waiting | the discovery session keeps `pendingJobId` (localStorage); on return `callFlow({ jobId, resume: true })` reads the saved answer first |
+| app closed while waiting | the discovery session keeps `pendingJobId` (localStorage; in the mobile app, SQLite, where the Script Doctor keeps its `jobId` too); on return `callFlow({ jobId, resume: true })` reads the saved answer first |
 | rules not deployed / signed out | jobs are skipped silently: plain HTTP with one resend |
 
 The used copy is deleted by the app. Images (`characterImage`) are not jobs

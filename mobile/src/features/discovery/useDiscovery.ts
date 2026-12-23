@@ -42,7 +42,7 @@ export function useDiscovery(uid: string) {
   const [pendingJobId, setPendingJobId] = useState<string | null>(initial?.pendingJobId ?? null);
   const [isTyping, setIsTyping] = useState(false);
   const [waiting, setWaiting] = useState<FlowWaiting | null>(null);
-  const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<ReturnType<typeof aiErrorKey> | null>(null);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -111,7 +111,6 @@ export function useDiscovery(uid: string) {
   };
 
   return {
-    idea,
     messages,
     extracted,
     isTyping,
@@ -119,7 +118,6 @@ export function useDiscovery(uid: string) {
     errorKey,
     send,
     retry: () => void ask(idea, messages),
-    dismissError: () => setErrorKey(null),
     updateExtracted: setExtracted,
     reset: () => {
       controller.current?.abort();

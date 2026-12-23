@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, type } from '@/lib/theme';
+import { colors, radius, spacing, type } from '@/lib/theme';
 import { Markdown } from '../Markdown';
 
 /** One message: the user's words in a quiet bubble on the right, the assistant's as plain text. */
@@ -15,7 +15,13 @@ export const ChatMessage = memo(function ChatMessage({ role, content, markdown =
   return (
     <View style={styles.userRow}>
       <View style={styles.bubble}>
-        {markdown ? <Markdown content={content} /> : <Text selectable style={styles.userText}>{content}</Text>}
+        {markdown ? (
+          <Markdown content={content} />
+        ) : (
+          <Text selectable style={styles.userText}>
+            {content}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -29,7 +35,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.userBubble,
     borderRadius: radius.xl,
     borderTopRightRadius: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 10,
   },
   userText: { ...type.body, color: colors.text },

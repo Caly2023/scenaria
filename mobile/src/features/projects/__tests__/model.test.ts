@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { toPrimitive, toProject } from '../model';
+import { nextOrder, toPrimitive, toProject, toStage } from '../model';
 
 describe('project documents', () => {
   it('reads what the website writes', () => {
@@ -29,13 +29,32 @@ describe('project documents', () => {
   });
 
   it('reads stage blocks, whatever their age', () => {
-    expect(toPrimitive('b1', { title: 'Léa', content: 'Gardienne', primitiveType: 'character', order: 2 })).toEqual({
+    expect(toPrimitive('Sequencer', 'b1', { title: 'Le retour', content: 'Elle revient.', primitiveType: 'sequence', order: 2 })).toEqual({
       id: 'b1',
-      title: 'Léa',
-      content: 'Gardienne',
-      primitiveType: 'character',
+      title: 'Le retour',
+      content: 'Elle revient.',
+      primitiveType: 'sequence',
       order: 2,
     });
-    expect(toPrimitive('b2', { title: 3 })).toEqual({ id: 'b2', title: '', content: '', primitiveType: '', order: 0 });
+    expect(toPrimitive('Sequencer', 'b2', { title: 3, name: 'Ancien nom' })).toMatchObject({ title: 'Ancien nom', content: '', primitiveType: '' });
+  });
+
+  it('shows a character as the website last wrote it', () => {
+    const lea = { title: 'Léa', content: 'Gardienne', name: 'Léa Morvan', description: 'Gardienne du phare' };
+    expect(toPrimitive('Story Bible', 'c1', lea)).toMatchObject({ title: 'Léa Morvan', content: 'Gardienne du phare' });
+    expect(toPrimitive('Treatment', 'c1', lea)).toMatchObject({ title: 'Léa', content: 'Gardienne' });
+    expect(toPrimitive('Story Bible', 'c2', { title: 'Yann', content: 'Pêcheur' })).toMatchObject({ title: 'Yann', content: 'Pêcheur' });
+  });
+
+  it('keeps the blocks without an order, last, and leaves out the assistant’s notes', () => {
+    const blocks = toStage('Treatment', [
+      { id: 'old', data: { title: 'Sans ordre' } },
+      { id: 'two', data: { order: 2 } },
+      { id: 'note', data: { order: 0, primitiveType: 'ai_insight' } },
+      { id: 'one', data: { order: 1 } },
+    ]);
+    expect(blocks.map((b) => b.id)).toEqual(['one', 'two', 'old']);
+    expect(nextOrder(blocks)).toBe(3);
+    expect(nextOrder([])).toBe(1);
   });
 });

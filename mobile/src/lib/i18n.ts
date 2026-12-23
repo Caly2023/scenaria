@@ -2,6 +2,7 @@ import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
 import type { InterfaceLanguage } from '@shared/api';
+import { keepPunctuationAttached } from '@shared/questionnaire';
 import { fr } from '@/locales/fr';
 import { en } from '@/locales/en';
 import { readJson, writeJson } from './storage';
@@ -36,12 +37,16 @@ export function interfaceLanguage(): InterfaceLanguage {
   return i18n.resolvedLanguage === 'en' ? 'en' : 'fr';
 }
 
-void i18n.use(initReactI18next).init({
+/** French punctuation: « ? », « : » or a closing quote never starts a line. */
+const punctuation = { type: 'postProcessor' as const, name: 'punctuation', process: (text: string) => keepPunctuationAttached(text) };
+
+void i18n.use(punctuation).use(initReactI18next).init({
   resources: { fr: { translation: fr }, en: { translation: en } },
   lng: resolve(languageSetting()),
   fallbackLng: 'fr',
   interpolation: { escapeValue: false },
   returnNull: false,
+  postProcess: [punctuation.name],
 });
 
 export default i18n;
